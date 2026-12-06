@@ -9,6 +9,17 @@ final class ScreenshotsTest: XCTestCase {
         XCTAssertEqual(Screenshots.Capture.screen.shortcut(in: [:])?.flags, [.maskCommand, .maskShift])
     }
 
+    @MainActor func testControlShiftRemapEntries() {
+        let settings = ScreenshotShortcutSettings.controlShiftEntries()
+        XCTAssertEqual(Set(settings.keys), Set(["28", "30", "184"]))
+        for (capture, character) in zip(Screenshots.Capture.allCases, [51, 52, 53]) {
+            let entry = settings[capture.symbolicHotkeyID]
+            let definition = entry?["value"] as? [String: Any]
+            XCTAssertEqual((definition?["parameters"] as? [Int])?.first, character)
+            XCTAssertEqual(capture.shortcut(in: settings), .init(keyCode: capture.defaultKeyCode, flags: [.maskControl, .maskShift]))
+        }
+    }
+
     @MainActor func testCustomShortcut() {
         let settings: [String: Any] = ["28": [
             "enabled": true,

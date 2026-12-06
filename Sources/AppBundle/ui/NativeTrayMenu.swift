@@ -61,6 +61,8 @@ final class NativeTrayMenu: NSMenu {
                 Screenshots.shared.captureAfterMenuCloses(capture)
             }
         }
+        screenshots.addItem(.separator())
+        add(Screenshots.remapTitle, to: screenshots) { Screenshots.shared.remapToControlShift() }
         if let error = Screenshots.shared.errorMessage {
             screenshots.addItem(withTitle: error, action: nil, keyEquivalent: "").isEnabled = false
         }

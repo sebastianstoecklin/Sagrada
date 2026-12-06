@@ -51,15 +51,19 @@ final class Screenshots: ObservableObject {
     private var aliases: [CGKeyCode: HotKey] = [:]
     private static let aliasFlags: CGEventFlags = [.maskAlternate, .maskShift]
 
-    private func systemSettings() -> [String: Any] {
-        let domain = "com.apple.symbolichotkeys" as CFString
-        _ = CFPreferencesAppSynchronize(domain)
-        return CFPreferencesCopyAppValue("AppleSymbolicHotKeys" as CFString, domain) as? [String: Any] ?? [:]
+    static let remapTitle = "Set macOS Screenshot Shortcuts to ⌃⇧3/4/5"
+
+    func remapToControlShift() {
+        do {
+            errorMessage = try ScreenshotShortcutSettings.applyControlShift()
+        } catch {
+            errorMessage = "Could not set macOS screenshot shortcuts: \(error.localizedDescription)"
+        }
     }
 
     func start() {
         guard !isUnitTest, aliases.isEmpty else { return }
-        let settings = systemSettings()
+        let settings = ScreenshotShortcutSettings.read()
         let native = Capture.allCases.compactMap { $0.shortcut(in: settings) }
         for (key, capture) in zip([Key.three, .four, .five], Capture.allCases) {
             let code = capture.defaultKeyCode
@@ -76,7 +80,7 @@ final class Screenshots: ObservableObject {
     }
 
     func capture(_ capture: Capture) {
-        guard let shortcut = capture.shortcut(in: systemSettings()) else {
+        guard let shortcut = capture.shortcut(in: ScreenshotShortcutSettings.read()) else {
             errorMessage = "Enable this shortcut in System Settings → Keyboard → Keyboard Shortcuts → Screenshots."
             return
         }
@@ -118,6 +122,8 @@ struct ScreenshotsMenu: View {
             ForEach(Screenshots.Capture.allCases) { capture in
                 Button(capture.rawValue) { screenshots.captureAfterMenuCloses(capture) }
             }
+            Divider()
+            Button(Screenshots.remapTitle) { screenshots.remapToControlShift() }
             if let error = screenshots.errorMessage {
                 Divider()
                 Text(error)

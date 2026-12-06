@@ -151,7 +151,7 @@ Workspace-wide floating is native; no helper or detection callback is required. 
 
 Use your usual macOS screenshot shortcuts (by default **⌘⇧3/4/5**) or the **Screenshots** menu. The menu invokes the enabled shortcuts configured in **System Settings → Keyboard → Keyboard Shortcuts → Screenshots** using Sagrada's existing Accessibility permission. macOS handles capture and the configured destination; Sagrada neither changes system shortcuts nor needs Screen Recording permission.
 
-The existing **⌥⇧3/4/5** aliases also forward to macOS. Workspace bindings remain unchanged: the bundled **⌘⇧3/4/5** bindings may conflict with the standard macOS screenshot shortcuts. If they do, choose non-conflicting screenshot shortcuts in macOS or adjust your own Sagrada config.
+The existing **⌥⇧3/4/5** aliases also forward to macOS. Workspace bindings remain unchanged: the bundled **⌘⇧3/4/5** bindings may conflict with the standard macOS screenshot shortcuts. If they do, choose **Screenshots → Set macOS Screenshot Shortcuts to ⌃⇧3/4/5**, set different shortcuts in macOS yourself, or adjust your Sagrada config. The menu action changes only the three macOS capture shortcuts (entire screen, selection/window, and toolbar) and backs up the previous settings in `~/Library/Application Support/Sagrada/Screenshot Shortcut Backups/`. The change persists after quitting Sagrada; clipboard shortcuts are not changed.
 
 ### Borders
 
