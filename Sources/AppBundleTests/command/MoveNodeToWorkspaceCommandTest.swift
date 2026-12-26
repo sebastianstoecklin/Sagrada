@@ -55,6 +55,37 @@ final class MoveNodeToWorkspaceCommandTest: XCTestCase {
         assertEquals(focus.windowOrNil?.windowId, 1)
     }
 
+    func testFloatingWorkspaceTransferUsesTilingSlot() async throws {
+        let source = focus.workspace
+        try await source.setWindowMode(.floating)
+        let window = TestWindow.new(id: 91, parent: source.floatingWindowsContainer)
+        let target = Workspace.get(byName: "target")
+        _ = TestWindow.new(id: 92, parent: target.rootTilingContainer)
+        _ = moveWindowToWorkspace(window, target, CmdIoImpl.emptyStdinIgnoringOut, focusFollowsWindow: true, failIfNoop: true)
+        XCTAssertFalse(window.isFloating)
+        XCTAssertEqual(window.nodeWorkspace, target)
+        XCTAssertEqual(focus.windowOrNil, window)
+        XCTAssertEqual(target.rootTilingContainer.allLeafWindowsRecursive.count, 2)
+    }
+
+    func testIncomingFloatSplitsMostRecentTileWithoutFollowing() async throws {
+        config.enableDwindle = true
+        let source = focus.workspace
+        try await source.setWindowMode(.floating)
+        let incoming = TestWindow.new(id: 1, parent: source.floatingWindowsContainer)
+        let target = Workspace.get(byName: "b")
+        let root = target.rootTilingContainer
+        let outer = TestWindow.new(id: 2, parent: root)
+        let recent = TestWindow.new(id: 3, parent: root)
+        _ = incoming.focusWindow()
+        _ = await parseCommand("move-node-to-workspace b").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        XCTAssertTrue(outer.parent === root)
+        XCTAssertTrue(recent.parent === incoming.parent)
+        XCTAssertFalse(incoming.parent === root)
+        XCTAssertEqual(incoming.nodeWorkspace, target)
+        XCTAssertEqual(focus.workspace, source)
+    }
+
     func testPreserveFloatingLayout() async {
         let workspaceA = Workspace.get(byName: "a").apply {
             assertTrue(TestWindow.new(id: 1, parent: $0.floatingWindowsContainer).focusWindow())
