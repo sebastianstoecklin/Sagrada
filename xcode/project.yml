@@ -16,6 +16,7 @@ settings:
     TOOLCHAINS: ${XCODEGEN_TOOLCHAINS}
     SWIFT_VERSION: ${XCODEGEN_SWIFT_LANGUAGE_VERSION}
     GENERATE_INFOPLIST_FILE: YES
+    INFOPLIST_FILE: Privacy.plist
     INFOPLIST_KEY_CFBundleDisplayName: Sagrada
     MARKETING_VERSION: ${XCODEGEN_SAGRADA_VERSION}
     # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/LaunchServicesKeys.html#//apple_ref/doc/uid/20001431-108256

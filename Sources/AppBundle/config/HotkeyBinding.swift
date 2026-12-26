@@ -28,6 +28,10 @@ extension HotKey {
 @MainActor var activeMode: String? = mainModeId
 @MainActor func activateMode_nonCancellable(_ targetMode: String?) async {
     let targetBindings = targetMode.flatMap { config.modes[$0] }?.bindings ?? [:]
+    let useDictation = config.dictation.enabled && targetMode != nil && !targetBindings.values.contains {
+        $0.keyCode == .space && $0.modifiers == [.option]
+    }
+    if !isUnitTest && !useDictation { Dictation.shared.bind(enabled: false) }
     for binding in targetBindings.values where !hotkeys.keys.contains(binding.descriptionWithKeyCode) {
         hotkeys[binding.descriptionWithKeyCode] = HotKey(key: binding.keyCode, modifiers: binding.modifiers, keyDownHandler: {
             Task.startUnstructured {
@@ -47,6 +51,7 @@ extension HotKey {
     for (binding, key) in hotkeys {
         key.isEnabled = targetBindings.keys.contains(binding)
     }
+    if !isUnitTest && useDictation { Dictation.shared.bind(enabled: true) }
     let oldMode = activeMode
     activeMode = targetMode
     if oldMode != targetMode {

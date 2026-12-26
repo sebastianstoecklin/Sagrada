@@ -147,6 +147,39 @@ cp docs/config-examples/default-config.toml "$HOME/.sagrada.toml"
 
 Workspace-wide floating is native; no helper or detection callback is required. Layout choices are stored in Sagrada’s user preferences, not the config file. Reload the configuration after changing shortcuts.
 
+### Dictation
+
+Hold **⌥Space** to dictate with Apple Speech. Release to insert the final text into the active app without changing the clipboard. On first use, grant microphone and speech recognition access, then hold the shortcut again. A configured `alt-space` binding takes precedence. Sessions stop after 55 seconds. Changing the foreground app or detected focused field discards the result. Some apps ignore synthetic keystrokes.
+
+```toml
+[dictation]
+enabled = true
+language = 'system' # or 'de-DE', 'en-US', etc.
+on-device-only = true
+```
+
+The default requires local recognition support for the selected language. Only set `on-device-only = false` if you allow audio to be sent to Apple. Use the built app bundle, not a bare SwiftPM executable, for permission prompts.
+
+### Scheduled scripts
+
+```toml
+[[tasks]]
+name = 'Backup'
+script = '~/Scripts/backup.sh'
+schedule = 'daily 20:00'
+
+[[tasks]]
+name = 'Sync'
+script = '/Users/me/Scripts/sync'
+on-volume-mounted = 'BackupSSD'
+```
+
+Choose one trigger per unique name: `schedule = 'daily HH:mm'` (local time), `'startup'` (not reload), `'wake'`, `'manual'` (default), `interval-minutes = 60` (1–525600), or `on-volume-mounted = 'VolumeName'` (mount directory name, not a verified disk identity). Sagrada must be running. Missed timers fire once on wake; there is no catch-up after quitting. Intervals start when configured. Overlapping runs of the same task are skipped.
+
+**Tasks** in the menu runs or stops a script and shows its last status. **Show Logs…** opens `~/Library/Logs/Sagrada/Tasks/` (one file per run, including stdout/stderr; delete old logs manually). Stop sends SIGTERM to the launched process only. Removing a task or quitting Sagrada does not terminate an existing script.
+
+Only use trusted configs and scripts. Sagrada launches the executable directly as your user with your home directory as the working directory. Use an absolute or `~/` path, a shebang such as `#!/bin/zsh`, and `chmod +x` on the script. Put arguments and any required PATH settings inside it. Test backup scripts manually before scheduling.
+
 ### Screenshots
 
 Use your usual macOS screenshot shortcuts (by default **⌘⇧3/4/5**) or the **Screenshots** menu. The menu invokes the enabled shortcuts configured in **System Settings → Keyboard → Keyboard Shortcuts → Screenshots** using Sagrada's existing Accessibility permission. macOS handles capture and the configured destination; Sagrada neither changes system shortcuts nor needs Screen Recording permission.

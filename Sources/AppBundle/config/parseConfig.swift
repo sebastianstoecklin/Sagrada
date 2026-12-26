@@ -156,6 +156,8 @@ private let configParser: [String: any ParserProtocol<Config>] = [
 
     "borders": Parser(\.borders, parseBorders),
     "scroll-reverser": Parser(\.scrollReverser, parseScrollReverser),
+    "dictation": Parser(\.dictation, parseDictation),
+    "tasks": Parser(\.tasks, parseJobs),
     "gaps": Parser(\.gaps, parseGaps),
     "focus-follows-mouse": Parser(\.focusFollowsMouse, parseFocusFollowsMouse),
     "workspace-to-monitor-force-assignment": Parser(\.workspaceToMonitorForceAssignment, parseWorkspaceToMonitorAssignment),

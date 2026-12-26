@@ -66,6 +66,16 @@ final class NativeTrayMenu: NSMenu {
         if let error = Screenshots.shared.errorMessage {
             screenshots.addItem(withTitle: error, action: nil, keyEquivalent: "").isEnabled = false
         }
+        let tasks = submenu("Tasks")
+        let manager = ScriptManager.shared
+        for job in manager.jobs {
+            add(manager.title(job), to: tasks) { manager.toggle(job) }
+        }
+        if manager.jobs.isEmpty {
+            tasks.addItem(withTitle: "Add [[tasks]] in Config…", action: nil, keyEquivalent: "").isEnabled = false
+        }
+        tasks.addItem(.separator())
+        add("Show Logs…", to: tasks) { manager.showLogs() }
         let awake = submenu("Keep awake")
         for mode in DesktopHelpers.CaffeinateMode.allCases {
             add(mode.rawValue, to: awake, checked: DesktopHelpers.shared.caffeinateMode == mode) {

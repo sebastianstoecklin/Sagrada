@@ -5,6 +5,7 @@ import SwiftUI
 @MainActor
 struct TrayMenuContent: View {
     @ObservedObject var viewModel: TrayMenuModel
+    @ObservedObject private var manager = ScriptManager.shared
 
     var body: some View {
         Text("Sagrada \(aeroSpaceAppVersion)")
@@ -70,6 +71,14 @@ struct TrayMenuContent: View {
             }
         }
         ScreenshotsMenu()
+        Menu("Tasks") {
+            if manager.jobs.isEmpty { Text("Add [[tasks]] in Config…") }
+            ForEach(manager.jobs, id: \.name) { job in
+                Button(manager.title(job)) { manager.toggle(job) }
+            }
+            Divider()
+            Button("Show Logs…") { manager.showLogs() }
+        }
         CaffeinateMenu()
         ScrollReverserMenu()
         Divider()

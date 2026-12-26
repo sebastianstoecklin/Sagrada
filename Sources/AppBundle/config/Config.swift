@@ -54,6 +54,8 @@ struct Config: ConvenienceMutable {
     var focusFollowsMouse: FocusFollowsMouse = FocusFollowsMouse()
     var borders = BordersConfig()
     var scrollReverser = ScrollReverserConfig()
+    var dictation = DictationConfig()
+    var tasks: [ScriptJob] = []
 
     var onFocusChanged: Shell<any Command> = .empty
     // var onFocusedWorkspaceChanged: [any Command] = []

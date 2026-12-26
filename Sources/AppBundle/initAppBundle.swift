@@ -3,6 +3,18 @@ import Common
 import Foundation
 
 @MainActor public func initAppBundle() {
+    if #available(macOS 26, *), CommandLine.arguments.count == 3, CommandLine.arguments[1] == "--check-local-speech" {
+        Task { @MainActor in
+            do {
+                try await LocalSpeech.check(file: URL(filePath: CommandLine.arguments[2]))
+                exit(0)
+            } catch {
+                print("Local speech check failed: \(error)")
+                exit(1)
+            }
+        }
+        return
+    }
     if #available(macOS 14.4, *) { _ = WorkspaceStatusItem.shared }
     Task.startUnstructured {
         initTerminationHandler()
@@ -18,6 +30,7 @@ import Foundation
         await bootstrapConfig_nonCancellable()
         _ = await reloadConfig_nonCancellable()
         Screenshots.shared.start()
+        ScriptManager.shared.start()
 
         startUnixSocketServer()
         GlobalObserver.initObserver()

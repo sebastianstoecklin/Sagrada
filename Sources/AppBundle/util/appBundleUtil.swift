@@ -28,6 +28,7 @@ private struct AppServerTerminationHandler: TerminationHandler {
     func beforeTermination() {
         DesktopHelpers.shared.shutdown()
         Screenshots.shared.shutdown()
+        Dictation.shared.bind(enabled: false)
         ScrollReverser.shared.shutdown()
         // Make all windows fullscreen before Quit
         for window in MacWindow.allWindowsMap.values {

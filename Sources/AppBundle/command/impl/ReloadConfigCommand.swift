@@ -59,6 +59,7 @@ struct ReloadConfigResult {
         syncConfigFileWatcher()
         DesktopHelpers.shared.syncBorders(config.borders)
         ScrollReverser.shared.apply(config.scrollReverser)
+        if !isUnitTest { ScriptManager.shared.apply(config.tasks) }
     }
 
     if warningsAsErrors {

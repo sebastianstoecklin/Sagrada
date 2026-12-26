@@ -193,6 +193,22 @@ int main(int argc, char** argv) {
     exit(EXIT_SUCCESS);
   }
 
+  // Workspace updates can arrive before the main helper has finished starting.
+  // They must never become another renderer, even if the server is unavailable.
+  const char *exclusions = "excluded_windows=";
+  if (argc == 2 && strncmp(argv[1], exclusions, strlen(exclusions)) == 0) {
+    for (int attempt = 0; attempt < 100; ++attempt) {
+      mach_port_t server = mach_get_bs_port(BS_NAME);
+      if (server) {
+        send_args_to_server(server, argc, argv);
+        return EXIT_SUCCESS;
+      }
+      usleep(20000);
+    }
+    fprintf(stderr, "Sagrada borders: workspace update timed out\n");
+    return EXIT_FAILURE;
+  }
+
   table_init(&g_settings.blacklist, 64, hash_blacklist, cmp_blacklist);
   table_init(&g_settings.whitelist, 64, hash_blacklist, cmp_blacklist);
   g_settings.ax_focus = ax_check_trust(true);
@@ -216,6 +232,12 @@ int main(int argc, char** argv) {
   pid_for_task(mach_task_self(), &g_pid);
   table_init(&g_windows, 1024, hash_windows, cmp_windows);
 
+  // Claim the service before creating any borders. Pending updates are handled
+  // by the main run loop once window initialization has finished.
+  if (!mach_server_begin(&g_mach_server, message_handler)) {
+    fprintf(stderr, "Sagrada borders: could not register service\n");
+    return EXIT_FAILURE;
+  }
   g_server_port = create_connection_server_port();
 
   int cid = SLSMainConnectionID();
@@ -242,7 +264,6 @@ int main(int argc, char** argv) {
 
   windows_add_existing_windows(&g_windows);
 
-  mach_server_begin(&g_mach_server, message_handler);
   if (!update_mask) execute_config_file("borders", "bordersrc");
 
   #ifdef _YABAI_INTEGRATION

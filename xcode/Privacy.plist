@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>NSMicrophoneUsageDescription</key>
+    <string>Sagrada uses the microphone while you hold Option-Space to dictate text.</string>
+    <key>NSSpeechRecognitionUsageDescription</key>
+    <string>Sagrada transcribes dictation using Apple Speech. Audio may be sent to Apple if you disable on-device-only recognition.</string>
+</dict>
+</plist>
