@@ -3,6 +3,8 @@ import Common
 
 final class MacWindow: Window {
     let macApp: MacApp
+    @MainActor var titleDigest: Data?
+    @MainActor var lastVisibleFrame: CGRect?
     private var prevUnhiddenProportionalPositionInsideWorkspaceRect: CGPoint?
 
     @MainActor
@@ -16,29 +18,70 @@ final class MacWindow: Window {
 
     @MainActor
     @discardableResult
-    static func getOrRegister(windowId: UInt32, macApp: MacApp) async throws -> MacWindow {
+    static func getOrRegister(windowId: UInt32, macApp: MacApp, focused: Bool = false) async throws -> MacWindow {
         if let existing = allWindowsMap[windowId] { return existing }
         let rect = try await macApp.getAxRect(windowId, .cancellable)
-        let data = try await unbindAndGetBindingDataForNewWindow(
-            windowId,
-            macApp,
-            isStartup
-                ? (rect?.center.monitorApproximation ?? mainMonitorInfo).activeWorkspace
-                : focus.workspace,
-            window: nil,
-            .cancellable,
-        )
-
-        // atomic synchronous section
+        let type = try await macApp.getAxUiElementWindowType(windowId, getWindowLevel(for: windowId), .cancellable)
+        let identity = WindowIdentity(app: macApp, id: windowId)
+        let digest = WorkspacePreferences.shared.memory && type == .window
+            ? WindowRecord.digest(try await macApp.getAxTitle(windowId, .cancellable)) : nil
+        let listed = focused && !isStartup && type == .window && WorkspacePreferences.shared.stableTabs
+            ? try await macApp.listedWindowIDs() : nil
         if let existing = allWindowsMap[windowId] { return existing }
-        let window = MacWindow(windowId, macApp, lastFloatingSize: rect?.size, parent: data.parent, adaptiveWeight: data.adaptiveWeight, index: data.index)
+        if let listed, let rect, let old = replacementCandidate(macApp, windowId, listed, rect.axFrame) {
+            let binding = old.unbindFromParent()
+            let next = MacWindow(windowId, macApp, lastFloatingSize: old.lastFloatingSize, parent: binding.parent,
+                                 adaptiveWeight: binding.adaptiveWeight, index: binding.index)
+            next.slot = old.slot
+            next.titleDigest = digest
+            next.isFullscreen = old.isFullscreen
+            next.noOuterGapsInFullscreen = old.noOuterGapsInFullscreen
+            next.lastAppliedLayoutVirtualRect = old.lastAppliedLayoutVirtualRect
+            next.lastAppliedLayoutPhysicalRect = old.lastAppliedLayoutPhysicalRect
+            next.lastVisibleFrame = rect.axFrame
+            allWindowsMap.removeValue(forKey: old.windowId)
+            allWindowsMap[windowId] = next
+            macApp.supersededIDs.insert(old.windowId)
+            macApp.supersededIDs.remove(windowId)
+            resetClosedWindowsCache()
+            return next
+        }
+        let journal = WindowJournal.shared
+        let rescue = !serverArgs.isReadOnly && type != .popup ? journal.recovery(identity) : nil
+        let saved = rescue ?? (type == .window && !serverArgs.isReadOnly ? journal.recall(identity, digest: digest) : nil)
+        let workspace = saved.map { Workspace.get(byName: $0.workspace) } ?? (isStartup
+            ? (rect?.center.monitorApproximation ?? mainMonitorInfo).activeWorkspace : focus.workspace)
+        let data: BindingData = switch type {
+            case .popup: BindingData(parent: macosPopupWindowsContainer, adaptiveWeight: WEIGHT_AUTO, index: INDEX_BIND_LAST)
+            case .dialog: BindingData(parent: workspace.floatingWindowsContainer, adaptiveWeight: WEIGHT_AUTO, index: INDEX_BIND_LAST)
+            case .window where saved?.floating == true: BindingData(parent: workspace.floatingWindowsContainer, adaptiveWeight: WEIGHT_AUTO, index: INDEX_BIND_LAST)
+            case .window: unbindAndGetBindingDataForNewTilingWindow(workspace, window: nil)
+        }
+        let window = MacWindow(windowId, macApp, lastFloatingSize: saved?.frame.size ?? rect?.size, parent: data.parent, adaptiveWeight: data.adaptiveWeight, index: data.index)
         allWindowsMap[windowId] = window
+        window.titleDigest = digest
+        window.lastVisibleFrame = rect?.axFrame
+        if let saved {
+            window.slot = saved.slot
+            let frame = saved.frame.fitted(to: workspace.workspaceMonitor.visibleRect.axFrame)
+            window.lastVisibleFrame = frame
+            if rescue != nil || window.isFloating { window.setAxFrame(frame.origin, frame.size) }
+        }
 
         try await debugWindowsIfRecording(window, .cancellable)
         if try await !restoreClosedWindowsCacheIfNeeded(newlyDetectedWindow: window) {
             await runOnWindowDetected(ifConventional: window)
         }
         return window
+    }
+
+    @MainActor private static func replacementCandidate(_ app: MacApp, _ id: UInt32, _ listed: Set<UInt32>, _ frame: CGRect) -> MacWindow? {
+        let known = allWindows.filter { $0.macApp === app }
+        guard let oldID = LogicalSlot.replacement(known: Set(known.map(\.windowId)), listed: listed, focused: id),
+              let old = allWindowsMap[oldID], old.layoutReason == .standard, !old.isHiddenInCorner,
+              old.nodeWorkspace?.isVisible == true, let previous = old.lastAppliedLayoutPhysicalRect?.axFrame ?? old.lastVisibleFrame,
+              LogicalSlot.sameFrame(previous, frame) else { return nil }
+        return old
     }
 
     // var description: String {
@@ -127,6 +170,9 @@ final class MacWindow: Window {
             guard let windowRect = try await getAxRect(.cancellable) else { return }
             // Check for isHiddenInCorner for the second time because of the suspension point above
             if !isHiddenInCorner {
+                guard !serverArgs.isReadOnly, let entry = record(frame: windowRect.axFrame),
+                      WindowJournal.shared.recordBeforeParking(entry) else { return }
+                lastVisibleFrame = windowRect.axFrame
                 let topLeftCorner = windowRect.topLeftCorner
                 let monitorRect = windowRect.center.monitorApproximation.rect // Similar to layoutFloatingWindow. Non idempotent
                 let absolutePoint = topLeftCorner - monitorRect.topLeftCorner

@@ -9,7 +9,7 @@ persistent-workspaces = ['1', '2', '3', '4', '5']
 
 # You can use it to add commands that run after Sagrada startup.
 # Available commands : https://nikitabobko.github.io/AeroSpace/commands
-# JankyBorders is bundled and managed via [borders] below.
+# The native focus ring uses [borders] below.
 after-startup-command = []
 
 # Start Sagrada at login
@@ -48,17 +48,13 @@ automatically-unhide-macos-hidden-apps = false
 # Workspace-wide Tiling/Floating is native and available in the Workspaces menu.
 # No workspace-layout.sh or dwindle.sh callback is needed.
 
-# Integrated JankyBorders (macOS 14+), applied on config reload.
+# Native focus ring for Tiling workspaces. Settings overrides take precedence.
 # Width is in whole points. Colors use 0xAARRGGBB, lists are comma-separated app names.
 [borders]
     enabled = true
     width = 5
     style = 'round' # round | square | uniform
     active-color = '0xffe2e2e3'
-    inactive-color = '0xff414550'
-    background-color = '0x00000000'
-    hidpi = true
-    ax-focus = false
     blacklist = ''
     whitelist = ''
 

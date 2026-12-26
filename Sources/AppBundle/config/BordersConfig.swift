@@ -11,13 +11,6 @@ struct BordersConfig: ConvenienceMutable, Equatable {
     var axFocus = false
     var blacklist = ""
     var whitelist = ""
-
-    var arguments: [String] {
-        ["width=\(width)", "style=\(style)", "active_color=\(activeColor)",
-         "inactive_color=\(inactiveColor)", "background_color=\(backgroundColor)",
-         "hidpi=\(hidpi ? "on" : "off")", "ax_focus=\(axFocus ? "on" : "off")",
-         "blacklist=\(blacklist)", "whitelist=\(whitelist)"]
-    }
 }
 
 private let bordersParser: [String: any ParserProtocol<BordersConfig>] = [

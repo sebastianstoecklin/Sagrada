@@ -27,6 +27,7 @@ extension HotKey {
 
 @MainActor var activeMode: String? = mainModeId
 @MainActor func activateMode_nonCancellable(_ targetMode: String?) async {
+    if !isUnitTest { Scratchpad.shared.syncKeys([:], enabled: false) }
     let targetBindings = targetMode.flatMap { config.modes[$0] }?.bindings ?? [:]
     let useDictation = config.dictation.enabled && targetMode != nil && !targetBindings.values.contains {
         $0.keyCode == .space && $0.modifiers == [.option]
@@ -52,6 +53,7 @@ extension HotKey {
         key.isEnabled = targetBindings.keys.contains(binding)
     }
     if !isUnitTest && useDictation { Dictation.shared.bind(enabled: true) }
+    if !isUnitTest && targetMode == mainModeId { Scratchpad.shared.syncKeys(targetBindings, enabled: true) }
     let oldMode = activeMode
     activeMode = targetMode
     if oldMode != targetMode {

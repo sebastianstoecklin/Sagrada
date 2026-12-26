@@ -31,6 +31,7 @@ import Foundation
         _ = await reloadConfig_nonCancellable()
         Screenshots.shared.start()
         ScriptManager.shared.start()
+        WorkspaceSwipe.shared.enable(WorkspacePreferences.shared.swipe)
 
         startUnixSocketServer()
         GlobalObserver.initObserver()
@@ -45,6 +46,7 @@ import Foundation
         )
         try await runLightSession(.startup, .forceRun) {
             smartLayoutAtStartup()
+            WindowJournal.shared.restoreLayouts()
             _ = await config.afterStartupCommand.run(.defaultEnv, .emptyStdin)
         }
     }

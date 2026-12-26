@@ -14,6 +14,7 @@ final class MacApp: AbstractApp {
     private let windows: ThreadGuardedValue<[UInt32: AxWindow]> = .init([:])
     private var windowsCount = 0
     var lastNativeFocusedWindowId: UInt32? = nil
+    @MainActor var supersededIDs = Set<UInt32>()
     private var thread: Thread?
     private var setFrameJobs: [UInt32: RunLoopJob] = [:]
     @MainActor private static var focusJob: RunLoopJob? = nil
@@ -124,7 +125,13 @@ final class MacApp: AbstractApp {
                 .windowId
         }
         guard let windowId else { return nil }
-        return try await MacWindow.getOrRegister(windowId: windowId, macApp: self)
+        return try await MacWindow.getOrRegister(windowId: windowId, macApp: self, focused: true)
+    }
+
+    func listedWindowIDs() async throws -> Set<UInt32>? {
+        try await thread?.runInLoop(.cancellable) { [axApp] _ in
+            axApp.threadGuarded.get(Ax.windowsAttr).map { Set($0.map(\.windowId)) }
+        }
     }
 
     @MainActor func nativeFocus(_ windowId: UInt32) {
@@ -226,6 +233,16 @@ final class MacApp: AbstractApp {
         }
     }
 
+    // A scratchpad restore immediately sets a frame. Finish the AX minimize write
+    // first so it is not cancelled by the frame job for the same window.
+    func setScratchpadMinimized(_ id: UInt32, _ value: Bool) async throws -> Bool {
+        guard !serverArgs.isReadOnly else { return false }
+        setFrameJobs.removeValue(forKey: id)?.cancel()
+        return try await withWindow(id, .nonCancellable) { window, _ in
+            window.get(Ax.minimizedAttr) == value || window.set(Ax.minimizedAttr, value)
+        } == true
+    }
+
     func dumpWindowAxInfo(windowId: UInt32, _ cm: CancellationMode) async throws -> [String: Json] {
         try await withWindow(windowId, cm) { window, job in
             dumpAxRecursive(window, .window)
@@ -268,7 +285,10 @@ final class MacApp: AbstractApp {
             func refreshTheApp(_ nsApp: NSRunningApplication) {
                 group.addTask { @Sendable @MainActor in
                     guard let app = try await MacApp.getOrRegister(nsApp) else { return (nsApp.processIdentifier, []) }
-                    return (nsApp.processIdentifier, try await app.refreshAndGetAliveWindowIds(frontmostAppBundleId: frontmostAppBundleId))
+                    let superseded = app.supersededIDs
+                    let ids = try await app.refreshAndGetAliveWindowIds(frontmostAppBundleId: frontmostAppBundleId, superseded: superseded)
+                    app.supersededIDs.subtract(superseded)
+                    return (nsApp.processIdentifier, ids)
                 }
             }
             // Register new apps
@@ -297,7 +317,7 @@ final class MacApp: AbstractApp {
         }
     }
 
-    private func refreshAndGetAliveWindowIds(frontmostAppBundleId: String?) async throws -> [UInt32] {
+    private func refreshAndGetAliveWindowIds(frontmostAppBundleId: String?, superseded: Set<UInt32>) async throws -> [UInt32] {
         if nsApp.isTerminated {
             await destroy()
             return []
@@ -311,10 +331,11 @@ final class MacApp: AbstractApp {
             if frontmostAppBundleId != lockScreenAppBundleId {
                 (alive, dead) = try alive.partition {
                     try job.checkCancellation()
-                    return $0.value.ax.containingWindowId() != nil
+                    return $0.value.ax.containingWindowId() == $0.key
                 }
             }
 
+            for id in superseded { alive.removeValue(forKey: id) }
             for (id, window) in axApp.threadGuarded.get(Ax.windowsAttr) ?? [] {
                 try job.checkCancellation()
                 try alive.getOrRegisterAxWindow(windowId: id, window, nsApp, job)

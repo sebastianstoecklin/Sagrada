@@ -26,6 +26,9 @@ func initTerminationHandler() {
 private struct AppServerTerminationHandler: TerminationHandler {
     @MainActor
     func beforeTermination() {
+        WindowJournal.shared.snapshot()
+        WorkspaceSwipe.shared.enable(false)
+        WorkspaceOverlays.shared.hide()
         DesktopHelpers.shared.shutdown()
         Screenshots.shared.shutdown()
         Dictation.shared.bind(enabled: false)
@@ -34,6 +37,14 @@ private struct AppServerTerminationHandler: TerminationHandler {
         for window in MacWindow.allWindowsMap.values {
             // makeAllWindowsVisibleAndRestoreSize may be invoked when something went wrong (e.g. some windows are unbound)
             // that's why it's not allowed to use `.parent` call in here
+            if let record = WindowJournal.shared.recovery(window.identity) {
+                let frame = record.frame.fitted(to: record.frame.origin.monitorApproximation.visibleRect.axFrame)
+                window.macApp.setAxFrameForTermination(window.windowId, frame.origin, frame.size)
+                if window.macApp.getAxRectForTermination(window.windowId)?.axFrame.isOnScreen(monitorInfos.map { $0.rect.axFrame }) == true {
+                    WindowJournal.shared.confirmed([window.identity])
+                }
+                continue
+            }
             let monitor = window.macApp.getAxRectForTermination(window.windowId)?.center.monitorApproximation ?? mainMonitorInfo
             let monitorVisibleRect = monitor.visibleRect
             let windowSize = window.lastFloatingSize ?? CGSize(width: monitorVisibleRect.width, height: monitorVisibleRect.height)

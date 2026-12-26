@@ -100,7 +100,6 @@
 			buildConfigurationList = 1DCE766C683AC16E10E7FCB8 /* Build configuration list for PBXNativeTarget "Sagrada" */;
 			buildPhases = (
 				2308A17668D34FE8A88E4044 /* Bundle license notices */,
-				FFAF75D5F0136E1AAA66E3EE /* Build bundled JankyBorders */,
 				F65895BF45BC0B830B0E024E /* Sources */,
 				038220605A4817481389A078 /* Resources */,
 				BDF3D93681322225B7149C9D /* Frameworks */,
@@ -182,25 +181,6 @@
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
 			shellScript = "/bin/bash \"$SRCROOT/../script/bundle-legal.sh\" \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/legal\"";
-		};
-		FFAF75D5F0136E1AAA66E3EE /* Build bundled JankyBorders */ = {
-			isa = PBXShellScriptBuildPhase;
-			alwaysOutOfDate = 1;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputFileListPaths = (
-			);
-			inputPaths = (
-			);
-			name = "Build bundled JankyBorders";
-			outputFileListPaths = (
-			);
-			outputPaths = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "/bin/bash \"$SRCROOT/../script/build-borders.sh\" \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/sagrada-borders\"";
 		};
 /* End PBXShellScriptBuildPhase section */
 

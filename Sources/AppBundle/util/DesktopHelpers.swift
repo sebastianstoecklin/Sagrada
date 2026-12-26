@@ -1,4 +1,3 @@
-import Common
 import Foundation
 import SwiftUI
 
@@ -15,7 +14,7 @@ final class DesktopHelpers: ObservableObject {
         var arguments: [String]? {
             switch self {
                 case .off: nil
-                case .awake: ["-i"] // caffeinate's default assertion
+                case .awake: ["-i"]
                 case .screen: ["-i", "-d"]
             }
         }
@@ -24,88 +23,30 @@ final class DesktopHelpers: ObservableObject {
     @Published private(set) var caffeinateMode: CaffeinateMode = .off
     @Published private(set) var errorMessage: String?
     private var caffeinate: Process?
-    private var borders: Process?
-    private var appliedBorders: BordersConfig?
-    private var excludedBorderWindows = ""
-
-    func syncBorderWorkspaces() {
-        guard !isUnitTest, borders?.isRunning == true,
-              let executable = Bundle.main.url(forResource: "sagrada-borders", withExtension: nil) else { return }
-        let ids = Workspace.all.filter { $0.windowMode == .floating }
-            .flatMap { $0.allLeafWindowsRecursive.map(\.windowId) }.sorted()
-        let excluded = "," + ids.map(String.init).joined(separator: ",") + ","
-        guard excluded != excludedBorderWindows else { return }
-        do {
-            _ = try launch(executable, ["excluded_windows=\(excluded)"])
-            excludedBorderWindows = excluded
-        } catch {
-            errorMessage = "JankyBorders: \(error.localizedDescription)"
-        }
-    }
 
     func setCaffeinate(_ mode: CaffeinateMode) {
-        stop(caffeinate)
-        caffeinate = nil
-        caffeinateMode = .off
+        shutdown()
+        errorMessage = nil
         guard let arguments = mode.arguments else { return }
+        let process = Process()
+        process.executableURL = URL(filePath: "/usr/bin/caffeinate")
+        process.arguments = arguments + ["-w", String(ProcessInfo.processInfo.processIdentifier)]
         do {
-            caffeinate = try launch(URL(filePath: "/usr/bin/caffeinate"), arguments + ["-w", String(ProcessInfo.processInfo.processIdentifier)])
+            try process.run()
+            caffeinate = process
             caffeinateMode = mode
-            errorMessage = nil
         } catch {
             errorMessage = "Keep awake: \(error.localizedDescription)"
         }
     }
 
-    func syncBorders(_ settings: BordersConfig) {
-        guard !isUnitTest else { return }
-        if appliedBorders == settings && (borders?.isRunning == true || !settings.enabled) { return }
-        stop(borders)
-        borders = nil
-        appliedBorders = nil
-        guard settings.enabled else { appliedBorders = settings; return }
-        guard #available(macOS 14, *) else {
-            errorMessage = "JankyBorders requires macOS 14 or later."
-            return
-        }
-        guard let executable = Bundle.main.url(forResource: "sagrada-borders", withExtension: nil) else {
-            errorMessage = "JankyBorders helper is missing. Please use the app bundle build."
-            return
-        }
-        do {
-            excludedBorderWindows = ""
-            let ids = Workspace.all.filter { $0.windowMode == .floating }
-                .flatMap { $0.allLeafWindowsRecursive.map(\.windowId) }.sorted()
-            let excluded = "," + ids.map(String.init).joined(separator: ",") + ","
-            borders = try launch(executable, settings.arguments + ["excluded_windows=\(excluded)"])
-            excludedBorderWindows = excluded
-            appliedBorders = settings
-            errorMessage = nil
-        } catch {
-            errorMessage = "JankyBorders: \(error.localizedDescription)"
-        }
-    }
-
     func shutdown() {
-        stop(caffeinate)
-        stop(borders)
+        if let caffeinate, caffeinate.isRunning {
+            caffeinate.terminate()
+            caffeinate.waitUntilExit()
+        }
         caffeinate = nil
-        borders = nil
         caffeinateMode = .off
-    }
-
-    private func launch(_ executable: URL, _ arguments: [String]) throws -> Process {
-        let process = Process()
-        process.executableURL = executable
-        process.arguments = arguments
-        try process.run()
-        return process
-    }
-
-    private func stop(_ process: Process?) {
-        guard let process, process.isRunning else { return }
-        process.terminate()
-        process.waitUntilExit()
     }
 }
 

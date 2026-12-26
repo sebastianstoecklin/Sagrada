@@ -22,7 +22,9 @@ Built on [AeroSpace](https://github.com/nikitabobko/AeroSpace).
 - **Native dwindle:** new tiled windows split the most recently focused tile equally, alternating split directions. Existing outer split sizes and manually edited layouts stay intact; floating windows and accordion containers keep their behavior.
 - **Workspace indicators:** Circled Numbers with a circle for active Floating, a lightly rounded rectangle for active Tiling, and bold numbers for occupied workspaces (macOS 14+).
 - **Floating window snapping:** arrange windows manually in quadrants, thirds, halves or maximized with Cmd–Control shortcuts. Center, grow and shrink without enabling automatic tiling.
-- **Integrated borders:** bundled JankyBorders, configured in TOML and managed with the app (macOS 14+). Borders are automatically hidden for Floating workspaces, independently on each display.
+- **Native focus border:** a click-through AppKit ring follows the focused window on Tiling workspaces. No external border process.
+- **Window memory and recovery:** restore known windows, matching split layouts and floating frames. A separate recovery journal protects off-screen windows.
+- **Workspace controls:** graphical settings, workspace HUD, optional trackpad navigation, native tab replacement and a single-window scratchpad.
 - **Screenshots:** the menu triggers macOS’s own screenshot shortcuts. Sagrada does not capture the screen and needs no Screen Recording permission.
 - **Keep awake:** menu controls to prevent idle sleep or keep the display awake. Off by default; quitting releases the sleep assertions.
 - **Reverse scrolling:** vertical mouse-wheel reversal is on by default, with independent axis controls and continuous gesture passthrough.
@@ -147,6 +149,17 @@ cp docs/config-examples/default-config.toml "$HOME/.sagrada.toml"
 
 Workspace-wide floating is native; no helper or detection callback is required. Layout choices are stored in Sagrada’s user preferences, not the config file. Reload the configuration after changing shortcuts.
 
+### Workspace features (feature branch)
+
+Right-click the workspace indicators and choose **Settings…**. These preferences belong to the local macOS user; they never rewrite your TOML. The Workspaces tab changes the same persisted Tiling/Floating modes as the menu. Moving from a Floating workspace to a Tiling workspace immediately inserts the window into the destination layout, including moves between monitors. An individual floating window moved between two Tiling workspaces stays floating.
+
+- **Recovery:** before a window is parked off-screen, its original bounds, workspace and process identity are written atomically to `~/Library/Application Support/Sagrada/Windows/parked-windows.json`. If writing fails the window is not parked. Reopen Sagrada after a crash. Live matching windows are recovered and clamped to available screens; windows assigned to inactive workspaces may be parked again. A restored entry clears after on-screen confirmation. Disable Sagrada to bring parked windows back before removal. Do not delete the journal while windows are parked.
+- **Memory:** by default `window-memory.json` stores app and process identifiers, title fingerprints (SHA-256, not plain text), workspace names, sizes, slots and split trees. Fingerprints are not encryption. A new process must match an unambiguous app/title pair. A complete matching set of tiled slots restores the split tree at startup; otherwise the current layout is kept. The last 128 historical title-bearing entries are retained in addition to live entries. Turn memory off to clear these records without removing recovery protection.
+- **Tabs:** one disappearing window and one newly focused window from the same app at the same bounds (±3 points) can share one logical slot. The workspace, parent, index and weight stay in place. Ambiguous changes use normal window detection instead.
+- **Trackpad:** enable horizontal swipes under Appearance & Input. Use a macOS swipe gesture or hold Control and scroll horizontally with two fingers. The display under the pointer is used; empty workspaces are skipped by default, with no wrap. This observes events without swallowing them. Disable conflicting macOS shortcuts/gestures if necessary.
+- **HUD:** a nonactivating label shows the workspace name, mode and window count for 850 ms. Preview or disable it in Settings.
+- **Scratchpad:** use **Scratchpad → Store Focused Window** (Control–Option–Shift–backtick), then **Show / Hide** (Control–Option–backtick) to summon it centered on the current workspace or minimize it. **Return to Original Workspace** releases it. Only one window is stored; assigning another returns the previous one. The slot is session-only and uses native minimization, so a hidden window remains accessible in the Dock. Explicit bindings have priority; shortcuts use the physical ANSI grave key.
+
 ### Dictation
 
 Hold **⌥Space** to dictate with Apple Speech. Release to insert the final text into the active app without changing the clipboard. On first use, grant microphone and speech recognition access, then hold the shortcut again. A configured `alt-space` binding takes precedence. Sessions stop after 55 seconds. Changing the foreground app or detected focused field discards the result. Some apps ignore synthetic keystrokes.
@@ -188,7 +201,7 @@ The existing **⌥⇧3/4/5** aliases also forward to macOS. Workspace bindings r
 
 ### Borders
 
-Configure `[borders]` in TOML; set `enabled = true` to enable. Options include `width` (0–100 whole points), `style` (`round`, `square`, `uniform`), `active-color`, `inactive-color`, `background-color` (`0xAARRGGBB`), `hidpi`, `ax-focus`, and comma-separated app `blacklist`/`whitelist` values. Reload applies changes; disabling borders or quitting stops the helper. Do not run another JankyBorders instance alongside it.
+The native focus ring uses `[borders]` → `enabled`, `width` (0–100 points), `active-color` (`0xAARRGGBB`), `style` (`square` or rounded) and comma-separated app names in `blacklist` / `whitelist`. Settings overrides take precedence; choose **Use TOML border settings** to remove them. Older `inactive-color`, `background-color`, `hidpi` and `ax-focus` fields are accepted for compatibility but do not change this focus-only ring.
 
 ### Reverse scrolling
 
@@ -257,4 +270,4 @@ Thanks to **[Nikita Bobko](https://github.com/nikitabobko) and the AeroSpace con
 - [Upstream guide](https://nikitabobko.github.io/AeroSpace/guide) · [Command reference](https://nikitabobko.github.io/AeroSpace/commands) · [Sponsor upstream](https://github.com/sponsors/nikitabobko)
 - Report fork-specific problems [here](https://github.com/sebastianstoecklin/Sagrada/issues). Only report upstream after reproducing on an upstream build.
 
-Sagrada is [MIT-licensed](LICENSE.txt); original notices are retained in [legal/](legal). The separately bundled [JankyBorders](https://github.com/FelixKratz/JankyBorders) helper is [GPLv3-licensed](vendor/JankyBorders/LICENSE). Its corresponding source and build script are included under `source/` in release ZIPs and in [vendor/JankyBorders/](vendor/JankyBorders/).
+Sagrada is [MIT-licensed](LICENSE.txt); original notices are retained in [legal/](legal). The [GPLv3-licensed](vendor/JankyBorders/LICENSE) JankyBorders sources used in previous releases remain in the repository but are no longer built or bundled.

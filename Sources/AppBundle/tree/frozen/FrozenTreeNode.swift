@@ -1,12 +1,12 @@
 import AppKit
 import Common
 
-enum FrozenTreeNode: Sendable {
+enum FrozenTreeNode: Sendable, Codable, Equatable {
     case container(FrozenContainer)
     case window(FrozenWindow)
 }
 
-struct FrozenContainer: Sendable {
+struct FrozenContainer: Sendable, Codable, Equatable {
     let children: [FrozenTreeNode]
     let layout: Layout
     let orientation: Orientation
@@ -32,11 +32,13 @@ struct FrozenContainer: Sendable {
     }
 }
 
-struct FrozenWindow: Sendable {
+struct FrozenWindow: Sendable, Codable, Equatable {
+    let slot: UUID
     let id: UInt32
     let weight: CGFloat
 
     @MainActor init(_ window: Window) {
+        slot = window.slot
         id = window.windowId
         weight = getWeightOrNil(window) ?? 1
     }

@@ -3,6 +3,7 @@ import Common
 
 open class Window: TreeNode, Hashable {
     let windowId: UInt32
+    @MainActor var slot = UUID()
     let app: any AbstractApp
     var lastFloatingSize: CGSize?
     var isFullscreen: Bool = false

@@ -136,6 +136,7 @@ private func refresh() async throws {
         }
     }
 
+    if !isUnitTest { Scratchpad.shared.reconcile() }
     // Garbage collect workspaces after apps, because workspaces contain apps.
     Workspace.garbageCollectUnusedWorkspaces()
 }
@@ -154,7 +155,13 @@ enum OptimalHideCorner {
 
 @MainActor
 private func layoutWorkspaces() async throws {
-    DesktopHelpers.shared.syncBorderWorkspaces()
+    defer {
+        if !isUnitTest && !serverArgs.isReadOnly {
+            WorkspaceOverlays.shared.update()
+            WindowJournal.shared.verifyRestorations()
+            if TrayMenuModel.shared.isEnabled { WindowJournal.shared.scheduleSnapshot() }
+        }
+    }
     if !TrayMenuModel.shared.isEnabled {
         for workspace in Workspace.all {
             workspace.allLeafWindowsRecursive.forEach { ($0 as! MacWindow).unhideFromCorner() } // todo as!

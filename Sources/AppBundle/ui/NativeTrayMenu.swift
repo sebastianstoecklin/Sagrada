@@ -20,6 +20,13 @@ final class NativeTrayMenu: NSMenu {
             if model.lastReloadConfigContainedWarnings {
                 add("Config warnings…", to: self) { Self.reload(warningsAsErrors: true) }
             }
+            add("Settings…", to: self) { WorkspacePreferences.shared.open() }
+            let scratch = submenu("Scratchpad", enabled: model.isEnabled)
+            add("Store Focused Window", to: scratch) { Scratchpad.shared.perform(.assign) }
+            if Scratchpad.shared.slot != nil {
+                add("Show / Hide", to: scratch) { Scratchpad.shared.perform(.toggle) }
+                add("Return to Original Workspace", to: scratch) { Scratchpad.shared.perform(.release) }
+            }
             let workspaces = submenu("Workspaces", enabled: model.isEnabled)
             for workspace in model.workspaces {
                 let sub = NSMenu(title: workspace.name)

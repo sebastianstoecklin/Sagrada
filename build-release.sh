@@ -65,10 +65,6 @@ expected_layout=$(cat <<EOF
 .release/Sagrada.app/Contents/Resources/default-config.toml
 .release/Sagrada.app/Contents/Resources/legal
 $(find legal -mindepth 1 | sort | sed 's|^legal/|.release/Sagrada.app/Contents/Resources/legal/|')
-.release/Sagrada.app/Contents/Resources/legal/JankyBorders
-.release/Sagrada.app/Contents/Resources/legal/JankyBorders/LICENSE
-.release/Sagrada.app/Contents/Resources/legal/JankyBorders/README.sagrada.md
-.release/Sagrada.app/Contents/Resources/sagrada-borders
 .release/Sagrada.app/Contents/Resources/AppIcon.icns
 .release/Sagrada.app/Contents/Resources/Assets.car
 .release/Sagrada.app/Contents/Info.plist
@@ -99,7 +95,6 @@ check-contains-hash() {
 
 check-universal-binary .release/Sagrada.app/Contents/MacOS/Sagrada
 check-universal-binary .release/sagrada
-check-universal-binary .release/Sagrada.app/Contents/Resources/sagrada-borders
 
 check-contains-hash .release/Sagrada.app/Contents/MacOS/Sagrada
 check-contains-hash .release/sagrada
@@ -119,10 +114,6 @@ cp docs/config-examples/default-config.toml script/workspace-layout.sh ".release
 if test -f "docs/release-notes/$build_version.md"; then
     cp "docs/release-notes/$build_version.md" ".release/Sagrada-v$build_version/RELEASE-NOTES.md"
 fi
-# GPLv3 corresponding source for the separately bundled JankyBorders helper.
-mkdir -p ".release/Sagrada-v$build_version/source/vendor" ".release/Sagrada-v$build_version/source/script"
-cp -r vendor/JankyBorders ".release/Sagrada-v$build_version/source/vendor/"
-cp script/build-borders.sh ".release/Sagrada-v$build_version/source/script/"
 cp -r .shell-completion ".release/Sagrada-v$build_version/shell-completion"
 cd .release
     mkdir -p "Sagrada-v$build_version/bin" && cp -r sagrada "Sagrada-v$build_version/bin"

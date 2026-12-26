@@ -155,10 +155,8 @@ Even if you use LSP and another text editor, Xcode is still useful to attach deb
 - Build with an explicit `--build-version` and verify the app's
   `CFBundleShortVersionString` and `sagrada --version` both match the release tag.
 - Keep `Contents/Resources/legal/` inside the signed app; do not remove it when
-  packaging. It includes the MIT notice, dependency notices, and GPLv3 helper notice.
-- Ship the exact `vendor/JankyBorders/` source and `script/build-borders.sh`
-  used for the helper in every release archive. Update the dated modification
-  notice when changing that source.
+  packaging. It includes the MIT notice and dependency notices.
+- Use a clean build directory. The native Swift focus ring needs no bundled helper.
 - Verify universal architectures, signatures, ZIP integrity, and SHA-256 checksum
   before publishing. The README does not need a version bump.
 

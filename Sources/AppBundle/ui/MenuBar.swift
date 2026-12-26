@@ -33,6 +33,8 @@ struct TrayMenuContent: View {
                     }
                 }
             }.keyboardShortcut("E", modifiers: .command)
+            Button("Settings…") { WorkspacePreferences.shared.open() }
+            ScratchpadMenu().disabled(!viewModel.isEnabled)
             Menu("Workspaces") {
                 ForEach(viewModel.workspaces, id: \.name) { workspace in
                     Menu("\(workspace.name)\(workspace.isFocused ? " ✓" : "") — \(workspace.windowMode.title)\(workspace.suffix)") {

@@ -22,10 +22,10 @@ final class DesktopHelpersTest: XCTestCase {
         let borders = result.config.borders
         XCTAssertTrue(borders.enabled)
         XCTAssertEqual(borders.width, 6)
-        XCTAssertTrue(borders.arguments.contains("active_color=0xffabcdef"))
-        XCTAssertTrue(borders.arguments.contains("ax_focus=on"))
-        XCTAssertTrue(borders.arguments.contains("hidpi=off"))
-        XCTAssertTrue(borders.arguments.contains("blacklist=Finder,Preview"))
+        XCTAssertEqual(borders.activeColor, "0xffabcdef")
+        XCTAssertTrue(borders.axFocus)
+        XCTAssertFalse(borders.hidpi)
+        XCTAssertEqual(borders.blacklist, "Finder,Preview")
     }
 
     func testInvalidBordersSettings() {
