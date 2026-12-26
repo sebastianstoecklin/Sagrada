@@ -13,6 +13,26 @@ final class WorkspaceFeaturesTest: XCTestCase {
         WindowRecord(identity: identity(id), slot: UUID(), titleDigest: WindowRecord.digest(title), workspace: "3", floating: true, frame: frame ?? self.frame)
     }
 
+    func testLoadingPreferencesNeverCallsSettersDuringInitialization() throws {
+        final class ReadOnlyDefaults: UserDefaults {
+            override func set(_ value: Any?, forKey key: String) {
+                XCTFail("Initialization invoked a preference setter: \(key)")
+            }
+        }
+        let suite = UUID().uuidString
+        let store = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { store.removePersistentDomain(forName: suite) }
+        let defaults = try XCTUnwrap(ReadOnlyDefaults(suiteName: suite))
+        XCTAssertNil(WorkspacePreferences(defaults: defaults).border)
+        store.set(true, forKey: "nativeFocusBorder")
+        store.set(4, forKey: "nativeFocusWidth")
+        store.set("0xff44daba", forKey: "nativeFocusColor")
+        let preferences = WorkspacePreferences(defaults: defaults)
+        XCTAssertEqual(preferences.border, true)
+        XCTAssertEqual(preferences.width, 4)
+        XCTAssertEqual(preferences.color, "0xff44daba")
+    }
+
     func testCrashRecoveryPreservesFirstFrameUntilConfirmed() throws {
         let dir = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: dir) }

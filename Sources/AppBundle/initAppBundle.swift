@@ -15,6 +15,8 @@ import Foundation
         }
         return
     }
+    // Load preferences before any status item, hotkey or overlay can observe them.
+    let workspacePreferences = WorkspacePreferences.shared
     if #available(macOS 14.4, *) { _ = WorkspaceStatusItem.shared }
     Task.startUnstructured {
         initTerminationHandler()
@@ -31,7 +33,7 @@ import Foundation
         _ = await reloadConfig_nonCancellable()
         Screenshots.shared.start()
         ScriptManager.shared.start()
-        WorkspaceSwipe.shared.enable(WorkspacePreferences.shared.swipe)
+        WorkspaceSwipe.shared.enable(workspacePreferences.swipe)
 
         startUnixSocketServer()
         GlobalObserver.initObserver()

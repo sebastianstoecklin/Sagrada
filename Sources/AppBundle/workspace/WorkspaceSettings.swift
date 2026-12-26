@@ -24,19 +24,20 @@ final class WorkspacePreferences: ObservableObject {
     @Published var color: String? { didSet { save(color, "nativeFocusColor") } }
     private var window: NSWindow?
 
-    private init() {
-        let d = UserDefaults.standard
+    init(defaults d: UserDefaults = .standard) {
         defaults = d
-        memory = d.object(forKey: "rememberWindows") as? Bool ?? true
-        stableTabs = d.object(forKey: "stableTabs") as? Bool ?? true
-        hud = d.object(forKey: "workspaceHUD") as? Bool ?? true
-        swipe = d.bool(forKey: "workspaceSwipe")
-        reverseSwipe = d.bool(forKey: "reverseSwipe")
-        skipEmpty = d.object(forKey: "skipEmptyWorkspaces") as? Bool ?? true
-        scratchKeys = d.object(forKey: "scratchKeys") as? Bool ?? true
-        border = d.object(forKey: "nativeFocusBorder") as? Bool
-        width = d.object(forKey: "nativeFocusWidth") as? Int
-        color = d.string(forKey: "nativeFocusColor")
+        // Initialize the wrappers, not their setters: optional @Published fields
+        // already contain nil. Their didSet redraws overlays, re-entering shared.
+        _memory = Published(initialValue: d.object(forKey: "rememberWindows") as? Bool ?? true)
+        _stableTabs = Published(initialValue: d.object(forKey: "stableTabs") as? Bool ?? true)
+        _hud = Published(initialValue: d.object(forKey: "workspaceHUD") as? Bool ?? true)
+        _swipe = Published(initialValue: d.bool(forKey: "workspaceSwipe"))
+        _reverseSwipe = Published(initialValue: d.bool(forKey: "reverseSwipe"))
+        _skipEmpty = Published(initialValue: d.object(forKey: "skipEmptyWorkspaces") as? Bool ?? true)
+        _scratchKeys = Published(initialValue: d.object(forKey: "scratchKeys") as? Bool ?? true)
+        _border = Published(initialValue: d.object(forKey: "nativeFocusBorder") as? Bool)
+        _width = Published(initialValue: d.object(forKey: "nativeFocusWidth") as? Int)
+        _color = Published(initialValue: d.string(forKey: "nativeFocusColor"))
     }
 
     private func save(_ value: Any?, _ key: String) {
