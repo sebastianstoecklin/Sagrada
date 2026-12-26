@@ -52,11 +52,20 @@ automatically-unhide-macos-hidden-apps = false
 # Width is in whole points. Colors use 0xAARRGGBB, lists are comma-separated app names.
 [borders]
     enabled = true
-    width = 5
+    width = 2
     style = 'round' # round | square | uniform
     active-color = '0xffe2e2e3'
     blacklist = ''
     whitelist = ''
+
+# Utility aliases use physical keys. Set an alias to 'none' to disable it.
+[shortcuts]
+    dictation = 'alt-space'
+    scratchpad = 'ctrl-alt-backtick'
+    store-scratchpad = 'ctrl-alt-shift-backtick'
+    screenshot-screen = 'alt-shift-3'
+    screenshot-selection = 'alt-shift-4'
+    screenshot-controls = 'alt-shift-5'
 
 # Hold Option-Space to dictate. Use a locale such as 'de-DE' to override the system language.
 [dictation]

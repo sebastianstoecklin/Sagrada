@@ -25,14 +25,22 @@ extension HotKey {
     }
 }
 
+@MainActor func pauseShortcutsForRecording() {
+    guard !isUnitTest else { return }
+    resetHotKeys()
+    Scratchpad.shared.syncKeys([:], enabled: false)
+    Dictation.shared.bind(enabled: false)
+    Screenshots.shared.shutdown()
+}
+
 @MainActor var activeMode: String? = mainModeId
 @MainActor func activateMode_nonCancellable(_ targetMode: String?) async {
-    if !isUnitTest { Scratchpad.shared.syncKeys([:], enabled: false) }
-    let targetBindings = targetMode.flatMap { config.modes[$0] }?.bindings ?? [:]
-    let useDictation = config.dictation.enabled && targetMode != nil && !targetBindings.values.contains {
-        $0.keyCode == .space && $0.modifiers == [.option]
+    if !isUnitTest {
+        Scratchpad.shared.syncKeys([:], enabled: false)
+        Dictation.shared.bind(enabled: false)
+        Screenshots.shared.shutdown()
     }
-    if !isUnitTest && !useDictation { Dictation.shared.bind(enabled: false) }
+    let targetBindings = targetMode.flatMap { config.modes[$0] }?.bindings ?? [:]
     for binding in targetBindings.values where !hotkeys.keys.contains(binding.descriptionWithKeyCode) {
         hotkeys[binding.descriptionWithKeyCode] = HotKey(key: binding.keyCode, modifiers: binding.modifiers, keyDownHandler: {
             Task.startUnstructured {
@@ -52,7 +60,10 @@ extension HotKey {
     for (binding, key) in hotkeys {
         key.isEnabled = targetBindings.keys.contains(binding)
     }
-    if !isUnitTest && useDictation { Dictation.shared.bind(enabled: true) }
+    if !isUnitTest {
+        Dictation.shared.bind(enabled: config.dictation.enabled && targetMode != nil, bindings: targetBindings)
+        Screenshots.shared.start(bindings: targetBindings)
+    }
     if !isUnitTest && targetMode == mainModeId { Scratchpad.shared.syncKeys(targetBindings, enabled: true) }
     let oldMode = activeMode
     activeMode = targetMode

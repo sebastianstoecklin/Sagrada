@@ -8,24 +8,9 @@ struct TrayMenuContent: View {
     @ObservedObject private var manager = ScriptManager.shared
 
     var body: some View {
-        Text("Sagrada \(aeroSpaceAppVersion)")
-        Divider()
-
         if viewModel.axPermissionStatus == .granted {
-            if let token: RunSessionGuard = .isServerEnabled, viewModel.lastReloadConfigContainedWarnings {
-                Button {
-                    Task.startUnstructured {
-                        try await runLightSession(.menuBarButton, token) {
-                            let args: ReloadConfigCmdArgs = ReloadConfigCmdArgs(rawArgs: []).copy(\.warningsAsErrors, true)
-                            _ = await reloadConfig_nonCancellable(args: args)
-                        }
-                    }
-                } label: {
-                    Label("Config warnings…", systemImage: "exclamationmark.triangle.fill")
-                }
-                Divider()
-            }
-            Button(viewModel.isEnabled ? "Disable" : "Enable") {
+            Button("Settings…") { WorkspacePreferences.shared.open() }.keyboardShortcut(",", modifiers: .command)
+            Button(viewModel.isEnabled ? "Pause Tiling" : "Resume Tiling") {
                 Task.startUnstructured {
                     try await runLightSession(.menuBarButton, .forceRun) {
                         _ = await EnableCommand(args: EnableCmdArgs(rawArgs: [], targetState: .toggle))
@@ -33,56 +18,29 @@ struct TrayMenuContent: View {
                     }
                 }
             }.keyboardShortcut("E", modifiers: .command)
-            Button("Settings…") { WorkspacePreferences.shared.open() }
-            ScratchpadMenu().disabled(!viewModel.isEnabled)
+            Divider()
             Menu("Workspaces") {
                 ForEach(viewModel.workspaces, id: \.name) { workspace in
-                    Menu("\(workspace.name)\(workspace.isFocused ? " ✓" : "") — \(workspace.windowMode.title)\(workspace.suffix)") {
-                        Button("Switch to Workspace") {
-                            guard let token: RunSessionGuard = .isServerEnabled else { return }
-                            Task.startUnstructured {
-                                try await runLightSession(.menuBarButton, token) {
-                                    _ = Workspace.get(byName: workspace.name).focusWorkspace()
-                                }
-                            }
-                        }
-                        Divider()
-                        ForEach(WorkspaceWindowMode.allCases, id: \.self) { mode in
-                            Toggle(mode.title, isOn: Binding(
-                                get: { workspace.windowMode == mode },
-                                set: { selected in
-                                    guard selected, let token: RunSessionGuard = .isServerEnabled else { return }
-                                    Task.startUnstructured {
-                                        try await runLightSession(.menuBarButton, token) {
-                                            try await Workspace.get(byName: workspace.name).setWindowMode(mode)
-                                        }
-                                    }
-                                },
-                            ))
-                        }
+                    Button("\(workspace.name)\(workspace.isFocused ? " ✓" : "") · \(workspace.windowMode.title)\(workspace.suffix)") {
+                        workspaceAction { _ = Workspace.get(byName: workspace.name).focusWorkspace() }
                     }
                 }
             }.disabled(!viewModel.isEnabled)
-            Menu("Config") {
-                openConfigButton()
-                reloadConfigButton(warningsAsErrors: false)
-            }
+            ScratchpadMenu().disabled(!viewModel.isEnabled)
         } else {
             Button("Grant Accessibility…") {
                 viewModel.axPermissionStatus = .waitingWithPrompt
             }
         }
         ScreenshotsMenu()
-        Menu("Tasks") {
-            if manager.jobs.isEmpty { Text("Add [[tasks]] in Config…") }
-            ForEach(manager.jobs, id: \.name) { job in
-                Button(manager.title(job)) { manager.toggle(job) }
+        if !manager.jobs.isEmpty {
+            Menu("Tasks") {
+                ForEach(manager.jobs, id: \.name) { job in
+                    Button(manager.title(job)) { manager.toggle(job) }
+                }
             }
-            Divider()
-            Button("Show Logs…") { manager.showLogs() }
         }
         CaffeinateMenu()
-        ScrollReverserMenu()
         Divider()
         Button("Quit") {
             Task.startUnstructured {

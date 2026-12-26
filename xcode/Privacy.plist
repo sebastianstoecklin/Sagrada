@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
     <key>NSMicrophoneUsageDescription</key>
-    <string>Sagrada uses the microphone while you hold Option-Space to dictate text.</string>
+    <string>Sagrada uses the microphone while you hold the dictation shortcut to dictate text.</string>
     <key>NSSpeechRecognitionUsageDescription</key>
     <string>Sagrada transcribes dictation using Apple Speech. Audio may be sent to Apple if you disable on-device-only recognition.</string>
 </dict>

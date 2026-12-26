@@ -124,7 +124,7 @@ No configuration migration is required. See the [0.4.5 release notes](docs/relea
 
 ## Configuration
 
-Use `~/.sagrada.toml` or `$XDG_CONFIG_HOME/sagrada/sagrada.toml`, then choose **Config → Reload** from the menu. See the [bundled config](docs/config-examples/default-config.toml) and [upstream guide](https://nikitabobko.github.io/AeroSpace/guide) for the full settings.
+Use `~/.sagrada.toml` or `$XDG_CONFIG_HOME/sagrada/sagrada.toml`, then choose **Settings → Configuration → Reload**. See the [bundled config](docs/config-examples/default-config.toml) and [upstream guide](https://nikitabobko.github.io/AeroSpace/guide) for the full settings.
 
 Top-level options belong before any `[table]` headers:
 
@@ -151,13 +151,17 @@ Workspace-wide floating is native; no helper or detection callback is required. 
 
 ### Workspace features (feature branch)
 
-Right-click the workspace indicators and choose **Settings…**. These preferences belong to the local macOS user; they never rewrite your TOML. The Workspaces tab changes the same persisted Tiling/Floating modes as the menu. Moving from a Floating workspace to a Tiling workspace immediately inserts the window into the destination layout, including moves between monitors. An individual floating window moved between two Tiling workspaces stays floating.
+Right-click the workspace indicators and choose **Settings…**. The sidebar uses native Liquid Glass on macOS 26+ and system materials on older systems. Local preferences (including HUD, gestures and focus ring overrides) apply immediately. **Apply** (⌘S) validates, saves and reloads TOML changes. The previous file is copied to `<config>.sagrada-backup`; external changes block saving until you reload. **Revert** discards TOML edits only. **Configuration** contains the complete editable source, including advanced tables and custom expressions.
+
+**Shortcuts** lists bindings by mode. Search by command or key, click a row to record a chord or edit its command, or use **+** to add a binding. The Utilities group edits `[shortcuts]` aliases for dictation, scratchpad and screenshots; use `'none'` to disable an alias. Mode bindings take priority. System and third-party shortcuts can still conflict. Use **General** to change the key mapping and **Window Rules** for detection rules, callbacks and command environment.
+
+**Workspaces** changes the persisted Tiling/Floating mode for each workspace. Moving from a Floating workspace to a Tiling workspace immediately inserts the window into the destination layout, including moves between monitors. An individual floating window moved between two Tiling workspaces stays floating.
 
 - **Recovery:** before a window is parked off-screen, its original bounds, workspace and process identity are written atomically to `~/Library/Application Support/Sagrada/Windows/parked-windows.json`. If writing fails the window is not parked. Reopen Sagrada after a crash. Live matching windows are recovered and clamped to available screens; windows assigned to inactive workspaces may be parked again. A restored entry clears after on-screen confirmation. Disable Sagrada to bring parked windows back before removal. Do not delete the journal while windows are parked.
 - **Memory:** by default `window-memory.json` stores app and process identifiers, title fingerprints (SHA-256, not plain text), workspace names, sizes, slots and split trees. Fingerprints are not encryption. A new process must match an unambiguous app/title pair. A complete matching set of tiled slots restores the split tree at startup; otherwise the current layout is kept. The last 128 historical title-bearing entries are retained in addition to live entries. Turn memory off to clear these records without removing recovery protection.
 - **Tabs:** one disappearing window and one newly focused window from the same app at the same bounds (±3 points) can share one logical slot. The workspace, parent, index and weight stay in place. Ambiguous changes use normal window detection instead.
-- **Trackpad:** enable horizontal swipes under Appearance & Input. Use a macOS swipe gesture or hold Control and scroll horizontally with two fingers. The display under the pointer is used; empty workspaces are skipped by default, with no wrap. This observes events without swallowing them. Disable conflicting macOS shortcuts/gestures if necessary.
-- **HUD:** a nonactivating label shows the workspace name, mode and window count for 850 ms. Preview or disable it in Settings.
+- **Trackpad:** enable horizontal swipes under **Mouse & Trackpad**. Use a macOS swipe gesture or hold Control and scroll horizontally with two fingers. The display under the pointer is used; empty workspaces are skipped by default, with no wrap. This observes events without swallowing them. Disable conflicting macOS shortcuts/gestures if necessary.
+- **HUD:** a nonactivating glass strip shows nearby workspaces, occupancy dots, the active mode and window count. Choose top or bottom, adjust duration (0.5–3 seconds), preview or disable it under **Appearance**. Animations respect Reduce Motion.
 - **Scratchpad:** use **Scratchpad → Store Focused Window** (Control–Option–Shift–backtick), then **Show / Hide** (Control–Option–backtick) to summon it centered on the current workspace or minimize it. **Return to Original Workspace** releases it. Only one window is stored; assigning another returns the previous one. The slot is session-only and uses native minimization, so a hidden window remains accessible in the Dock. Explicit bindings have priority; shortcuts use the physical ANSI grave key.
 
 ### Dictation
@@ -189,7 +193,7 @@ on-volume-mounted = 'BackupSSD'
 
 Choose one trigger per unique name: `schedule = 'daily HH:mm'` (local time), `'startup'` (not reload), `'wake'`, `'manual'` (default), `interval-minutes = 60` (1–525600), or `on-volume-mounted = 'VolumeName'` (mount directory name, not a verified disk identity). Sagrada must be running. Missed timers fire once on wake; there is no catch-up after quitting. Intervals start when configured. Overlapping runs of the same task are skipped.
 
-**Tasks** in the menu runs or stops a script and shows its last status. **Show Logs…** opens `~/Library/Logs/Sagrada/Tasks/` (one file per run, including stdout/stderr; delete old logs manually). Stop sends SIGTERM to the launched process only. Removing a task or quitting Sagrada does not terminate an existing script.
+**Tasks** in the menu runs or stops a script and shows its last status. **Settings → Tasks → Show logs…** opens `~/Library/Logs/Sagrada/Tasks/` (one file per run, including stdout/stderr; delete old logs manually). Stop sends SIGTERM to the launched process only. Removing a task or quitting Sagrada does not terminate an existing script.
 
 Only use trusted configs and scripts. Sagrada launches the executable directly as your user with your home directory as the working directory. Use an absolute or `~/` path, a shebang such as `#!/bin/zsh`, and `chmod +x` on the script. Put arguments and any required PATH settings inside it. Test backup scripts manually before scheduling.
 
@@ -197,15 +201,15 @@ Only use trusted configs and scripts. Sagrada launches the executable directly a
 
 Use your usual macOS screenshot shortcuts (by default **⌘⇧3/4/5**) or the **Screenshots** menu. The menu invokes the enabled shortcuts configured in **System Settings → Keyboard → Keyboard Shortcuts → Screenshots** using Sagrada's existing Accessibility permission. macOS handles capture and the configured destination; Sagrada neither changes system shortcuts nor needs Screen Recording permission.
 
-The existing **⌥⇧3/4/5** aliases also forward to macOS. Workspace bindings remain unchanged: the bundled **⌘⇧3/4/5** bindings may conflict with the standard macOS screenshot shortcuts. If they do, choose **Screenshots → Set macOS Screenshot Shortcuts to ⌃⇧3/4/5**, set different shortcuts in macOS yourself, or adjust your Sagrada config. The menu action changes only the three macOS capture shortcuts (entire screen, selection/window, and toolbar) and backs up the previous settings in `~/Library/Application Support/Sagrada/Screenshot Shortcut Backups/`. The change persists after quitting Sagrada; clipboard shortcuts are not changed.
+The existing **⌥⇧3/4/5** aliases also forward to macOS. Workspace bindings remain unchanged: the bundled **⌘⇧3/4/5** bindings may conflict with the standard macOS screenshot shortcuts. If they do, choose **Settings → Utilities → Set macOS Screenshot Shortcuts to ⌃⇧3/4/5**, set different shortcuts in macOS yourself, or adjust your Sagrada config. The menu action changes only the three macOS capture shortcuts (entire screen, selection/window, and toolbar) and backs up the previous settings in `~/Library/Application Support/Sagrada/Screenshot Shortcut Backups/`. The change persists after quitting Sagrada; clipboard shortcuts are not changed.
 
 ### Borders
 
-The native focus ring uses `[borders]` → `enabled`, `width` (0–100 points), `active-color` (`0xAARRGGBB`), `style` (`square` or rounded) and comma-separated app names in `blacklist` / `whitelist`. Settings overrides take precedence; choose **Use TOML border settings** to remove them. Older `inactive-color`, `background-color`, `hidpi` and `ax-focus` fields are accepted for compatibility but do not change this focus-only ring.
+The native focus ring uses `[borders]` → `enabled`, `width` (default 2 pt, range 0–100), `active-color` (`0xAARRGGBB`), `style` (`square` or rounded) and comma-separated app names in `blacklist` / `whitelist`. Settings overrides take precedence; choose **Use TOML color, width and visibility** to remove them. Older `inactive-color`, `background-color`, `hidpi` and `ax-focus` fields are accepted for compatibility but do not change this focus-only ring.
 
 ### Reverse scrolling
 
-Vertical reversal for classic mouse wheels is enabled by default; horizontal reversal is off. Sagrada does not change macOS’s Natural Scrolling preference. Menu changes last until a config reload or app restart. To turn reversal off persistently, set `enabled = false` in `[scroll-reverser]`. The defaults are:
+Vertical reversal for classic mouse wheels is enabled by default; horizontal reversal is off. Sagrada does not change macOS’s Natural Scrolling preference. Configure it in **Settings → Mouse & Trackpad** and click **Apply**. To turn reversal off persistently, set `enabled = false` in `[scroll-reverser]`. The defaults are:
 
 ```toml
 [scroll-reverser]
@@ -216,7 +220,7 @@ reverse-horizontal = false
 
 Continuous scrolling, gesture phases, and momentum from trackpads and Magic Mouse pass through. This filters discrete events, not physical devices: smooth-scrolling mouse drivers may also pass through. Do not run another scroll-reversal tool at the same time.
 
-If the event tap cannot start, use **Retry** in the submenu. Check Accessibility and, if requested, Input Monitoring in System Settings, then retry or restart. Disabling the feature, turning off both axes, or quitting removes the filter.
+If the event tap cannot start, use **Check permissions** under **Mouse & Trackpad**. Check Accessibility and, if requested, Input Monitoring in System Settings, then retry or restart. Disabling the feature, turning off both axes, or quitting removes the filter.
 
 ## Keybindings
 

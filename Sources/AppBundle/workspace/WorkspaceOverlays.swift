@@ -1,5 +1,6 @@
 import AppKit
 import Common
+import SwiftUI
 
 @MainActor
 final class WorkspaceOverlays {
@@ -9,7 +10,7 @@ final class WorkspaceOverlays {
     private var draw: Task<Void, Never>?
     private lazy var ring = overlay()
     private lazy var hud = overlay()
-    private lazy var label = NSTextField(labelWithString: "")
+    private var hudView: NSHostingView<WorkspaceHUD>?
 
     private func overlay() -> NSPanel {
         let panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
@@ -78,21 +79,40 @@ final class WorkspaceOverlays {
         let monitor = workspace.workspaceMonitor
         let screen = Self.appKitFrame(monitor.visibleRect.axFrame, primaryHeight: mainMonitorInfo.height)
         hud.level = .floating
-        hud.contentView?.layer?.backgroundColor = NSColor.black.withAlphaComponent(0.82).cgColor
-        hud.contentView?.layer?.cornerRadius = 21
-        if unsafe label.superview == nil { hud.contentView?.addSubview(label) }
-        label.font = .systemFont(ofSize: 15, weight: .semibold)
-        label.textColor = .white
-        let count = workspace.allLeafWindowsRecursive.count
-        label.stringValue = "\(workspace.name)   ·   \(workspace.windowMode.title)   ·   \(count) \(count == 1 ? "window" : "windows")"
-        label.sizeToFit()
-        label.setFrameOrigin(CGPoint(x: 20, y: (42 - label.frame.height) / 2))
-        let width = label.frame.width + 40
-        hud.setFrame(CGRect(x: screen.midX - width / 2, y: screen.minY + 36, width: width, height: 42), display: true)
+        hud.hasShadow = true
+        let prefs = WorkspacePreferences.shared
+        let local = Workspace.all.filter {
+            $0 === workspace || ($0.workspaceMonitor.rect.topLeftCorner == monitor.rect.topLeftCorner &&
+                (!$0.isEffectivelyEmpty || config.persistentWorkspaces.contains($0.name)))
+        }
+        let limit = max(1, min(9, Int((screen.width - 110) / 82)))
+        let start = max(0, min((local.firstIndex(of: workspace) ?? 0) - limit / 2, local.count - limit))
+        let items = local.dropFirst(start).prefix(limit).map { WorkspaceHUD.Item(id: $0.name, occupied: !$0.isEffectivelyEmpty) }
+        let content = WorkspaceHUD(items: items, selected: workspace.name, floating: workspace.windowMode == .floating,
+                                   count: workspace.allLeafWindowsRecursive.count)
+        let host = hudView ?? NSHostingView(rootView: content)
+        if hudView == nil { hudView = host; hud.contentView = host }
+        host.rootView = content
+        let size = host.fittingSize
+        let y = prefs.hudTop ? screen.maxY - size.height - 24 : screen.minY + 32
+        hud.setFrame(CGRect(x: screen.midX - size.width / 2, y: y, width: size.width, height: size.height).integral, display: true)
+        let motion = !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        if !hud.isVisible && motion { hud.alphaValue = 0 }
         hud.orderFrontRegardless()
+        fadeHUD(to: 1, animated: motion)
         hideHUD = Task {
-            try? await Task.sleep(for: .milliseconds(850))
+            try? await Task.sleep(for: .seconds(prefs.hudDuration))
+            guard !Task.isCancelled else { return }
+            fadeHUD(to: 0, animated: motion)
+            if motion { try? await Task.sleep(for: .milliseconds(180)) }
             if !Task.isCancelled { hud.orderOut(nil) }
+        }
+    }
+
+    private func fadeHUD(to alpha: CGFloat, animated: Bool) {
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = animated ? 0.16 : 0
+            hud.animator().alphaValue = alpha
         }
     }
 

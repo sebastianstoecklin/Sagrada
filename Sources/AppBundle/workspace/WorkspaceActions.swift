@@ -102,9 +102,9 @@ final class Scratchpad: ObservableObject {
         keys.forEach { $0.isPaused = true }
         keys.removeAll()
         guard enabled, !isUnitTest, !serverArgs.isReadOnly, WorkspacePreferences.shared.scratchKeys else { return }
-        for (shift, flags) in [(false, NSEvent.ModifierFlags([.option, .control])), (true, [.option, .control, .shift])] {
-            guard !bindings.values.contains(where: { $0.keyCode == .grave && $0.modifiers == flags }) else { continue }
-            keys.append(HotKey(key: .grave, modifiers: flags) { Scratchpad.shared.perform(shift ? .assign : .toggle) })
+        for action in [UtilityShortcut.scratchpad, .store] {
+            guard let (flags, code) = config.shortcuts.resolved(action, unlessBound: bindings) else { continue }
+            keys.append(HotKey(key: code, modifiers: flags) { Scratchpad.shared.perform(action == .store ? .assign : .toggle) })
         }
     }
 

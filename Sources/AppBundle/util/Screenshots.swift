@@ -48,8 +48,7 @@ final class Screenshots: ObservableObject {
     }
 
     @Published private(set) var errorMessage: String?
-    private var aliases: [CGKeyCode: HotKey] = [:]
-    private static let aliasFlags: CGEventFlags = [.maskAlternate, .maskShift]
+    private var aliases: [(Shortcut, HotKey)] = []
 
     static let remapTitle = "Set macOS Screenshot Shortcuts to ⌃⇧3/4/5"
 
@@ -61,21 +60,23 @@ final class Screenshots: ObservableObject {
         }
     }
 
-    func start() {
+    func start(bindings: [String: HotkeyBinding]) {
         guard !isUnitTest, aliases.isEmpty else { return }
         let settings = ScreenshotShortcutSettings.read()
         let native = Capture.allCases.compactMap { $0.shortcut(in: settings) }
-        for (key, capture) in zip([Key.three, .four, .five], Capture.allCases) {
-            let code = capture.defaultKeyCode
-            guard !native.contains(Shortcut(keyCode: code, flags: Self.aliasFlags)) else { continue }
-            aliases[code] = HotKey(key: key, modifiers: [.option, .shift], keyDownHandler: {
+        for (action, capture) in zip([UtilityShortcut.screen, .selection, .controls], Capture.allCases) {
+            guard let (flags, key) = config.shortcuts.resolved(action, unlessBound: bindings) else { continue }
+            let shortcut = Shortcut(keyCode: CGKeyCode(key.carbonKeyCode), flags: CGEventFlags(rawValue: UInt64(flags.rawValue)))
+            guard !native.contains(shortcut) else { continue }
+            let hotkey = HotKey(key: key, modifiers: flags, keyDownHandler: {
                 Screenshots.shared.capture(capture)
             })
+            aliases.append((shortcut, hotkey))
         }
     }
 
     func shutdown() {
-        for hotkey in aliases.values { hotkey.isPaused = true }
+        for (_, hotkey) in aliases { hotkey.isPaused = true }
         aliases.removeAll()
     }
 
@@ -96,9 +97,7 @@ final class Screenshots: ObservableObject {
         }
         // If macOS was configured to use an alias after app startup, don't
         // intercept the synthetic event and trigger this handler recursively.
-        if shortcut.flags == Self.aliasFlags {
-            aliases.removeValue(forKey: shortcut.keyCode)?.isPaused = true
-        }
+        for (alias, key) in aliases where alias == shortcut { key.isPaused = true }
         down.flags = shortcut.flags
         up.flags = shortcut.flags
         down.post(tap: .cghidEventTap)
@@ -122,8 +121,6 @@ struct ScreenshotsMenu: View {
             ForEach(Screenshots.Capture.allCases) { capture in
                 Button(capture.rawValue) { screenshots.captureAfterMenuCloses(capture) }
             }
-            Divider()
-            Button(Screenshots.remapTitle) { screenshots.remapToControlShift() }
             if let error = screenshots.errorMessage {
                 Divider()
                 Text(error)

@@ -168,7 +168,7 @@ final class WorkspaceStatusItem: NSObject, NSMenuDelegate {
             openMenu()
             return
         }
-        guard let window = sender.window, let cell = sender.cell else { return }
+        guard let window = unsafe sender.window, let cell = sender.cell else { return }
         let screenPoint = NSEvent.mouseLocation
         let localPoint = sender.convert(window.convertPoint(fromScreen: screenPoint), from: nil)
         let imageRect = cell.imageRect(forBounds: sender.bounds)

@@ -55,6 +55,7 @@ struct Config: ConvenienceMutable {
     var borders = BordersConfig()
     var scrollReverser = ScrollReverserConfig()
     var dictation = DictationConfig()
+    var shortcuts = UtilityShortcuts()
     var tasks: [ScriptJob] = []
 
     var onFocusChanged: Shell<any Command> = .empty

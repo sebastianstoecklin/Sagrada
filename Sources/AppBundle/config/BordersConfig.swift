@@ -2,7 +2,7 @@ import Common
 
 struct BordersConfig: ConvenienceMutable, Equatable {
     var enabled = false
-    var width = 5
+    var width = 2
     var style = "round"
     var activeColor = "0xffe2e2e3"
     var inactiveColor = "0xff414550"

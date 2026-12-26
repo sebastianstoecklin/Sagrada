@@ -27,13 +27,13 @@ final class Dictation {
         return panel
     }()
 
-    func bind(enabled: Bool) {
+    func bind(enabled: Bool, bindings: [String: HotkeyBinding] = [:]) {
         if !enabled {
             shortcut?.isPaused = true
             shortcut = nil
             cancel()
-        } else if shortcut == nil {
-            shortcut = HotKey(key: .space, modifiers: [.option], keyDownHandler: { Dictation.shared.press() }, keyUpHandler: { Dictation.shared.release() })
+        } else if shortcut == nil, let (flags, code) = config.shortcuts.resolved(.dictation, unlessBound: bindings) {
+            shortcut = HotKey(key: code, modifiers: flags, keyDownHandler: { Dictation.shared.press() }, keyUpHandler: { Dictation.shared.release() })
         }
     }
 
@@ -71,7 +71,7 @@ final class Dictation {
             let speech = await withCheckedContinuation { continuation in
                 SFSpeechRecognizer.requestAuthorization { @Sendable status in continuation.resume(returning: status == .authorized) }
             }
-            show(speech ? "Ready — hold ⌥Space again to dictate." : "Allow Speech Recognition in Privacy & Security.", briefly: true)
+            show(speech ? "Ready — hold the dictation shortcut again." : "Allow Speech Recognition in Privacy & Security.", briefly: true)
         }
     }
 
@@ -154,7 +154,7 @@ final class Dictation {
         self.engine = engine
         do {
             try engine.start()
-            show("●  Listening…  ⌥Space")
+            show("●  Listening…")
             timeout = Task {
                 try? await Task.sleep(for: .seconds(55))
                 if !Task.isCancelled { release() }

@@ -31,7 +31,6 @@ import Foundation
 
         await bootstrapConfig_nonCancellable()
         _ = await reloadConfig_nonCancellable()
-        Screenshots.shared.start()
         ScriptManager.shared.start()
         WorkspaceSwipe.shared.enable(workspacePreferences.swipe)
 
