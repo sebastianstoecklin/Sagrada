@@ -1,5 +1,5 @@
-// FILE IS GENERATED FROM docs/aerospace-*.adoc files
-// TO REGENERATE THE FILE RUN generate.sh
+// FILE IS GENERATED FROM docs/reference/aerospace-*.adoc files
+// TO REGENERATE THE FILE RUN script/generate.sh
 
 let subcommandDescriptions = [
     ["  balance-sizes", "Balance sizes of all windows in the current workspace"],

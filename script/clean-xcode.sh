@@ -8,4 +8,4 @@ rm -rf ~/Library/Developer/Xcode/DerivedData/Sagrada-*
 rm -rf ./.xcode-build
 
 rm -rf Sagrada.xcodeproj
-./generate.sh
+./script/generate.sh

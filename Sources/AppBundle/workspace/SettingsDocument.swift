@@ -164,6 +164,8 @@ struct SettingsDocument {
             let bytes = FileManager.default.fileExists(atPath: target.path) ? try Data(contentsOf: target) : nil
             let data = try bytes ?? Data(contentsOf: defaultConfigUrl)
             guard let source = String(data: data, encoding: .utf8) else { throw CocoaError(.fileReadInapplicableStringEncoding) }
+            // Keep absence distinct from a file containing the bundled defaults.
+            // A new file appearing before Save counts as an external edit.
             previous = bytes
             reportedConflict = false
             file = target
@@ -176,6 +178,8 @@ struct SettingsDocument {
     // A sheet may hold unsaved changes before the first edit to the source.
     var editingSheet = false
     private var reportedConflict = false
+    /// Refresh clean drafts silently. For a dirty draft, report the conflict once
+    /// and leave the user's edits intact across subsequent focus changes.
     func refreshFromDisk() {
         guard let file, !saving, !editingSheet else { return }
         let current = try? Data(contentsOf: file)
@@ -237,6 +241,8 @@ struct SettingsDocument {
     }
     func save() {
         guard let file, !saving else { return }
+        // Check the active path as well as the bytes: another configuration
+        // may have taken priority while the settings window was open.
         switch findCustomConfigUrl() {
             case .file(let current) where current.resolvingSymlinksInPath() == file: break
             case .noCustomConfigExists where previous == nil: break

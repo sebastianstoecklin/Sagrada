@@ -105,11 +105,11 @@ You can bootstrap your custom config by copying the default config from the app 
 cp /Applications/AeroSpace.app/Contents/Resources/default-config.toml ~/.aerospace.toml
 ----
 
-link:config-examples/default-config.toml[Download default-config.toml]
+link:{examples-dir}/default-config.toml[Download default-config.toml]
 
 [source,toml,subs="macros+,specialchars+"]
 ----
-include::config-examples/default-config.toml[]
+include::{examples-dir}/default-config.toml[]
 ----
 
 [#binding-modes]

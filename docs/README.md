@@ -1,6 +1,6 @@
 # Sagrada user guide
 
-[Shortcuts](shortcuts.md) · [Utilities and privacy](utilities.md) · [Configuration example](config-examples/default-config.toml) · [Release archive](release-notes/) · [Build instructions](../dev-docs/development.md)
+[Shortcuts](shortcuts.md) · [Utilities and privacy](utilities.md) · [Configuration example](config-examples/default-config.toml) · [Release archive](release-notes/) · [Build instructions](../dev-docs/README.md)
 
 ## Install and update
 
@@ -77,4 +77,4 @@ Native tabs can share a slot when exactly one window disappears and its replacem
 
 ## Reference
 
-The AsciiDoc guide and `aerospace-*.adoc` pages in this directory are inherited from AeroSpace. They describe the underlying model, not Sagrada’s defaults. Use `sagrada` instead of `aerospace`. `AEROSPACE_*` callback variables and `during-aerospace-startup` remain supported. See the [upstream guide](https://nikitabobko.github.io/AeroSpace/guide), [command reference](https://nikitabobko.github.io/AeroSpace/commands) and [upstream defaults](config-examples/upstream-default-config.toml).
+The [AsciiDoc guide](reference/guide.adoc) and [command pages](reference/commands.adoc) are inherited from AeroSpace. They describe the underlying model, not Sagrada’s defaults. Use `sagrada` instead of `aerospace`. `AEROSPACE_*` callback variables and `during-aerospace-startup` remain supported. See the [upstream guide](https://nikitabobko.github.io/AeroSpace/guide), [command reference](https://nikitabobko.github.io/AeroSpace/commands) and [upstream defaults](config-examples/upstream-default-config.toml).

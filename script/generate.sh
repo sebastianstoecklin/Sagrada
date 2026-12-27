@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 source ./script/setup.sh
 
 export XCODEGEN_SAGRADA_CODE_SIGN_IDENTITY="sagrada-codesign-certificate"
@@ -32,7 +32,7 @@ public let aeroSpaceAppVersion = "$build_version"
 EOF
 
 entries() {
-    for file in docs/aerospace-*.adoc; do
+    for file in docs/reference/aerospace-*.adoc; do
         if grep -q 'exec-and-forget' <<< $file; then
             continue
         fi
@@ -43,8 +43,8 @@ entries() {
 }
 
 cat <<EOF > ./Sources/Cli/subcommandDescriptionsGenerated.swift
-// FILE IS GENERATED FROM docs/aerospace-*.adoc files
-// TO REGENERATE THE FILE RUN generate.sh
+// FILE IS GENERATED FROM docs/reference/aerospace-*.adoc files
+// TO REGENERATE THE FILE RUN script/generate.sh
 
 let subcommandDescriptions = [
 $(entries)

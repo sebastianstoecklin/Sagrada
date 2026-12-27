@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 source ./script/setup.sh
 
-adoc_site_args=()
+# The standalone site serves the shared examples beside the generated HTML.
+adoc_site_args=(--attribute examples-dir=config-examples)
 while test $# -gt 0; do
     case "$1" in
         --release)
@@ -18,19 +19,15 @@ rm -rf .site && mkdir .site
 rm -rf .man && mkdir .man
 
 cp-docs() {
-    cp -r ./docs/*.adoc "$1"
-    cp -r ./docs/assets "$1"
-    cp -r ./docs/util "$1"
-    cp -r ./docs/config-examples "$1"
-    cp ./docs/docinfo-footer.html "$1"
+    cp -R docs/reference/*.adoc docs/reference/{assets,util,docinfo-footer.html} docs/config-examples "$1/"
 }
 
 build-site() {
     cp-docs ./.site
-    cp ./docs/index.html ./.site
+    cp ./docs/reference/index.html ./.site
 
     cd .site
-        # Delete "aerospace " prefifx in synopsis
+        # Delete "aerospace " prefix in synopsis
         sed -E -i '' '/tag::synopsis/, /end::synopsis/ s/^(aerospace | {10})//' aerospace*
         bundler exec asciidoctor \
             "${adoc_site_args[@]}" \
@@ -52,7 +49,6 @@ build-man() {
     cd .man
         bundler exec asciidoctor -b manpage aerospace*.adoc
 
-        # Comment by AI:
         #   gman (the g Dai client) renders bare .~ and /~ as ligatures (~ becomes ˜).
         #   We use groff's \[ti] escape (which produces a literal tilde) instead.
         #   Note: escaping .~ in asciidoc via pass:[] doesn't work because asciidoctor

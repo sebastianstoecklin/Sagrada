@@ -45,7 +45,7 @@ The release is self-signed, not notarized by Apple. [Verify the download](docs/R
 
 ## Project
 
-[Configuration & recovery](docs/README.md) · [Utilities & privacy](docs/utilities.md) · [Build from source](dev-docs/development.md) · [Architecture](dev-docs/architecture.md) · [Website & hosting](website/README.md) · [Contributing](CONTRIBUTING.md)
+[Configuration & recovery](docs/README.md) · [Utilities & privacy](docs/utilities.md) · [Build from source](dev-docs/README.md) · [Architecture](dev-docs/README.md#architecture) · [Website & hosting](website/README.md) · [Contributing](CONTRIBUTING.md)
 
 Sagrada is an independent fork of [AeroSpace](https://github.com/nikitabobko/AeroSpace). Thanks to Nikita Bobko and the AeroSpace contributors for the window manager, CLI and original documentation. Report Sagrada issues [here](https://github.com/sebastianstoecklin/Sagrada/issues).
 

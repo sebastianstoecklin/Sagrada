@@ -7,5 +7,6 @@
 :source-highlighter: pygments
 :toc: left
 :env-site:
+:examples-dir: ../config-examples
 :favicon: ./assets/icon.png
 :docinfo: shared-footer

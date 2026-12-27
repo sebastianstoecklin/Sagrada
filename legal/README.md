@@ -1,39 +1,21 @@
-# Licenses and attribution
+# Sagrada licenses and credits
 
-Sagrada is a modified fork of AeroSpace, licensed under MIT. The original
-copyright and license are preserved in [LICENSE.txt](./LICENSE.txt).
-Renaming the app does not replace the original authors' attribution.
+Sagrada is an independent fork of [AeroSpace](https://github.com/nikitabobko/AeroSpace). The app and CLI are distributed under the [MIT license](LICENSE.txt). The original notice is **Copyright (c) 2023 Nikita Bobko**. Thank you to Nikita Bobko and the AeroSpace contributors for the window manager, CLI and command reference.
 
-## Bundled dependencies and materials
+When redistributing copies or substantial portions of the software, retain the copyright and permission notices. Third-party components have their own terms.
 
-Sagrada retains these AeroSpace dependencies and notices:
+## Swift dependencies
 
-**HotKey**.
-[HotKey GitHub link](https://github.com/soffes/HotKey).
-[HotKey MIT license](./third-party-license/LICENSE-HotKey.txt).
-HotKey is used as a more convenient wrapper around macOS Carbon API to listen for global shortcuts.
+| Project | Used for | License text |
+| --- | --- | --- |
+| [HotKey](https://github.com/soffes/HotKey) | Global keyboard shortcuts | [MIT](third-party-license/LICENSE-HotKey.txt) |
+| [ISSoundAdditions](https://github.com/InerziaSoft/ISSoundAdditions) | System volume control | [MIT](third-party-license/LICENSE-ISSoundAdditions.txt) |
+| [swift-collections](https://github.com/apple/swift-collections) | Collection types | [Apache 2.0 with Runtime Library Exception](third-party-license/LICENSE-swift-collections.txt) |
+| [TOMLDecoder](https://github.com/dduan/TOMLDecoder) | Configuration parsing | [MIT](third-party-license/LICENSE-TOMLDecoder.txt) |
 
-**TOMLDecoder**.
-[TOMLDecoder GitHub link](https://github.com/dduan/TOMLDecoder).
-[TOMLDecoder MIT license](./third-party-license/LICENSE-TOMLDecoder.txt).
-TOMLDecoder is used as TOML parsing library.
+The release ZIP includes these notices in `legal/`. In Finder, choose **Show Package Contents** on Sagrada.app and open `Contents/Resources/legal/` to read the installed copies.
 
-**swift-collections**.
-[swift-collections GitHub link](https://github.com/apple/swift-collections).
-[swift-collections Apache 2.0 license](./third-party-license/LICENSE-swift-collections.txt).
-swift-collections is used for more advanced Swift collections.
+## Historical components
 
-**ISSoundAdditions**
-[ISSoundAdditions GitHub link](https://github.com/InerziaSoft/ISSoundAdditions).
-[ISSoundAdditions MIT license](./third-party-license/LICENSE-ISSoundAdditions.txt).
-ISSoundAdditions is used as a convenient API to change system volume.
-
-## Historical JankyBorders helper
-
-The Swift focus ring does not include or launch JankyBorders. The GPLv3 sources
-used by older releases remain in `vendor/JankyBorders/` with their original
-license and modification notices. The MIT license does not apply to those files.
-Release downloads: https://github.com/sebastianstoecklin/Sagrada/releases
-
-The top-level MIT license covers Sagrada, not the separately licensed helper or
-other third-party components.
+- The [toml++](https://github.com/marzer/tomlplusplus) [MIT notice](third-party-license/LICENSE-tomlplusplus.txt) is retained for earlier versions.
+- Older versions used a modified [JankyBorders helper](https://github.com/sebastianstoecklin/Sagrada/tree/main/vendor/JankyBorders). Its sources remain under [GPLv3](https://github.com/sebastianstoecklin/Sagrada/blob/main/vendor/JankyBorders/LICENSE), not Sagrada’s MIT license. The signed release ZIP includes the sources and modification notes under `source/vendor/JankyBorders/`. The current app draws its own focus ring in Swift and does not launch the helper.

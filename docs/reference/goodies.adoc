@@ -5,7 +5,7 @@ include::util/header.adoc[]
 
 Do you have a cool automatization, AeroSpace integration, or workflow?
 Feel free to open an issue or pull request to add it to this list!
-The source code of the page can be found in the `./docs` directory.
+The source code of the page can be found in the `./docs/reference` directory.
 
 [#move-by-dragging-any-part-of-the-window]
 == Move windows by dragging any part of the window
@@ -231,11 +231,11 @@ alt-shift-s = 'exec-and-forget screencapture -i -c'
 [#i3-like-config]
 == i3 like config
 
-link:config-examples/i3-like-config-example.toml[Download i3-like-config.toml]
+link:{examples-dir}/i3-like-config-example.toml[Download i3-like-config.toml]
 
 [source,toml,subs="macros+,specialchars+"]
 ----
-include::config-examples/i3-like-config-example.toml[]
+include::{examples-dir}/i3-like-config-example.toml[]
 ----
 
 [#spacelist]

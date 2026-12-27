@@ -38,8 +38,8 @@ jobs:
       - run: brew update && brew install swiftly bash
       - run: swiftly init --skip-install --assume-yes --verbose && swiftly install
       - run: swiftly run swift --version
-      - run: ./build-debug.sh
-      - run: ./test.sh
+      - run: ./script/build-debug.sh
+      - run: ./script/test.sh
 
   # We build release artifacts only on the latest macOS versions because:
   # 1. It cuts the build time twice on GH Actions
@@ -58,12 +58,12 @@ jobs:
       - run: brew update && brew install bash fish xcbeautify swiftly
       - run: swiftly init --skip-install --assume-yes --verbose && swiftly install
       - run: swiftly run swift --version
-      - name: './build-release.sh'
+      - name: './script/build-release.sh'
         run: |
           # "-" means "Sign to run locally". There is no sagrada-codesign-certificate on GH Actions
-          ./build-release.sh --codesign-identity -
+          ./script/build-release.sh --codesign-identity -
           brew trust nikitabobko/tap
-          ./install-from-sources.sh --dont-rebuild
+          ./script/install-from-sources.sh --dont-rebuild
       - name: cat ./.release/xcodebuild.log
         if: ${{ always() }}
         run: 'if test -f ./.release/xcodebuild.log; then cat ./.release/xcodebuild.log; fi'

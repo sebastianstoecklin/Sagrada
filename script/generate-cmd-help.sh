@@ -12,12 +12,12 @@ ____strip_prefix="   "
 triple_quote='"""'
 
 cat << EOF > $out_file
-// FILE IS GENERATED FROM docs/aerospace-*.adoc files
-// TO REGENERATE THE FILE RUN generate.sh
+// FILE IS GENERATED FROM docs/reference/aerospace-*.adoc files
+// TO REGENERATE THE FILE RUN script/generate.sh
 
 EOF
 
-for file in docs/aerospace-*.adoc; do
+for file in docs/reference/aerospace-*.adoc; do
     subcommand=$(basename "$file" | sed 's/^aerospace-//' | sed 's/\.adoc$//' | sed 's/-/_/g')
     sed -n -E '/tag::synopsis/, /end::synopsis/ p' "$file" | \
         sed '1d' | \
