@@ -78,6 +78,7 @@ final class WindowJournal {
     private var parked: [String: WindowRecord] = [:]
     private var memory = LayoutMemory()
     private var pending: Task<Void, Never>?
+    private var latestChange = ContinuousClock.now
     private var verification: Task<Void, Never>?
     private(set) var error: String?
     private var parkingReadable = true
@@ -162,9 +163,18 @@ final class WindowJournal {
     }
 
     func scheduleSnapshot() {
-        guard WorkspacePreferences.shared.memory, pending == nil else { return }
+        guard WorkspacePreferences.shared.memory else { return }
+        // One timer per burst. Keep a hard upper bound even during continuous activity.
+        latestChange = .now
+        guard pending == nil else { return }
+        let deadline = latestChange.advanced(by: .seconds(4))
         pending = Task {
-            try? await Task.sleep(for: .milliseconds(600))
+            let clock = ContinuousClock()
+            while !Task.isCancelled {
+                let next = min(deadline, latestChange.advanced(by: .milliseconds(600)))
+                if clock.now >= next { break }
+                do { try await clock.sleep(until: next) } catch { return }
+            }
             guard !Task.isCancelled else { return }
             pending = nil
             snapshot()

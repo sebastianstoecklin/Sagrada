@@ -24,7 +24,8 @@ enum AxPermissionStatus: Equatable {
 @MainActor func updateTrayText() {
     let sortedMonitors = sortedMonitorInfos
     let focus = focus
-    TrayMenuModel.shared.trayText = (activeMode?.takeIf { $0 != mainModeId }?.first.map { "(\($0.uppercased())) " } ?? "") +
+    let model = TrayMenuModel.shared
+    let text = (activeMode?.takeIf { $0 != mainModeId }?.first.map { "(\($0.uppercased())) " } ?? "") +
         sortedMonitors
         .map {
             let hasFullscreenWindows = $0.activeWorkspace.allLeafWindowsRecursive.contains { $0.isFullscreen }
@@ -32,15 +33,17 @@ enum AxPermissionStatus: Equatable {
             return ($0.activeWorkspace == focus.workspace && sortedMonitors.count > 1 ? "*" : "") + activeWorkspaceName
         }
         .joined(separator: " │ ")
-    TrayMenuModel.shared.workspaces = Workspace.all.map {
-        let apps = $0.allLeafWindowsRecursive.map { $0.app.name?.takeIf { !$0.isEmpty } }.filterNotNil().toSet()
+    if model.trayText != text { model.trayText = text }
+    let rows = Workspace.all.map {
+        let windows = $0.allLeafWindowsRecursive
+        let apps = windows.map { $0.app.name?.takeIf { !$0.isEmpty } }.filterNotNil().toSet()
         let dash = " - "
         let suffix = switch true {
             case !apps.isEmpty: dash + apps.sorted().joinTruncating(separator: ", ", length: 25)
             case $0.isVisible: dash + $0.workspaceMonitor.name
             default: ""
         }
-        let hasFullscreenWindows = $0.allLeafWindowsRecursive.contains { $0.isFullscreen }
+        let hasFullscreenWindows = windows.contains { $0.isFullscreen }
         return WorkspaceViewModel(
             name: $0.name,
             suffix: suffix,
@@ -50,9 +53,11 @@ enum AxPermissionStatus: Equatable {
             isVisible: $0.isVisible,
             hasFullscreenWindows: hasFullscreenWindows,
             windowMode: $0.windowMode,
-            hasWindows: !$0.allLeafWindowsRecursive.isEmpty,
+            hasWindows: !windows.isEmpty,
+            mixed: $0.windowMode == .tiling && windows.contains { $0.isFloating } && !($0.rootTilingContainer.children.isEmpty),
         )
     }
+    if model.workspaces != rows { model.workspaces = rows }
     var items = sortedMonitors.map {
         let hasFullscreenWindows = $0.activeWorkspace.allLeafWindowsRecursive.contains { $0.isFullscreen }
         return TrayItem(
@@ -68,7 +73,7 @@ enum AxPermissionStatus: Equatable {
     if let mode {
         items.insert(mode, at: 0)
     }
-    TrayMenuModel.shared.trayItems = items
+    if model.trayItems != items { model.trayItems = items }
 }
 
 struct WorkspaceViewModel: Hashable {
@@ -81,6 +86,7 @@ struct WorkspaceViewModel: Hashable {
     let hasFullscreenWindows: Bool
     let windowMode: WorkspaceWindowMode
     let hasWindows: Bool
+    var mixed = false
 }
 
 enum TrayItemType: String, Hashable {

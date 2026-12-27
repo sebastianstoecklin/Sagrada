@@ -86,7 +86,10 @@ struct LayoutCommand: Command {
                     case .tilingContainer:
                         return .succ // Nothing to do
                     case .floatingWindowsContainer(let container):
-                        window.lastFloatingSize = (try? await window.getAxSize(.nonCancellable)) ?? window.lastFloatingSize
+                        if let rect = try? await window.getAxRect(.nonCancellable) {
+                            window.lastFloatingSize = rect.size
+                            if !rect.axFrame.isEmpty { window.lastManualFloatingFrame = rect.axFrame }
+                        }
                         guard let workspace = container.nodeWorkspace else { return .fail(io.err(bugPrompt())) }
                         do {
                             try await window.relayoutWindow(on: workspace, .nonCancellable, forceTile: true)
@@ -98,11 +101,25 @@ struct LayoutCommand: Command {
             case .floating:
                 guard let window = target.windowOrNil else { return .fail(io.err(noWindowIsFocused)) }
                 let workspace = target.workspace
+                let bounds = workspace.workspaceMonitor.visibleRect.axFrame
+                let frame = window.lastManualFloatingFrame?.fitted(to: bounds) ?? initialFloatingFrame(
+                    saved: window.lastFloatingSize, tiled: window.lastAppliedLayoutPhysicalRect?.axFrame, bounds: bounds,
+                )
                 window.bindAsFloatingWindow(to: workspace)
-                if let size = window.lastFloatingSize { window.setAxFrame(nil, size) }
+                window.lastFloatingSize = frame.size
+                window.setAxFrame(frame.origin, frame.size)
                 return .succ
         }
     }
+}
+
+func initialFloatingFrame(saved: CGSize?, tiled: CGRect?, bounds: CGRect) -> CGRect {
+    var size = saved ?? .zero
+    let sameAsTile = tiled.map { abs($0.width - size.width) < 1 && abs($0.height - size.height) < 1 } ?? false
+    if size.width <= 0 || size.height <= 0 || sameAsTile || (size.width >= bounds.width * 0.97 && size.height >= bounds.height * 0.97) {
+        size = CGSize(width: (bounds.width * 0.8).rounded(), height: (bounds.height * 0.8).rounded())
+    }
+    return CGRect(x: (bounds.midX - size.width / 2).rounded(), y: (bounds.midY - size.height / 2).rounded(), width: size.width, height: size.height).fitted(to: bounds)
 }
 
 @MainActor var global_layoutForNextDetectedWindow: LayoutCmdArgs.LayoutDescription? = nil

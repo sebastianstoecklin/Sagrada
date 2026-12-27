@@ -185,6 +185,14 @@ final class WorkspaceFeaturesTest: XCTestCase {
         }
     }
 
+    func testFirstFloatAndSavedSizes() {
+        XCTAssertEqual(initialFloatingFrame(saved: nil, tiled: nil, bounds: screen), CGRect(x: 144, y: 90, width: 1152, height: 720))
+        XCTAssertEqual(initialFloatingFrame(saved: screen.size, tiled: screen, bounds: screen).width, 1152)
+        XCTAssertEqual(initialFloatingFrame(saved: frame.size, tiled: screen, bounds: screen).size, frame.size)
+        let secondary = screen.offsetBy(dx: -1440, dy: 80)
+        XCTAssertTrue(secondary.contains(initialFloatingFrame(saved: frame.size, tiled: screen, bounds: secondary)))
+    }
+
     func testOverlayCoordinatesAndFilters() {
         XCTAssertEqual(WorkspaceOverlays.appKitFrame(frame, primaryHeight: 900), CGRect(x: 120, y: 270, width: 800, height: 550))
         var settings = BordersConfig()

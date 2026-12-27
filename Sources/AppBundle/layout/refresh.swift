@@ -63,6 +63,11 @@ func runLightSession<T>(
 ) async throws -> T {
     let state = signposter.beginInterval(#function, "event: \(event) axTaskLocalAppThreadToken: \(axTaskLocalAppThreadToken?.idForDebug)")
     defer { signposter.endInterval(#function, state) }
+    // A snapshot query must neither cancel a pending refresh nor cause a new
+    // layout, accessibility scan, journal snapshot and focus callback.
+    if case .socketServer(let args) = event, isSnapshotQuery(args) {
+        return try await $refreshSessionEvent.withValue(event) { try await body() }
+    }
     activeRefreshTask?.cancel() // Give priority to runSession
     activeRefreshTask = nil
     return try await $refreshSessionEvent.withValue(event) {
@@ -85,6 +90,14 @@ func runLightSession<T>(
         }
         if !event.isFocusFollowsMouse { scheduleCancellableCompleteRefreshSession(event) }
         return result
+    }
+}
+
+func isSnapshotQuery(_ args: any CmdArgs) -> Bool {
+    switch args {
+        case is ListWorkspacesCmdArgs, is ListModesCmdArgs, is ListMonitorsCmdArgs,
+             is ListExecEnvVarsCmdArgs, is ConfigCmdArgs: true
+        default: false
     }
 }
 
@@ -141,11 +154,17 @@ private func refresh() async throws {
     Workspace.garbageCollectUnusedWorkspaces()
 }
 
+@MainActor private var pendingAXRefresh = false
+
 func refreshObs(_: AXObserver, _: AXUIElement, notif: CFString, _: UnsafeMutableRawPointer?) {
     let notif = notif as String
     Task.startUnstructured { @MainActor in
-        if !TrayMenuModel.shared.isEnabled { return }
-        scheduleCancellableCompleteRefreshSession(.ax(notif))
+        guard TrayMenuModel.shared.isEnabled, !pendingAXRefresh else { return }
+        // Coalesce notifications without starving refreshes during long resizes.
+        pendingAXRefresh = true
+        try? await Task.sleep(for: .milliseconds(12))
+        pendingAXRefresh = false
+        if TrayMenuModel.shared.isEnabled { scheduleCancellableCompleteRefreshSession(.ax(notif)) }
     }
 }
 

@@ -35,6 +35,27 @@ final class WorkspaceIndicatorTest: XCTestCase {
         }
     }
 
+    func testMixedWorkspaceAndStableTrayRows() {
+        let workspace = focus.workspace
+        let first = TestWindow.new(id: 1, parent: workspace.rootTilingContainer)
+        let second = TestWindow.new(id: 2, parent: workspace.rootTilingContainer)
+        updateTrayText()
+        let tray = TrayMenuModel.shared
+        XCTAssertFalse(tray.workspaces.contains(where: \.mixed))
+        second.bindAsFloatingWindow(to: workspace)
+        updateTrayText()
+        XCTAssertTrue(tray.workspaces.contains { $0.name == workspace.name && $0.mixed })
+        let unexpected = expectation(description: "Identical model must not trigger another redraw")
+        unexpected.isInverted = true
+        let observer = tray.objectWillChange.sink { unexpected.fulfill() }
+        updateTrayText()
+        wait(for: [unexpected], timeout: 0.02)
+        observer.cancel()
+        first.bindAsFloatingWindow(to: workspace)
+        updateTrayText()
+        XCTAssertFalse(tray.workspaces.contains(where: \.mixed))
+    }
+
     func testFiveDefaultWorkspacesAndExplicitOverride() {
         XCTAssertEqual(Array(parseConfig("config-version = 2").config.persistentWorkspaces), ["1", "2", "3", "4", "5"])
         XCTAssertEqual(Array(parseConfig("config-version = 2\npersistent-workspaces = ['2', '7']").config.persistentWorkspaces), ["2", "7"])

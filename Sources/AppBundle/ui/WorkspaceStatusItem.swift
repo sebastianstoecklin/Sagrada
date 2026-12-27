@@ -72,6 +72,10 @@ struct WorkspaceIndicatorStrip {
                     path.lineWidth = Self.outlineWidth
                     path.stroke()
                 }
+                if workspace.mixed {
+                    NSColor.black.setFill()
+                    NSBezierPath(ovalIn: CGRect(x: cell.maxX - 7, y: cell.minY + 4, width: 3, height: 3)).fill()
+                }
                 let line = Self.line(for: workspace)
                 context.textMatrix = .identity
                 context.textPosition = .zero
@@ -124,6 +128,7 @@ final class WorkspaceStatusItem: NSObject, NSMenuDelegate {
     private var observation: AnyCancellable?
     private var clickGate = WorkspaceIndicatorClickGate()
     private let stripItem: NSStatusItem
+    private var showingPermission: Bool?
     private var menuIsOpen = false
     private var activeMenu: NativeTrayMenu?
 
@@ -154,10 +159,12 @@ final class WorkspaceStatusItem: NSObject, NSMenuDelegate {
         // Persistent workspaces remain selectable even while empty.
         let workspaces = model.axPermissionStatus == .granted && model.isEnabled
             ? model.workspaces.filter { !$0.isEffectivelyEmpty || $0.isVisible || $0.isFocused || $0.isPersistent } : []
+        let waiting = model.axPermissionStatus != .granted
+        guard workspaces != strip.workspaces || showingPermission != waiting || host.image == nil else { return }
+        showingPermission = waiting
         let firstStrip = strip.workspaces.isEmpty
         strip = WorkspaceIndicatorStrip(workspaces: workspaces)
         stripItem.length = NSStatusItem.variableLength
-        let waiting = model.axPermissionStatus != .granted
         host.title = waiting ? "Sagrada" : ""
         host.imagePosition = waiting ? .imageLeading : .imageOnly
         guard !workspaces.isEmpty else {
@@ -174,7 +181,7 @@ final class WorkspaceStatusItem: NSObject, NSMenuDelegate {
             NSLog("Sagrada workspace strip: workspaces=\(workspaces.count), visible=\(stripItem.isVisible), width=\(host.image?.size.width ?? 0)")
         }
         host.toolTip = "Click: select workspace or toggle its layout. Right-click: Sagrada menu."
-        host.setAccessibilityLabel(workspaces.map { "Workspace \($0.name), \($0.windowMode.title)\($0.isFocused ? ", active" : "")" }.joined(separator: ". "))
+        host.setAccessibilityLabel(workspaces.map { "Workspace \($0.name), \($0.windowMode.title)\($0.mixed ? ", mixed" : "")\($0.isFocused ? ", active" : "")" }.joined(separator: ". "))
     }
 
     @objc private func stripClicked(_ sender: NSStatusBarButton) {

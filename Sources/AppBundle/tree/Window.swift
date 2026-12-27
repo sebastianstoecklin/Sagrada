@@ -6,6 +6,7 @@ open class Window: TreeNode, Hashable {
     @MainActor var slot = UUID()
     let app: any AbstractApp
     var lastFloatingSize: CGSize?
+    var lastManualFloatingFrame: CGRect?
     var isFullscreen: Bool = false
     var noOuterGapsInFullscreen: Bool = false
     var layoutReason: LayoutReason = .standard

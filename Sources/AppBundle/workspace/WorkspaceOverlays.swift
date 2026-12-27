@@ -3,7 +3,7 @@ import Common
 import SwiftUI
 import PrivateApi
 
-struct FocusRingCorners {
+struct FocusRingCorners: Equatable {
     let topLeft, topRight, bottomRight, bottomLeft: CGFloat
 
     init(windowID: CGWindowID) {
@@ -58,6 +58,17 @@ struct FocusRingCorners {
 final class WorkspaceOverlays {
     static let shared = WorkspaceOverlays()
     private var lastWorkspace: String?
+    private weak var measuredWindow: MacWindow?
+    private var measuredAt = ContinuousClock.now
+    private var measuredCorners: FocusRingCorners?
+    private var rendered: RingState?
+    private struct RingState: Equatable {
+        let id: CGWindowID
+        let frame: CGRect
+        let corners: FocusRingCorners
+        let width, scale: CGFloat
+        let color: UInt32
+    }
     private var hideHUD: Task<Void, Never>?
     private var draw: Task<Void, Never>?
     private lazy var ring = overlay()
@@ -124,7 +135,18 @@ final class WorkspaceOverlays {
             let color = settings.activeColor
             let argb = UInt32(color.dropFirst(2), radix: 16) ?? 0xffe2e2e3
             func component(_ shift: Int) -> CGFloat { CGFloat((argb >> shift) & 255) / 255 }
-            let corners = FocusRingCorners(windowID: window.windowId)
+            let corners: FocusRingCorners
+            if measuredWindow === window, let measuredCorners, measuredAt.duration(to: .now) < .seconds(1) {
+                corners = measuredCorners
+            } else {
+                corners = FocusRingCorners(windowID: window.windowId)
+                measuredCorners = corners
+                measuredAt = .now
+                measuredWindow = window
+            }
+            let state = RingState(id: window.windowId, frame: frame, corners: corners, width: width, scale: ring.backingScaleFactor, color: argb)
+            if rendered == state, ring.isVisible { return }
+            rendered = state
             CATransaction.begin()
             CATransaction.setDisableActions(true)
             if ring.frame != frame { ring.setFrame(frame, display: true) }

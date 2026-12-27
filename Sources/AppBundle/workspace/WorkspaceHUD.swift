@@ -12,12 +12,26 @@ struct WorkspaceHUD: View {
             icons = occupied ? [NSApp.applicationIconImage] : []
         }
 
+        @MainActor private static let iconCache: NSCache<NSURL, NSImage> = {
+            let cache = NSCache<NSURL, NSImage>()
+            cache.countLimit = 48
+            return cache
+        }()
+
+        @MainActor private static func icon(_ window: Window) -> NSImage {
+            let app = (window as? MacWindow)?.macApp.nsApp
+            if let url = app?.bundleURL, let icon = iconCache.object(forKey: url as NSURL) { return icon }
+            guard let icon = app?.icon else { return NSImage(systemSymbolName: "macwindow", accessibilityDescription: nil) ?? NSImage() }
+            if let url = app?.bundleURL { iconCache.setObject(icon, forKey: url as NSURL) }
+            return icon
+        }
+
         @MainActor init(_ workspace: Workspace) {
             id = workspace.name
             let windows = workspace.allLeafWindowsRecursive
             count = windows.count
             icons = windows.prefix(3).map { window in
-                (window as? MacWindow)?.macApp.nsApp.icon ?? NSImage(systemSymbolName: "macwindow", accessibilityDescription: nil) ?? NSImage()
+                Self.icon(window)
             }
         }
     }
