@@ -47,16 +47,23 @@ final class Screenshots: ObservableObject {
         let flags: CGEventFlags
     }
 
-    @Published private(set) var errorMessage: String?
+    @Published private var messageKey: String?
+    private var errorDetail: String?
+    var errorMessage: String? {
+        guard let messageKey else { return nil }
+        return InterfaceStrings.text(messageKey) + (errorDetail.map { ": " + $0 } ?? "")
+    }
     private var aliases: [(Shortcut, HotKey)] = []
 
     static let remapTitle = "Set macOS Screenshot Shortcuts to ⌃⇧3/4/5"
 
     func remapToControlShift() {
+        errorDetail = nil
         do {
-            errorMessage = try ScreenshotShortcutSettings.applyControlShift()
+            messageKey = try ScreenshotShortcutSettings.applyControlShift()
         } catch {
-            errorMessage = "Could not set macOS screenshot shortcuts: \(error.localizedDescription)"
+            errorDetail = error.localizedDescription
+            messageKey = "Could not set macOS screenshot shortcuts"
         }
     }
 
@@ -81,18 +88,19 @@ final class Screenshots: ObservableObject {
     }
 
     func capture(_ capture: Capture) {
+        errorDetail = nil
         guard let shortcut = capture.shortcut(in: ScreenshotShortcutSettings.read()) else {
-            errorMessage = "Enable this shortcut in System Settings → Keyboard → Keyboard Shortcuts → Screenshots."
+            messageKey = "Enable this shortcut in System Settings → Keyboard → Keyboard Shortcuts → Screenshots."
             return
         }
         guard CGPreflightPostEventAccess() else {
-            errorMessage = "Allow Sagrada in System Settings → Privacy & Security → Accessibility to trigger shortcuts from the menu."
+            messageKey = "Allow Sagrada in System Settings → Privacy & Security → Accessibility to trigger shortcuts from the menu."
             return
         }
         guard let source = CGEventSource(stateID: .hidSystemState),
               let down = CGEvent(keyboardEventSource: source, virtualKey: shortcut.keyCode, keyDown: true),
               let up = CGEvent(keyboardEventSource: source, virtualKey: shortcut.keyCode, keyDown: false) else {
-            errorMessage = "Could not trigger the macOS screenshot shortcut."
+            messageKey = "Could not trigger the macOS screenshot shortcut."
             return
         }
         // If macOS was configured to use an alias after app startup, don't
@@ -102,7 +110,7 @@ final class Screenshots: ObservableObject {
         up.flags = shortcut.flags
         down.post(tap: .cghidEventTap)
         up.post(tap: .cghidEventTap)
-        errorMessage = nil
+        messageKey = nil
     }
 
     func captureAfterMenuCloses(_ capture: Capture) {
@@ -119,7 +127,7 @@ struct ScreenshotsMenu: View {
     var body: some View {
         Menu("Screenshots") {
             ForEach(Screenshots.Capture.allCases) { capture in
-                Button(capture.rawValue) { screenshots.captureAfterMenuCloses(capture) }
+                Button(LocalizedStringKey(capture.rawValue)) { screenshots.captureAfterMenuCloses(capture) }
             }
             if let error = screenshots.errorMessage {
                 Divider()

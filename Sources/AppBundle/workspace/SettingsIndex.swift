@@ -13,13 +13,16 @@ struct IndexedSetting: Identifiable {
 }
 
 extension SettingsPage {
-    var title: String { NSLocalizedString(rawValue, comment: "Settings page") }
+    @MainActor var title: String { InterfaceStrings.text(rawValue) }
     var options: [IndexedSetting] {
         switch self {
             case .general: [
+                .init("Interface language", "interface-language", "desktop"),
                 .init("Start at login", "start-at-login"), .init("Automatic reload", "auto-reload-config"),
                 .init("Automatically unhide apps", "automatically-unhide-macos-hidden-apps"),
                 .init("Startup commands", "after-startup-command"), .init("Keyboard layout", "preset", "key-mapping"),
+                .init("Quit apps with the red close button", "quit-on-red-close", "desktop"),
+                .init("Only when closing the last window", "quit-only-last-window", "desktop"),
                 .init("Window memory", "remember-windows", "desktop"), .init("Native tabs", "stable-tabs", "desktop"),
             ]
             case .appearance: [
@@ -46,16 +49,17 @@ extension SettingsPage {
             default: []
         }
     }
-    func matches(_ query: String) -> Bool {
+    @MainActor func matches(_ query: String) -> Bool {
         if query.isEmpty { return true }
         let synonyms: [SettingsPage: String] = [
+            .general: "Dock schließen beenden fermer quitter cerrar salir Sprache language langue idioma",
             .workspaces: "display monitor zuordnung floating tiling bildschirm", .layout: "spacing abstände gaps kacheln",
             .status: "diagnostics cpu ram resources prozessor speicher diagnose", .tools: "screenshot capture awake schlaf bildschirmfoto",
             .rules: "app detection title environment callback regeln fenster titel", .tasks: "scripts schedule automation skripte zeitplan",
             .advanced: "toml file datei quelle source backup", .speech: "microphone spracheingabe mikrofon diktat",
             .shortcuts: "keyboard keys tasten belegung hotkeys", .appearance: "rahmen farbe vorschau icons",
         ]
-        let fields = options.flatMap { [$0.title, NSLocalizedString($0.title, comment: "Setting"), $0.key, $0.section] }
+        let fields = options.flatMap { [$0.title, InterfaceStrings.text($0.title), $0.key, $0.section] }
         return ([title, rawValue, synonyms[self] ?? ""] + fields).contains { $0.localizedCaseInsensitiveContains(query) }
     }
 }

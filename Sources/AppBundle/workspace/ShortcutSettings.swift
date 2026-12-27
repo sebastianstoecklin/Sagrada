@@ -35,8 +35,8 @@ private struct ShortcutRow: Identifiable {
     let chord: String
     let command: String
     var id: String { section + "/" + key }
-    var title: String {
-        if section == "shortcuts" { return NSLocalizedString(command, comment: "Utility shortcut") }
+    @MainActor var title: String {
+        if section == "shortcuts" { return InterfaceStrings.text(command) }
         return ActionChoice.summary(SettingValues.strings(command) ?? ["Custom action"])
     }
 }
@@ -74,7 +74,7 @@ private struct ShortcutRow: Identifiable {
             HStack(spacing: 12) {
                 Picker("Mode", selection: $selected) {
                     ForEach(groups, id: \.self) { group in
-                        Text(group == "shortcuts" ? "Utilities" : String(group.dropFirst(5).dropLast(8)).capitalized).tag(group)
+                        Text(group == "shortcuts" ? InterfaceStrings.text("Utilities") : String(group.dropFirst(5).dropLast(8)).capitalized).tag(group)
                     }
                 }.labelsHidden().frame(width: 126)
                 HStack {

@@ -19,7 +19,8 @@ import SwiftUI
     func toggle() {
         if let panel, panel.isVisible { panel.orderOut(nil); return }
         let panel = NSPanel(contentRect: .zero, styleMask: [.titled, .closable, .resizable, .fullSizeContentView, .nonactivatingPanel], backing: .buffered, defer: false)
-        panel.title = "Keyboard Shortcuts"
+        NSPanelHud.configureGlassWindow(panel)
+        panel.title = InterfaceStrings.text("Keyboard Shortcuts")
         panel.titleVisibility = .hidden
         panel.titlebarAppearsTransparent = true
         panel.isFloatingPanel = true
@@ -51,7 +52,7 @@ import SwiftUI
             guard config.shortcuts.resolved(action, unlessBound: bindings) != nil else { continue }
             if action == .dictation && !config.dictation.enabled { continue }
             if (action == .scratchpad || action == .store) && (!WorkspacePreferences.shared.scratchKeys || activeMode != mainModeId) { continue }
-            entries.append(Entry(mode: NSLocalizedString("Utilities", comment: "Mode"), title: NSLocalizedString(action.title, comment: "Shortcut"), chord: config.shortcuts[action]))
+            entries.append(Entry(mode: InterfaceStrings.text("Utilities"), title: InterfaceStrings.text(action.title), chord: config.shortcuts[action]))
         }
         for name in config.modes.keys.sorted() {
             guard let group = config.modes[name] else { continue }
@@ -73,7 +74,8 @@ import SwiftUI
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
-                Label("Keyboard Shortcuts", systemImage: "keyboard").font(.title2.bold())
+                HUDIcon(symbol: "keyboard")
+                Text("Keyboard Shortcuts").font(.title2.bold())
                 Spacer()
                 Picker("Mode", selection: $mode) {
                     Text("All modes").tag("")
@@ -84,7 +86,7 @@ import SwiftUI
                 Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
                 TextField("Find an action or key combination", text: $query).textFieldStyle(.plain).focused($searching)
                 Text("\(matches.count)").monospacedDigit().foregroundStyle(.secondary)
-            }.padding(11).background(.quaternary, in: RoundedRectangle(cornerRadius: 12))
+            }.padding(11).background(.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 12))
             ScrollView {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 340), spacing: 18)], spacing: 6) {
                     ForEach(groups, id: \.self) { group in
@@ -111,7 +113,7 @@ import SwiftUI
                 Spacer()
                 Button("Close  ·  Esc") { ShortcutOverview.shared.toggle() }.keyboardShortcut(.cancelAction)
             }.font(.callout)
-        }.padding(22).frame(minWidth: 450, minHeight: 350).background(.regularMaterial)
+        }.padding(22).frame(minWidth: 450, maxWidth: .infinity, minHeight: 350, maxHeight: .infinity).hudSurface()
             .onAppear { searching = true }
             .onExitCommand { ShortcutOverview.shared.toggle() }
     }

@@ -69,7 +69,6 @@ final class WorkspaceOverlays {
         let width, scale: CGFloat
         let color: UInt32
     }
-    private var hideHUD: Task<Void, Never>?
     private var draw: Task<Void, Never>?
     private lazy var ring = overlay()
     private lazy var outline: CAShapeLayer = {
@@ -78,7 +77,7 @@ final class WorkspaceOverlays {
         ring.contentView?.layer?.addSublayer(shape)
         return shape
     }()
-    private lazy var hud = overlay()
+    private lazy var hud = NSPanelHud()
     private var hudView: NSHostingView<WorkspaceHUD>?
 
     private func overlay() -> NSPanel {
@@ -114,7 +113,7 @@ final class WorkspaceOverlays {
         let workspace = focus.workspace
         if lastWorkspace != nil && lastWorkspace != workspace.name && prefs.hud { showHUD(workspace) }
         lastWorkspace = workspace.name
-        if !prefs.hud { hud.orderOut(nil) }
+        if !prefs.hud { hud.dismissHUD() }
         let settings = config.borders
         let width = CGFloat(settings.width)
         guard settings.enabled, width > 0, workspace.windowMode == .tiling,
@@ -164,11 +163,8 @@ final class WorkspaceOverlays {
     }
 
     func showHUD(_ workspace: Workspace, top: Bool? = nil, duration: Double? = nil) {
-        hideHUD?.cancel()
         let monitor = workspace.workspaceMonitor
         let screen = Self.appKitFrame(monitor.visibleRect.axFrame, primaryHeight: mainMonitorInfo.height)
-        hud.level = .floating
-        hud.hasShadow = true
         let prefs = WorkspacePreferences.shared
         let local = Workspace.all.filter {
             $0 === workspace || ($0.workspaceMonitor.rect.topLeftCorner == monitor.rect.topLeftCorner &&
@@ -184,31 +180,16 @@ final class WorkspaceOverlays {
         host.rootView = content
         let size = host.fittingSize
         let y = (top ?? prefs.hudTop) ? screen.maxY - size.height - 24 : screen.minY + 32
-        hud.setFrame(CGRect(x: screen.midX - size.width / 2, y: y, width: size.width, height: size.height).integral, display: true)
-        let motion = !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-        if !hud.isVisible && motion { hud.alphaValue = 0 }
-        hud.orderFrontRegardless()
-        fadeHUD(to: 1, animated: motion)
-        hideHUD = Task {
-            try? await Task.sleep(for: .seconds(duration ?? prefs.hudDuration))
-            guard !Task.isCancelled else { return }
-            fadeHUD(to: 0, animated: motion)
-            if motion { try? await Task.sleep(for: .milliseconds(180)) }
-            if !Task.isCancelled { hud.orderOut(nil) }
+        var frame = CGRect(x: screen.midX - size.width / 2, y: y, width: size.width, height: size.height)
+        if let voice = Dictation.shared.visibleHUDFrame, frame.intersects(voice) {
+            frame.origin.y = min(voice.maxY + 12, screen.maxY - size.height)
         }
-    }
-
-    private func fadeHUD(to alpha: CGFloat, animated: Bool) {
-        NSAnimationContext.runAnimationGroup { context in
-            context.duration = animated ? 0.16 : 0
-            hud.animator().alphaValue = alpha
-        }
+        hud.present(at: frame, for: duration ?? prefs.hudDuration)
     }
 
     func hide() {
         draw?.cancel()
-        hideHUD?.cancel()
         ring.orderOut(nil)
-        hud.orderOut(nil)
+        hud.dismissHUD()
     }
 }

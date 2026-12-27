@@ -70,13 +70,12 @@ struct WorkspaceHUD: View {
                                 .fill(Color.accentColor.gradient).matchedGeometryEffect(id: "focus", in: marker)
                         }
                     }
-
             }
-            Divider().frame(height: 22).padding(.horizontal, 8)
+            Divider().frame(height: 26).padding(.horizontal, 8)
             Image(systemName: floating ? "macwindow.on.rectangle" : "rectangle.split.2x1")
                 .font(.system(size: 15, weight: .medium)).foregroundStyle(.secondary)
             Text("\(count)").font(.system(.callout, design: .rounded, weight: .semibold)).monospacedDigit().padding(.trailing, 10)
-        }.padding(8).sagradaGlass(in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        }.padding(8).hudSurface()
             .animation(reduceMotion ? nil : .spring(response: 0.27, dampingFraction: 0.84), value: selected)
             .accessibilityElement(children: .ignore).accessibilityLabel("Workspace \(selected), \(floating ? "Floating" : "Tiling"), \(count) windows")
     }

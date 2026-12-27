@@ -60,7 +60,7 @@ final class NativeTrayMenu: NSMenu {
     required init(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
     private func submenu(_ title: String, _ symbol: String, enabled: Bool = true) -> NSMenu {
-        let localized = NSLocalizedString(title, comment: "Status submenu")
+        let localized = InterfaceStrings.text(title)
         let menu = NSMenu(title: localized)
         menu.autoenablesItems = false
         let item = NSMenuItem(title: localized, action: nil, keyEquivalent: "")
@@ -72,7 +72,7 @@ final class NativeTrayMenu: NSMenu {
     }
 
     private func add(_ title: String, to menu: NSMenu, checked: Bool = false, symbol: String? = nil, shortcut: String = "", action: @escaping () -> Void) {
-        let item = NSMenuItem(title: NSLocalizedString(title, comment: "Status menu"), action: #selector(invoke(_:)), keyEquivalent: shortcut)
+        let item = NSMenuItem(title: InterfaceStrings.text(title), action: #selector(invoke(_:)), keyEquivalent: shortcut)
         if let symbol { item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil) }
         item.target = self
         item.tag = actions.count

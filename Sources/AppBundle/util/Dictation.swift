@@ -3,6 +3,7 @@ import AVFoundation
 import Carbon
 import HotKey
 import Speech
+import SwiftUI
 
 @MainActor
 final class Dictation {
@@ -23,7 +24,6 @@ final class Dictation {
     private var previewField: AXUIElement?
     private var recovery: (text: String, field: AXUIElement)?
     private let meter = DictationMeter()
-    private lazy var pauseButton = NSButton(title: "Pause", target: self, action: #selector(togglePause))
     private var session: UUID?
     private var initialField: AXUIElement?
     private var engine: AVAudioEngine?
@@ -32,24 +32,15 @@ final class Dictation {
     private var transcription: Task<Void, Never>?
     private var finishInput: (() -> Void)?
     private var timeout: Task<Void, Never>?
-    private var hidePanel: Task<Void, Never>?
-    private let label = NSTextField(labelWithString: "")
-    private lazy var panel: NSPanel = {
-        let panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-        panel.level = .floating
-        panel.becomesKeyOnlyIfNeeded = true
-        panel.ignoresMouseEvents = true
-        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
-        panel.contentView?.addSubview(label)
-        panel.contentView?.addSubview(pauseButton)
-        return panel
-    }()
+    private lazy var panel = NSPanelHud()
+    private var host: NSHostingView<DictationHUD>?
+    var visibleHUDFrame: CGRect? { host != nil && panel.isVisible ? panel.frame : nil }
 
     func bind(enabled: Bool, bindings: [String: HotkeyBinding] = [:]) {
         if !enabled {
             shortcut?.isPaused = true
             shortcut = nil
-            if recovery != nil { recovery = nil; panel.orderOut(nil) }
+            if host != nil { hideHUD() }
             pressedAt = nil
             tappedAt = nil
             cancel()
@@ -59,31 +50,26 @@ final class Dictation {
     }
 
     private func show(_ message: String, briefly: Bool = false) {
-        hidePanel?.cancel()
-        label.stringValue = engine == nil ? NSLocalizedString(message, comment: "Dictation status") : message
-        label.lineBreakMode = .byTruncatingTail
-        label.sizeToFit()
-        let maxWidth = min(780, (NSScreen.main?.visibleFrame.width ?? 800) - 190)
-        // Keep Pause at a stable position while provisional text changes width.
-        if engine != nil || label.frame.width > maxWidth { label.setFrameSize(NSSize(width: max(100, maxWidth), height: label.frame.height)) }
-        label.setFrameOrigin(NSPoint(x: 14, y: 10))
-        let screen = NSScreen.main?.visibleFrame ?? .zero
-        let controls = (continuous && engine != nil) || recovery != nil
-        panel.ignoresMouseEvents = !controls
-        pauseButton.isHidden = !controls
-        pauseButton.title = NSLocalizedString(recovery != nil ? "Insert draft" : runningSince == nil ? "Resume" : "Pause", comment: "Dictation control")
-        pauseButton.sizeToFit()
-        pauseButton.setFrameOrigin(NSPoint(x: label.frame.width + 22, y: (label.frame.height + 20 - pauseButton.frame.height) / 2))
-        let width = label.frame.width + 28 + (controls ? pauseButton.frame.width + 8 : 0)
-        let frame = NSRect(x: screen.midX - width / 2, y: screen.minY + 45, width: width, height: label.frame.height + 20)
-        if panel.frame != frame { panel.setFrame(frame, display: true) }
-        if !panel.isVisible { panel.orderFrontRegardless() }
-        if briefly {
-            hidePanel = Task {
-                try? await Task.sleep(for: .seconds(recovery == nil ? 4 : 30))
-                if !Task.isCancelled { recovery = nil; label.stringValue = ""; panel.orderOut(nil) }
-            }
-        }
+        let text = InterfaceStrings.text(message)
+        present(.notice(text, recoverable: recovery != nil), duration: briefly ? (recovery == nil ? 4 : 30) : nil)
+    }
+
+    private func present(_ content: DictationHUD.Content, duration: TimeInterval? = nil) {
+        guard let screen = NSScreen.main?.visibleFrame else { return }
+        let view = DictationHUD(content: content, availableWidth: max(200, screen.width - 48)) { [weak self] in self?.togglePause() }
+        let host = self.host ?? NSHostingView(rootView: view)
+        if self.host == nil { self.host = host; panel.contentView = host }
+        if host.rootView.content != content || host.rootView.availableWidth != view.availableWidth { host.rootView = view }
+        let size = host.fittingSize
+        let frame = CGRect(x: screen.midX - size.width / 2, y: screen.minY + 32, width: size.width, height: size.height)
+        panel.present(at: frame, interactive: content.interactive, for: duration) { [weak self] in self?.hideHUD() }
+    }
+
+    private func hideHUD() {
+        panel.dismissHUD()
+        panel.contentView = nil
+        host = nil
+        recovery = nil
     }
 
     private func authorize() {
@@ -113,7 +99,7 @@ final class Dictation {
             if continuous { release() }
             return
         }
-        if recovery != nil { recovery = nil; panel.orderOut(nil) }
+        if recovery != nil { hideHUD() }
         pressedAt = .now
         let doubleTap = tappedAt.map { $0.duration(to: .now) < .milliseconds(450) } ?? false
         tappedAt = nil
@@ -264,13 +250,11 @@ final class Dictation {
     private func showElapsed() {
         let seconds = (elapsed + (runningSince?.duration(to: .now) ?? .zero)).components.seconds
         let time = unsafe String(format: "%02lld:%02lld:%02lld", seconds / 3600, seconds / 60 % 60, seconds % 60)
-        let state = runningSince == nil ? NSLocalizedString("Paused", comment: "Dictation") : "●  " + NSLocalizedString(skipped ? "Listening — text skipped" : "Listening", comment: "Dictation")
-        let level = runningSince == nil ? 0 : meter.read()
-        let bars = String(repeating: "▮", count: level) + String(repeating: "▯", count: 8 - level)
+        let paused = runningSince == nil
         let app = NSWorkspace.shared.frontmostApplication?.localizedName ?? "—"
-        let text = runningSince == nil || preview.isEmpty || IsSecureEventInputEnabled() ? "" : "   ·   " + String(Self.singleLine(preview).suffix(64))
-        let message = "\(state)  \(time)   \(bars)  \(language) → \(app)\(text)"
-        if label.stringValue != message { show(message) }
+        let text = paused || preview.isEmpty || IsSecureEventInputEnabled() ? "" : Self.singleLine(String(preview.suffix(80)))
+        present(.recording(time: time, language: language, app: app, preview: text, level: paused ? 0 : meter.read(),
+                           paused: paused, skipped: skipped, continuous: continuous))
     }
 
     private func updatePreview(_ text: String, _ id: UUID) {
@@ -284,7 +268,7 @@ final class Dictation {
         previewField = field
     }
 
-    @objc private func togglePause() {
+    private func togglePause() {
         if let recovery {
             self.recovery = nil
             guard let (pid, field) = Self.destination(), field == recovery.field else {
@@ -292,7 +276,7 @@ final class Dictation {
                 return
             }
             Self.insert(recovery.text, pid: pid)
-            panel.orderOut(nil)
+            hideHUD()
             return
         }
         guard continuous, let engine else { return }
@@ -409,8 +393,7 @@ final class Dictation {
         transcription = nil
         recognition?.cancel()
         recognition = nil
-        label.stringValue = ""
-        panel.orderOut(nil)
+        hideHUD()
     }
 
     private static func focusedField(_ pid: pid_t) -> AXUIElement? {

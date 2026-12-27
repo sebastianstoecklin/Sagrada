@@ -68,8 +68,8 @@ struct ActionChoice: Identifiable {
         return choices
     }()
 
-    static func describe(_ command: String) -> String {
-        if let choice = catalog.first(where: { $0.command == command }) { return NSLocalizedString(choice.title, comment: "Shortcut action") }
+    @MainActor static func describe(_ command: String) -> String {
+        if let choice = catalog.first(where: { $0.command == command }) { return InterfaceStrings.text(choice.title) }
         for (prefix, title) in [("workspace ", "Switch to workspace "), ("move-node-to-workspace --focus-follows-window ", "Move & follow to workspace "), ("move-node-to-workspace ", "Move to workspace "), ("mode ", "Switch mode · ")] where command.hasPrefix(prefix) {
             return title + command.dropFirst(prefix.count)
         }
@@ -80,7 +80,7 @@ struct ActionChoice: Identifiable {
         return command
     }
 
-    static func summary(_ commands: [String]) -> String {
+    @MainActor static func summary(_ commands: [String]) -> String {
         commands.map(describe).joined(separator: "  →  ")
     }
 }

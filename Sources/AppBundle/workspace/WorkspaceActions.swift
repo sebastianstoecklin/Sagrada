@@ -45,6 +45,8 @@ final class WorkspaceSwipe {
     static let shared = WorkspaceSwipe()
     private var monitor: Any?
     private var gesture = SwipeAccumulator()
+    private var wakeObserver: NSObjectProtocol?
+    private(set) var hasDirectInput = false
 
     static func destination(_ names: [String], from: String, deltaX: CGFloat, deltaY: CGFloat, reverse: Bool) -> String? {
         guard abs(deltaX) > abs(deltaY), let i = names.firstIndex(of: from) else { return nil }
@@ -54,34 +56,43 @@ final class WorkspaceSwipe {
 
     func enable(_ enabled: Bool) {
         if let monitor { NSEvent.removeMonitor(monitor); self.monitor = nil }
+        let center = NSWorkspace.shared.notificationCenter
+        if let wakeObserver { center.removeObserver(wakeObserver); self.wakeObserver = nil }
+        TrackpadContacts.stop()
+        hasDirectInput = false
+        gesture = SwipeAccumulator()
         guard enabled, !isUnitTest, !serverArgs.isReadOnly else { return }
-        monitor = NSEvent.addGlobalMonitorForEvents(matching: [.swipe, .scrollWheel]) { event in
-            // AppKit delivers global monitors on the main thread. A Ctrl + two-finger
-            // swipe also works when macOS reserves three/four fingers for Spaces.
-            MainActor.assumeIsolated {
-                let x: CGFloat, y: CGFloat
-                if event.type == .scrollWheel {
-                    guard event.modifierFlags.contains(.control), event.hasPreciseScrollingDeltas,
-                          event.momentumPhase.isEmpty, !event.phase.isEmpty,
-                          let delta = self.gesture.push(dx: event.scrollingDeltaX, dy: event.scrollingDeltaY, began: event.phase.contains(.began)) else { return }
-                    x = delta
-                    y = 0
-                } else {
-                    x = event.deltaX
-                    y = event.deltaY
-                }
-                let prefs = WorkspacePreferences.shared
-                guard prefs.swipe, TrayMenuModel.shared.isEnabled, activeMode == mainModeId else { return }
-                let monitor = mouseLocation.monitorApproximation
-                let current = monitor.activeWorkspace
-                let names = Workspace.all.filter {
-                    $0.workspaceMonitor.rect.topLeftCorner == monitor.rect.topLeftCorner &&
-                        ($0 == current || !$0.isEffectivelyEmpty || (!prefs.skipEmpty && config.persistentWorkspaces.contains($0.name)))
-                }.map(\.name)
-                guard let target = Self.destination(names, from: current.name, deltaX: x, deltaY: y, reverse: prefs.reverseSwipe) else { return }
-                workspaceAction { _ = Workspace.get(byName: target).focusWorkspace() }
+        hasDirectInput = TrackpadContacts.start()
+        wakeObserver = center.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { _ in
+            Task { @MainActor in WorkspaceSwipe.shared.enable(WorkspacePreferences.shared.swipe) }
+        }
+        // Never subscribe to both sources for the same swipe.
+        let events: NSEvent.EventTypeMask = hasDirectInput ? .scrollWheel : [.swipe, .scrollWheel]
+        monitor = NSEvent.addGlobalMonitorForEvents(matching: events) { @MainActor event in
+            if event.type == .swipe {
+                self.switchWorkspace(dx: event.deltaX, dy: event.deltaY)
+            } else if event.modifierFlags.contains(.control), event.hasPreciseScrollingDeltas,
+                      event.momentumPhase.isEmpty, !event.phase.isEmpty,
+                      let delta = self.gesture.push(dx: event.scrollingDeltaX, dy: event.scrollingDeltaY, began: event.phase.contains(.began)) {
+                self.switchWorkspace(dx: delta, dy: 0)
             }
         }
+    }
+
+    func switchWorkspace(dx: CGFloat, dy: CGFloat) {
+        let prefs = WorkspacePreferences.shared
+        guard prefs.swipe, TrayMenuModel.shared.isEnabled, activeMode == mainModeId else { return }
+        let monitor = mouseLocation.monitorApproximation
+        let current = monitor.activeWorkspace
+        let names = Workspace.all.filter {
+            $0.workspaceMonitor.rect.topLeftCorner == monitor.rect.topLeftCorner &&
+                ($0 == current || !$0.isEffectivelyEmpty || (!prefs.skipEmpty && config.persistentWorkspaces.contains($0.name)))
+        }.map(\.name)
+        guard let target = Self.destination(names, from: current.name, deltaX: dx, deltaY: dy, reverse: prefs.reverseSwipe) else {
+            if prefs.hud, abs(dx) > abs(dy) { WorkspaceOverlays.shared.showHUD(current) }
+            return
+        }
+        workspaceAction { _ = Workspace.get(byName: target).focusWorkspace() }
     }
 }
 

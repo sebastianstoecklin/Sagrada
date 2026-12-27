@@ -50,6 +50,10 @@ automatically-unhide-macos-hidden-apps = false
 
 # Desktop preferences are shared with the graphical settings.
 [desktop]
+    interface-language = 'system' # system | de | en | fr | es; independent of dictation
+    # Request a normal quit only after macOS confirms a red-button close.
+    quit-on-red-close = true
+    quit-only-last-window = true
     remember-windows = true
     stable-tabs = true
     show-hud = true

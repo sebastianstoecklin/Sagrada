@@ -76,6 +76,10 @@ expected_layout=$(cat <<EOF
 .release/Sagrada.app/Contents/Resources/de.lproj/Localizable.strings
 .release/Sagrada.app/Contents/Resources/en.lproj
 .release/Sagrada.app/Contents/Resources/en.lproj/Localizable.strings
+.release/Sagrada.app/Contents/Resources/es.lproj
+.release/Sagrada.app/Contents/Resources/es.lproj/Localizable.strings
+.release/Sagrada.app/Contents/Resources/fr.lproj
+.release/Sagrada.app/Contents/Resources/fr.lproj/Localizable.strings
 .release/Sagrada.app/Contents/Resources/legal
 $(find legal -mindepth 1 | sort | sed 's|^legal/|.release/Sagrada.app/Contents/Resources/legal/|')
 .release/Sagrada.app/Contents/Resources/AppIcon.icns

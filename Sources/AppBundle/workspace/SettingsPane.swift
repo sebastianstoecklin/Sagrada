@@ -5,6 +5,7 @@ import SwiftUI
 
 @MainActor struct SettingsPane: View {
     let page: SettingsPage
+    @Environment(\.locale) private var interfaceLocale
     @ObservedObject var settings: WorkspacePreferences
     @ObservedObject var draft: SettingsDraft
     @ObservedObject private var tray = TrayMenuModel.shared
@@ -49,7 +50,7 @@ import SwiftUI
         return Group {
             if let value = Int(raw) {
                 HStack {
-                    Stepper("\(NSLocalizedString(title, comment: "Spacing")) · \(value) pt", value: Binding(get: { value }, set: { draft.put(section, key, String($0)) }), in: 0...max(value, 200))
+                    Stepper("\(InterfaceStrings.text(title)) · \(value) pt", value: Binding(get: { value }, set: { draft.put(section, key, String($0)) }), in: 0...max(value, 200))
                     if section == "gaps" {
                         Button { editValue = ValueEdit(label: title, section: section, key: key, raw: raw) } label: { Image(systemName: "display.2") }.help("Set spacing per display")
                     }
@@ -76,11 +77,25 @@ import SwiftUI
         }
     }
     @ViewBuilder private var general: some View {
+        Section("Language") {
+            Picker("Interface language", selection: string("desktop", "interface-language", "system")) {
+                ForEach(InterfaceLanguage.allCases, id: \.rawValue) { language in
+                    Text(language == .system ? InterfaceStrings.text(language.displayName) : language.displayName).tag(language.rawValue)
+                }
+            }
+            Text("Apply changes the display language only. Dictation has its own language setting.").font(.caption).foregroundStyle(.secondary)
+        }
         Section("Startup") {
             bool("Start at login", "start-at-login")
             bool("Reload configuration when the file changes", "auto-reload-config")
             bool("Automatically unhide apps", "automatically-unhide-macos-hidden-apps")
             field("Startup commands", "", "after-startup-command", fallback: "[]")
+        }
+        Section("Closing windows") {
+            let quit = flag("desktop", "quit-on-red-close", true)
+            Toggle("Quit apps with the red close button", isOn: quit)
+            bool("Only when closing the last window", "quit-only-last-window", "desktop", fallback: true).disabled(!quit.wrappedValue)
+            Text("Applies to standard app windows, not Finder or ⌘W. Pinned apps stay in the Dock.").font(.caption).foregroundStyle(.secondary)
         }
         Section("Keyboard layout") {
             Picker("Key mapping", selection: string("key-mapping", "preset", "qwerty")) {
@@ -98,7 +113,7 @@ import SwiftUI
                 }
         }
         Section("Crash recovery") {
-            Label(WindowJournal.shared.error ?? NSLocalizedString("Original frames are saved before windows move off screen.", comment: "Window recovery"), systemImage: "shield.lefthalf.filled")
+            Label(WindowJournal.shared.error ?? InterfaceStrings.text("Original frames are saved before windows move off screen."), systemImage: "shield.lefthalf.filled")
         }
     }
 
@@ -204,7 +219,12 @@ import SwiftUI
             Toggle("Switch workspaces with horizontal swipes", isOn: swipe)
             bool("Skip empty workspaces", "skip-empty", "desktop", fallback: settings.skipEmpty).disabled(!swipe.wrappedValue)
             bool("Reverse direction", "reverse-swipe", "desktop", fallback: settings.reverseSwipe).disabled(!swipe.wrappedValue)
-            Text("Swipe horizontally, or hold Control and scroll sideways with two fingers. Disable conflicting gestures in macOS.").font(.caption).foregroundStyle(.secondary)
+            Text("Swipe horizontally with three fingers, or hold Control and scroll sideways with two. Set macOS full-screen app switching to four fingers to avoid conflicts.").font(.caption).foregroundStyle(.secondary)
+            if settings.swipe {
+                Label(WorkspaceSwipe.shared.hasDirectInput ? "Three-finger detection active" : "Using macOS swipe events", systemImage: "hand.draw")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            Button("Trackpad settings…") { openSettings("com.apple.Trackpad-Settings.extension") }
         }
     }
     @ViewBuilder private var dictation: some View {
@@ -214,7 +234,7 @@ import SwiftUI
             Picker("Language", selection: string("dictation", "language", "system")) {
                 Text("System language").tag("system")
                 let codes = Set(SFSpeechRecognizer.supportedLocales().map { $0.identifier(.bcp47) } + [doc.value("dictation", "language", "system")]).subtracting(["system"])
-                ForEach(codes.sorted(), id: \.self) { code in Text(Locale.current.localizedString(forIdentifier: code) ?? code).tag(code) }
+                ForEach(codes.sorted(), id: \.self) { code in Text(interfaceLocale.localizedString(forIdentifier: code) ?? code).tag(code) }
             }
             bool("On-device recognition only", "on-device-only", "dictation", fallback: true)
             Text("If disabled, Apple Speech may send audio to Apple. The shortcut is editable under Shortcuts → Utilities.").font(.caption).foregroundStyle(.secondary)
@@ -237,10 +257,10 @@ import SwiftUI
         }
         Section("Screenshots") {
             ForEach(Screenshots.Capture.allCases) { capture in
-                Button(capture.rawValue) { NSApp.keyWindow?.orderOut(nil); screenshots.captureAfterMenuCloses(capture) }
+                Button(InterfaceStrings.text(capture.rawValue)) { NSApp.keyWindow?.orderOut(nil); screenshots.captureAfterMenuCloses(capture) }
             }
-            Button(Screenshots.remapTitle) { remap = true }.confirmationDialog("Change system-wide screenshot shortcuts?", isPresented: $remap) {
-                Button("Change macOS shortcuts") { screenshots.remapToControlShift() }
+            Button(InterfaceStrings.text(Screenshots.remapTitle)) { remap = true }.confirmationDialog(InterfaceStrings.text("Change system-wide screenshot shortcuts?"), isPresented: $remap) {
+                Button(InterfaceStrings.text("Change macOS shortcuts")) { screenshots.remapToControlShift() }
             }
             if let error = screenshots.errorMessage { Text(error).foregroundStyle(.red) }
         }

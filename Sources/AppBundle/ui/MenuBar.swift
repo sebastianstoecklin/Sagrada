@@ -55,7 +55,7 @@ struct TrayMenuContent: View {
 @MainActor
 public func menuBar(viewModel: TrayMenuModel) -> some Scene {
     MenuBarExtra {
-        TrayMenuContent(viewModel: viewModel)
+        TrayMenuContent(viewModel: viewModel).sagradaLocale()
     } label: {
         switch (viewModel.axPermissionStatus, viewModel.isEnabled) {
             case (.granted, true):

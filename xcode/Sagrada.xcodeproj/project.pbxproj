@@ -19,6 +19,8 @@
 		2E224F2E19D63A6CCE549DE8 /* Sagrada.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Sagrada.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		3CC67B86B11536814130F18C /* Sagrada.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Sagrada.entitlements; sourceTree = "<group>"; };
 		4E1537F3AAB15A3438038401 /* default-config.toml */ = {isa = PBXFileReference; path = "default-config.toml"; sourceTree = "<group>"; };
+		6C17832E0848AA1F66732739 /* fr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fr; path = fr.lproj/Localizable.strings; sourceTree = "<group>"; };
+		732B25A18AC82C1A3C048593 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/Localizable.strings; sourceTree = "<group>"; };
 		7793BA007CF429E0C8C2D0C3 /* de */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = de; path = de.lproj/Localizable.strings; sourceTree = "<group>"; };
 		CCF30526F2805AB018A38EE4 /* sagrada-package-symlink */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "sagrada-package-symlink"; path = "sagrada-package-symlink"; sourceTree = SOURCE_ROOT; };
 		D29546DD22CB32A655046721 /* SagradaApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SagradaApp.swift; sourceTree = "<group>"; };
@@ -138,6 +140,8 @@
 				Base,
 				de,
 				en,
+				es,
+				fr,
 			);
 			mainGroup = C7BD61042CEF4B93885E5AF3;
 			minimizedProjectReferenceProxies = 1;
@@ -207,6 +211,8 @@
 			children = (
 				7793BA007CF429E0C8C2D0C3 /* de */,
 				DE10B2A37A28C857CC2572DF /* en */,
+				732B25A18AC82C1A3C048593 /* es */,
+				6C17832E0848AA1F66732739 /* fr */,
 			);
 			name = Localizable.strings;
 			sourceTree = "<group>";

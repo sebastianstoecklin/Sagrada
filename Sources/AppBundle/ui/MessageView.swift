@@ -5,7 +5,7 @@ import SwiftUI
 public func getMessageWindow(messageModel: MessageModel) -> some Scene {
     // Using SwiftUI.Window because another class in AeroSpace is already called Window
     SwiftUI.Window(messageModel.message?.title ?? aeroSpaceAppName, id: messageWindowId) {
-        MessageView(model: messageModel)
+        MessageView(model: messageModel).sagradaLocale()
             .onAppear {
                 // Set activation policy; otherwise, AeroSpace windows won't be able to receive focus and accept keyboard input
                 NSApp.setActivationPolicy(.accessory)

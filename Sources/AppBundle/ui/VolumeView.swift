@@ -1,79 +1,46 @@
 import AppKit
-import Common
 import SwiftUI
 
 public final class VolumePanel: NSPanelHud {
-    @MainActor public static var shared: VolumePanel = VolumePanel()
-    private var timer: Timer?
-    private var panelFrame = NSRect(x: 0, y: 0, width: 50, height: 206)
-
-    override private init() {
-        super.init()
-    }
+    @MainActor public static let shared = VolumePanel()
+    private lazy var host = NSHostingView(rootView: VolumeView(volume: 0))
 
     public func update(with volume: Float) {
-        timer?.invalidate()
-        self.contentView?.subviews.removeAll()
-        let hostingView = NSHostingView(rootView: VolumeView(volume: volume))
-        hostingView.frame = NSRect(x: 0, y: 0, width: panelFrame.width, height: panelFrame.height)
-        self.contentView?.addSubview(hostingView)
-        panelFrame.origin.x = mainMonitorInfo.width - panelFrame.size.width - 20
-        panelFrame.origin.y = (mainMonitorInfo.height - panelFrame.size.height) / 2
-        self.setFrame(panelFrame, display: true)
-        self.orderFrontRegardless()
-        startTimer()
-    }
-
-    func startTimer() {
-        timer = .scheduledTimer(withTimeInterval: 2 /* seconds */, repeats: false) { [weak self] _ in
-            Task.startUnstructured { @MainActor in
-                self?.close()
-            }
-        }
+        guard let screen = NSScreen.main?.visibleFrame else { return }
+        if contentView !== host { contentView = host }
+        host.rootView = VolumeView(volume: volume)
+        let size = host.fittingSize
+        present(at: CGRect(x: screen.maxX - size.width - 24, y: screen.midY - size.height / 2,
+                           width: size.width, height: size.height), for: 2)
     }
 }
 
 struct VolumeView: View {
-    @State var volume: Float? = nil
-
-    @Environment(\.colorScheme) var colorScheme: ColorScheme
-    private var barColor: Color {
-        colorScheme == .dark ? Color.white : Color.black
-    }
-    private var fontColor: Color {
-        colorScheme == .dark ? Color.black : Color.white
-    }
+    let volume: Float
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    private var level: CGFloat { volume.isFinite ? CGFloat(min(1, max(0, volume))) : 0 }
+    private var percentage: String { Double(level).formatted(.percent.precision(.fractionLength(0))) }
     private var speakerImage: String {
-        guard let volume else { return "speaker.fill" }
-        switch volume {
-            case 0.00 ..< 0.01: return "speaker.slash.fill"
-            case 0.01 ..< 0.25: return "speaker.fill"
-            case 0.25 ..< 0.50: return "speaker.1.fill"
-            case 0.50 ..< 0.75: return "speaker.2.fill"
-            default: return "speaker.3.fill"
+        switch level {
+            case ..<0.01: "speaker.slash.fill"
+            case ..<0.33: "speaker.wave.1.fill"
+            case ..<0.66: "speaker.wave.2.fill"
+            default: "speaker.wave.3.fill"
         }
     }
-    private let bar = CGSize(width: 44, height: 200)
 
     var body: some View {
-        ZStack(alignment: .bottom) {
-            if let volume {
-                Rectangle()
-                    .fill(Color.gray.opacity(0.8))
-                Rectangle()
-                    .fill(barColor)
-                    .frame(height: CGFloat(volume) * bar.height)
-                VStack {
-                    Text("\(Int(volume * 100))%")
-                        .font(.system(size: 12, weight: .bold))
-                    Image(systemName: speakerImage)
-                        .frame(width: 30, height: 30, alignment: .center)
-                        .padding(.bottom, 10)
-                }
-                .foregroundStyle(fontColor)
-            }
-        }
-        .frame(width: bar.width, height: bar.height)
-        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        VStack(spacing: 12) {
+            Text(percentage)
+                .font(.system(size: 12, weight: .semibold)).monospacedDigit()
+            ZStack(alignment: .bottom) {
+                Capsule().fill(.primary.opacity(0.12))
+                Rectangle().fill(Color.accentColor.gradient).frame(height: 116 * level)
+                    .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: level)
+            }.frame(width: 14, height: 116).clipShape(Capsule())
+            HUDIcon(symbol: speakerImage, tint: level == 0 ? .secondary : .accentColor)
+        }.frame(width: 62).padding(.vertical, 12).hudSurface()
+            .accessibilityElement(children: .ignore).accessibilityLabel("Volume")
+            .accessibilityValue(Text(percentage))
     }
 }

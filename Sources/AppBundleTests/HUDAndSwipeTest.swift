@@ -1,0 +1,69 @@
+@testable import AppBundle
+import AppKit
+import SwiftUI
+import XCTest
+
+@MainActor final class HUDAndSwipeTest: XCTestCase {
+    func testThreeFingerSwipeCommitsOnceOnLift() {
+        var gesture = ThreeFingerSwipe()
+        XCTAssertNil(gesture.push(count: 2, x: 0, y: 0, time: 0))
+        XCTAssertNil(gesture.push(count: 3, x: 0.62, y: 0.5, time: 0.02))
+        XCTAssertNil(gesture.push(count: 3, x: 0.40, y: 0.53, time: 0.1))
+        let delta = gesture.push(count: 2, x: 0, y: 0, time: 0.15)
+        XCTAssertEqual(delta ?? 0, -0.22, accuracy: 0.001)
+        XCTAssertNil(gesture.push(count: 1, x: 0, y: 0, time: 0.18))
+        XCTAssertNil(gesture.push(count: 0, x: 0, y: 0, time: 0.2))
+        XCTAssertNil(gesture.push(count: 3, x: 0.3, y: 0.45, time: 0.3))
+        XCTAssertNil(gesture.push(count: 3, x: 0.7, y: 0.45, time: 0.4))
+        XCTAssertGreaterThan(gesture.push(count: 0, x: 0, y: 0, time: 0.45) ?? 0, 0)
+    }
+
+    func testRejectsExtraFingersVerticalAndAccidentalTouches() {
+        for (fingers, x, y) in [(4, 0.1, 0.5), (3, 0.45, 0.1), (3, 0.55, 0.48), (3, 0.2, 0.2)] {
+            var gesture = ThreeFingerSwipe()
+            XCTAssertNil(gesture.push(count: 3, x: 0.5, y: 0.5, time: 0))
+            XCTAssertNil(gesture.push(count: fingers, x: x, y: y, time: 0.1))
+            XCTAssertNil(gesture.push(count: 3, x: x, y: y, time: 0.2))
+            XCTAssertNil(gesture.push(count: 0, x: 0, y: 0, time: 0.22))
+        }
+        var stale = ThreeFingerSwipe()
+        XCTAssertNil(stale.push(count: 3, x: 0.1, y: 0.5, time: 1))
+        XCTAssertNil(stale.push(count: 3, x: 0.7, y: 0.5, time: 2))
+        XCTAssertNil(stale.push(count: 0, x: 0, y: 0, time: 2.1))
+    }
+
+    func testPassiveHUDLayout() {
+        _ = NSApplication.shared
+        let muted = NSHostingView(rootView: VolumeView(volume: 0)).fittingSize
+        XCTAssertEqual(muted, NSHostingView(rootView: VolumeView(volume: 1)).fittingSize)
+        XCTAssertGreaterThan(muted.height, 150)
+        XCTAssertLessThan(muted.width, 90)
+        let small = NSHostingView(rootView: SecureInputView(isMinimized: true, toggle: {})).fittingSize
+        let large = NSHostingView(rootView: SecureInputView(isMinimized: false, toggle: {})).fittingSize
+        XCTAssertGreaterThan(large.width, small.width)
+        XCTAssertLessThan(large.width, 440)
+        let panel = NSPanelHud()
+        XCTAssertFalse(panel.isOpaque)
+        XCTAssertTrue(panel.styleMask.contains(.nonactivatingPanel))
+        XCTAssertFalse(panel.styleMask.contains(.hudWindow))
+    }
+
+    func testDictationKeepsControlsStable() {
+        _ = NSApplication.shared
+        func size(_ text: String, paused: Bool) -> CGSize {
+            let state = DictationHUD.Content.recording(time: "00:34:12", language: "de-DE", app: "Rex", preview: text,
+                                                      level: 4, paused: paused, skipped: false, continuous: true)
+            return NSHostingView(rootView: DictationHUD(content: state, availableWidth: 720, action: {})).fittingSize
+        }
+        let base = size("", paused: false)
+        XCTAssertEqual(base.width, 560)
+        XCTAssertGreaterThan(base.height, 40)
+        XCTAssertEqual(base, size(String(repeating: "More text ", count: 40), paused: false))
+        XCTAssertEqual(base, size("", paused: true))
+        let notice = DictationHUD.Content.notice("Transcribing…", recoverable: false)
+        XCTAssertFalse(notice.interactive)
+        let view = NSHostingView(rootView: DictationHUD(content: notice, availableWidth: 720, action: {}))
+        XCTAssertGreaterThan(view.fittingSize.width, 90)
+        XCTAssertLessThan(view.fittingSize.width, 500)
+    }
+}

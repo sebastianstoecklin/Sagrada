@@ -39,4 +39,9 @@ typedef struct {
 } SagradaUsage;
 SagradaUsage SagradaCurrentUsage(void);
 
+// Only the centroid of an exact three-contact gesture crosses this boundary.
+typedef void (*SagradaContactHandler)(uintptr_t device, int32_t count, double x, double y, double time);
+bool SagradaStartTrackpad(SagradaContactHandler handler);
+void SagradaStopTrackpad(void);
+
 #endif

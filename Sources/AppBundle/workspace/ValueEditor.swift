@@ -4,7 +4,7 @@ import SwiftUI
 extension ValueEdit {
     static let conditions = ["if.app-id", "if.workspace", "if.app-name-regex-substring", "if.window-title-regex-substring", "if.during-aerospace-startup"]
     static let labels = ["if.app-id": "Application", "if.workspace": "On workspace", "if.app-name-regex-substring": "App name contains", "if.window-title-regex-substring": "Window title contains", "if.during-aerospace-startup": "When opening", "run": "Actions", "if": "Custom condition", "on-focus-changed": "When focus changes", "on-mode-changed": "When shortcut mode changes", "on-focused-monitor-changed": "When display focus changes", "exec-on-workspace-change": "When switching workspaces"]
-    var summary: String {
+    @MainActor var summary: String {
         if section == "gaps" || key == "accordion-padding" { return "Per display" }
         if key == "if.during-aerospace-startup" { return raw == "true" ? "During startup" : "After startup" }
         guard let values = SettingValues.strings(raw) else { return "Custom configuration" }

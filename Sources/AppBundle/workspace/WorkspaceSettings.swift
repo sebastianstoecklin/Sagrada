@@ -36,6 +36,7 @@ final class WorkspacePreferences: ObservableObject {
     }
 
     func apply(_ desktop: DesktopConfig) {
+        InterfaceStrings.shared.apply(desktop.interfaceLanguage)
         let legacy = WorkspacePreferences(defaults: defaults)
         let previousMemory = memory, previousSwipe = swipe
         memory = desktop.memory ?? legacy.memory
@@ -76,16 +77,6 @@ final class WorkspacePreferences: ObservableObject {
     }
 }
 
-extension View {
-    @ViewBuilder func sagradaGlass<S: Shape>(in shape: S) -> some View {
-        if #available(macOS 26, *) {
-            glassEffect(.regular, in: shape)
-        } else {
-            background(.regularMaterial, in: shape).overlay(shape.stroke(.white.opacity(0.18), lineWidth: 0.75))
-        }
-    }
-}
-
 enum SettingsPage: String, CaseIterable, Identifiable {
     case general = "General", appearance = "Appearance", workspaces = "Workspaces", layout = "Layout", input = "Mouse & Trackpad", shortcuts = "Shortcuts", speech = "Dictation", tools = "Utilities", tasks = "Tasks", rules = "Window Rules", advanced = "Configuration", status = "System Status"
     var id: String { rawValue }
@@ -121,6 +112,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
 @MainActor struct WorkspaceSettings: View {
     @ObservedObject var settings: WorkspacePreferences
     @ObservedObject var draft: SettingsDraft
+    @ObservedObject private var strings = InterfaceStrings.shared
     @State private var page: SettingsPage? = .general
     @State private var discard = false
     @State private var query = ""
@@ -182,6 +174,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         .alert("Configuration", isPresented: Binding(get: { draft.problem != nil }, set: { if !$0 { draft.problem = nil } })) {
             Button("OK") { draft.problem = nil }
         } message: { Text(draft.problem ?? "") }
+        .environment(\.locale, strings.language.locale)
     }
 
     private func pages(_ name: String, _ items: [SettingsPage]) -> some View {

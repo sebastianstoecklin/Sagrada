@@ -4,10 +4,18 @@ import Common
 // the file wins; applying settings never writes a competing defaults override.
 struct DesktopConfig: ConvenienceMutable, Equatable {
     var memory, stableTabs, hud, hudTop, swipe, reverseSwipe, skipEmpty, scratchKeys: Bool?
+    var interfaceLanguage = InterfaceLanguage.system
     var hudMilliseconds: Int?
+    var quitOnRedClose = true
+    var onlyLastWindow = true
 }
 
 private let desktopParser: [String: any ParserProtocol<DesktopConfig>] = [
+    "interface-language": Parser(\.interfaceLanguage, { raw, trace in
+        parseString(raw, trace).flatMap { parseEnum($0, InterfaceLanguage.self).toParsedConfig(trace) }
+    }),
+    "quit-on-red-close": Parser(\.quitOnRedClose, parseBool),
+    "quit-only-last-window": Parser(\.onlyLastWindow, parseBool),
     "remember-windows": Parser(\.memory, upcast(parseBool)),
     "stable-tabs": Parser(\.stableTabs, upcast(parseBool)),
     "show-hud": Parser(\.hud, upcast(parseBool)),

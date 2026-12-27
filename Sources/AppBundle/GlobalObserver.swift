@@ -53,7 +53,11 @@ enum GlobalObserver {
         nc.addObserver(forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main, using: onNotif)
         nc.addObserver(forName: NSWorkspace.didTerminateApplicationNotification, object: nil, queue: .main, using: onNotif)
 
-        NSEvent.addGlobalMonitorForEvents(matching: .leftMouseUp) { _ in
+        NSEvent.addGlobalMonitorForEvents(matching: .leftMouseDown) { @MainActor event in
+            RedClose.mouseDown(at: event.locationInWindow.withYAxisFlipped)
+        }
+        NSEvent.addGlobalMonitorForEvents(matching: .leftMouseUp) { @MainActor event in
+            RedClose.mouseUp(at: event.locationInWindow.withYAxisFlipped)
             // todo reduce number of refreshSession in the callback
             //  resetManipulatedWithMouseIfPossible might call its own refreshSession
             //  The end of the callback calls refreshSession
