@@ -4,25 +4,23 @@
 
 # Sagrada
 
-**Arrange your windows like panes of stained glass.**
+**Every window in its place.**
 
-A keyboard-first tiling window manager for macOS with everyday system utilities built in.
+Hyprland-style tiling for macOS, with numbered workspaces, keyboard navigation and built-in system utilities.
 
-[Download for Mac](https://github.com/sebastianstoecklin/Sagrada/releases/latest) · [User guide](docs/README.md) · [Shortcuts](docs/shortcuts.md) · [Release notes](docs/release-notes/1.0.0.md)
+[Download for Mac](https://github.com/sebastianstoecklin/Sagrada/releases/latest) · [User guide](docs/README.md) · [Shortcuts](docs/shortcuts.md) · [Release notes](docs/release-notes/0.8.0.md)
 
 </div>
 
 ![A Mac desktop tiled with Sagrada](docs/assets/screenshots/sagrada-desktop.png)
 
-## How it works
+## One Mac. Many workspaces.
 
-Open a new window and Sagrada splits the focused tile. Your other windows stay in place. Switch a single window to floating for a quick reference, or give an entire workspace a free-form layout.
-
-- **Arrange windows** with directional focus, swaps, adjustable splits, snapping and a visible focus ring.
-- **Move between workspaces** with shortcuts, the menu bar or a trackpad. The workspace overlay shows which apps are where.
-- **Keep a window close** in the scratchpad. Sagrada remembers matching layouts and can recover windows parked off-screen.
-- **Use everyday utilities** for dictation, screenshots, mouse-wheel direction, sleep prevention and scheduled scripts.
-- **Make it yours** in Settings or TOML. Both edit the same file. The interface supports English, German, French and Spanish.
+- **Dynamic tiling.** Open an app and Sagrada makes room for it. Navigate and swap windows from the keyboard, float a single window or switch an entire workspace to free placement.
+- **Numbered workspaces.** Keep code on 1, research on 2 and messages on 3. Switch with `⌘` and a number, the menu bar or a three-finger swipe. The workspace overlay shows which apps are open on each display.
+- **Window memory.** Restore matching layouts after a restart and summon a scratchpad window wherever you’re working.
+- **System utilities.** Dictate with `⌥Space`, capture the screen, keep the Mac awake, reverse mouse-wheel scrolling or schedule scripts. Check permissions and resource use in System Status.
+- **Your shortcuts and settings.** Search shortcuts with `⌘⌥K`. Use graphical settings or edit the same TOML file externally. The interface supports English, German, French and Spanish.
 
 ## Install
 

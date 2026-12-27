@@ -45,6 +45,13 @@ final class DesktopHelpersTest: XCTestCase {
         XCTAssertEqual(DesktopHelpers.CaffeinateMode.allCases.map(\.rawValue), ["Off", "System", "System & display"])
     }
 
+    func testSessionKeepAwakeLaunchOptions() {
+        XCTAssertEqual(DesktopHelpers.CaffeinateMode(launchOption: "system")?.arguments, ["-i"])
+        XCTAssertEqual(DesktopHelpers.CaffeinateMode(launchOption: "display")?.arguments, ["-i", "-d"])
+        XCTAssertNil(DesktopHelpers.CaffeinateMode(launchOption: "invalid"))
+        XCTAssertNil(ServerArgs().keepAwake)
+    }
+
     func testCaffeinateModes() {
         XCTAssertNil(DesktopHelpers.CaffeinateMode.off.arguments)
         XCTAssertEqual(DesktopHelpers.CaffeinateMode.awake.arguments, ["-i"])

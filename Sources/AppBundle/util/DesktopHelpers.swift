@@ -5,11 +5,19 @@ import SwiftUI
 final class DesktopHelpers: ObservableObject {
     static let shared = DesktopHelpers()
 
-    enum CaffeinateMode: String, CaseIterable, Identifiable {
+    enum CaffeinateMode: String, CaseIterable, Identifiable, Sendable {
         case off = "Off"
         case awake = "System"
         case screen = "System & display"
         var id: Self { self }
+
+        init?(launchOption: String) {
+            switch launchOption {
+                case "system": self = .awake
+                case "display": self = .screen
+                default: return nil
+            }
+        }
 
         var arguments: [String]? {
             switch self {

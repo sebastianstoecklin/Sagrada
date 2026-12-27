@@ -7,10 +7,10 @@
 Download the ZIP and its matching `.sha256` from [GitHub Releases](https://github.com/sebastianstoecklin/Sagrada/releases/latest). In the download folder, verify the archive before extracting it:
 
 ```sh
-shasum -a 256 -c Sagrada-v1.0.0.zip.sha256
+shasum -a 256 -c Sagrada-v0.8.0.zip.sha256
 ```
 
-Expect `Sagrada-v1.0.0.zip: OK`. Stop if it fails. The checksum checks the download against the published file; it is not Apple notarization.
+Expect `Sagrada-v0.8.0.zip: OK`. Stop if it fails. The checksum checks the download against the published file; it is not Apple notarization.
 
 1. Quit Sagrada and any other tiling window manager. Move **Sagrada.app** into **Applications** and open it. macOS 13+ on Apple Silicon or Intel is required.
 2. If macOS blocks this self-signed app, review the source and release. Only if you trust the download, choose **System Settings → Privacy & Security → Open Anyway** after the first launch attempt. Do not disable Gatekeeper or install a root certificate.

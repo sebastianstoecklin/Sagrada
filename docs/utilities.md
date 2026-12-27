@@ -30,7 +30,7 @@ If `⌘⇧3/4/5` conflicts with moving windows, rebind the workspace actions or 
 
 ## Keep awake
 
-Choose **Keep Awake** to prevent idle system sleep or keep both system and display awake. This is a session control. It defaults to off and quitting Sagrada releases the sleep assertion.
+Choose **Keep Awake** to prevent idle system sleep or keep both system and display awake. This is a session control. It defaults to off and quitting Sagrada releases the sleep assertion. To start a new session with both the system and display awake, use `open /Applications/Sagrada.app --args --keep-awake display` while the app is closed. Use `system` instead of `display` to allow display sleep. You can turn the blocker off from the menu at any time.
 
 ## Mouse wheel
 

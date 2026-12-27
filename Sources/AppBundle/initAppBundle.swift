@@ -31,6 +31,9 @@ import Foundation
         await bootstrapConfig_nonCancellable()
         _ = await reloadConfig_nonCancellable()
         ScriptManager.shared.start()
+        if !serverArgs.isReadOnly, let mode = serverArgs.keepAwake {
+            DesktopHelpers.shared.setCaffeinate(mode)
+        }
         WorkspaceSwipe.shared.enable(workspacePreferences.swipe)
 
         startUnixSocketServer()
@@ -78,6 +81,7 @@ var isStartup: Bool { refreshSessionEvent?.isStartup == true }
 struct ServerArgs: Sendable {
     var configLocation: String? = nil
     var isReadOnly: Bool = false
+    var keepAwake: DesktopHelpers.CaffeinateMode?
 }
 
 private let serverHelp = """
@@ -89,6 +93,7 @@ private let serverHelp = """
       --config-path <path>    Config path. Takes priority over ~/.sagrada.toml
                               and ${XDG_CONFIG_HOME}/sagrada/sagrada.toml.
                               Legacy AeroSpace configs remain supported.
+      --keep-awake <mode>     Prevent idle sleep for this session: system or display (both).
       --read-only             Disable window management.
                               Useful if you want to use only debug-windows or other query commands.
     """
@@ -112,6 +117,12 @@ private func initServerArgs() {
                     case let arg?: unsafe _serverArgs.configLocation = arg
                     case nil: exit(EXIT_CODE_TWO, err: "Missing <path> in --config-path flag")
                 }
+                index += 1
+            case "--keep-awake":
+                guard let value = args.getOrNil(atIndex: index), let mode = DesktopHelpers.CaffeinateMode(launchOption: value) else {
+                    exit(EXIT_CODE_TWO, err: "Expected --keep-awake system or --keep-awake display")
+                }
+                unsafe _serverArgs.keepAwake = mode
                 index += 1
             case "--read-only": // todo rename to '--disabled' and unite with disabled feature
                 unsafe _serverArgs.isReadOnly = true
