@@ -165,14 +165,12 @@ import SwiftUI
     }
     @ViewBuilder private var layout: some View {
         Section("Tiling") {
-            bool("Split the focused tile (Dwindle)", "enable-dwindle", fallback: true)
-            Picker("Default layout", selection: string("", "default-root-container-layout", "tiles")) {
-                Text("Tiles").tag("tiles"); Text("Accordion").tag("accordion")
+            Picker("Default layout", selection: string("", "default-tiling-style", "dwindle")) {
+                ForEach(TilingStyle.allCases, id: \.self) { Text($0.rawValue.capitalized).tag($0.rawValue) }
             }
             Picker("Orientation", selection: string("", "default-root-container-orientation", "auto")) {
                 Text("Automatic").tag("auto"); Text("Horizontal").tag("horizontal"); Text("Vertical").tag("vertical")
             }
-            number("Accordion padding", "accordion-padding", fallback: 30)
             bool("Flatten redundant containers", "enable-normalization-flatten-containers", fallback: true)
             bool("Alternate nested split direction", "enable-normalization-opposite-orientation-for-nested-containers", fallback: true)
         }
@@ -193,6 +191,15 @@ import SwiftUI
                 }.pickerStyle(.segmented).disabled(!tray.isEnabled)
             }
             Text("Mode changes take effect immediately and are remembered for each workspace.").font(.caption).foregroundStyle(.secondary)
+        }
+        Section("Tiling layout · live") {
+            ForEach(tray.workspaces, id: \.name) { row in
+                Picker(row.name, selection: Binding(get: { row.tilingStyle }, set: { style in
+                    workspaceAction { Workspace.get(byName: row.name).tilingStyle = style }
+                })) {
+                    ForEach(TilingStyle.allCases, id: \.self) { Text($0.rawValue.capitalized).tag($0) }
+                }.pickerStyle(.segmented).disabled(!tray.isEnabled)
+            }
         }
         Section("Always visible") {
             field("Persistent workspaces", "", "persistent-workspaces", fallback: "['1', '2', '3', '4', '5']")

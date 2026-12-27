@@ -31,9 +31,10 @@ public struct LayoutCmdArgs: CmdArgs {
     }
 
     public enum LayoutDescription: String, CaseIterable, Equatable, Sendable, AeroAny {
-        case accordion, tiles
+        case dwindle, scrolling
+        case tiles
         case horizontal, vertical
-        case h_accordion, v_accordion, h_tiles, v_tiles
+        case h_tiles, v_tiles
         case tiling, floating
     }
 
@@ -72,6 +73,10 @@ func parseLayoutCmdArgs(_ args: StrArrSlice) -> ParsedCmd<LayoutCmdArgs> {
             check(!$0.toggleBetween.val.isEmpty)
             return $0
         }
+        .filter("Use layout --root dwindle|scrolling without other layout types") { args in
+            let styles = args.toggleBetween.val.filter { $0 == .dwindle || $0 == .scrolling }
+            return styles.isEmpty || (args.root && styles.count == args.toggleBetween.val.count)
+        }
         .filter(layoutCommandRootFlagIncompatibilityMsg) { cmdArgs in
             let policyArgs = cmdArgs.toggleBetween.val.filter { $0 == .tiling || $0 == .floating }
             return !cmdArgs.root || policyArgs.isEmpty || policyArgs.count == cmdArgs.toggleBetween.val.count
@@ -80,9 +85,7 @@ func parseLayoutCmdArgs(_ args: StrArrSlice) -> ParsedCmd<LayoutCmdArgs> {
             !cmdArgs.forNextDetectedWindow || true == cmdArgs.toggleBetween.val.singleOrNil()?.then {
                 switch $0 {
                     case .floating, .tiling: true
-                    case .accordion, .h_accordion, .h_tiles,
-                         .horizontal, .tiles, .v_accordion, .v_tiles,
-                         .vertical: false
+                    case .dwindle, .scrolling, .h_tiles, .horizontal, .tiles, .v_tiles, .vertical: false
                 }
             }
         }
@@ -94,11 +97,11 @@ extension String {
     fileprivate func parseLayoutDescription() -> LayoutCmdArgs.LayoutDescription? {
         if let parsed = LayoutCmdArgs.LayoutDescription(rawValue: self) {
             return parsed
-        } else if self == "list" {
+        } else if self == "list" || self == "accordion" {
             return .tiles
-        } else if self == "h_list" {
+        } else if self == "h_list" || self == "h_accordion" {
             return .h_tiles
-        } else if self == "v_list" {
+        } else if self == "v_list" || self == "v_accordion" {
             return .v_tiles
         }
         return nil

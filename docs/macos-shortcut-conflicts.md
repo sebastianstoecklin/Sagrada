@@ -14,7 +14,9 @@ Sagrada registers global shortcuts. Some take priority over an app’s usual key
 | `⌘1`–`⌘9` | Finder views and numbered browser tabs |
 | `⌘⌥F` / `⌘⌥T` | Search fields or toolbar visibility in some apps |
 | `⌘⇧F`, `⌘⇧W`, `⌘⇧O` | Search, close window or open document; the example binds app launchers |
-| `⌘⇧;` | Service mode: press `Esc` to return to main. **Backspace closes other windows.** |
+| `⌘⇧;` | Reset workspace splits or scrolling widths. |
+| `⌘⇧,` | Toggle Dwindle / Scrolling. |
+| `⌘⌥R` | Reload configuration. |
 
 ## Screenshots
 

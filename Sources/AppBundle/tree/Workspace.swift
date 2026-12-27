@@ -33,6 +33,16 @@ private func getStubWorkspace(forPoint point: CGPoint) -> Workspace {
 final class Workspace: TreeNode, NonLeafTreeNodeObject, Hashable, Comparable {
     let name: String
     @MainActor var windowMode: WorkspaceWindowMode
+    @MainActor private var styleOverride: TilingStyle?
+    @MainActor var scrollOffset: CGFloat = 0
+    @MainActor var tilingStyle: TilingStyle {
+        get { styleOverride ?? config.defaultTilingStyle }
+        set {
+            styleOverride = newValue
+            guard !isUnitTest, !serverArgs.isReadOnly else { return }
+            UserDefaults.standard.set(newValue.rawValue, forKey: "workspaceTilingStyle.\(name)")
+        }
+    }
     nonisolated private let nameLogicalSegments: StringLogicalSegments
     /// `assignedMonitorPoint` must be interpreted only when the workspace is invisible
     fileprivate var assignedMonitorPoint: CGPoint? = nil
@@ -40,6 +50,9 @@ final class Workspace: TreeNode, NonLeafTreeNodeObject, Hashable, Comparable {
     @MainActor
     private init(_ name: String) {
         self.name = name
+        if !isUnitTest, let saved = UserDefaults.standard.string(forKey: "workspaceTilingStyle.\(name)") {
+            styleOverride = TilingStyle(rawValue: saved)
+        }
         let savedModes = isUnitTest ? [:] : UserDefaults.standard.dictionary(forKey: "workspaceWindowModes") as? [String: String] ?? [:]
         self.windowMode = WorkspaceWindowMode(rawValue: savedModes[name] ?? "") ?? .tiling
         self.nameLogicalSegments = name.toLogicalSegments()

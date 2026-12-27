@@ -25,6 +25,12 @@ struct FocusCommand: Command {
         switch args.target {
             case .direction(let direction):
                 let window = target.windowOrNil
+                if target.workspace.tilingStyle == .scrolling, let window, !window.isFloating {
+                    if let next = target.workspace.scrollingNeighbor(of: window, direction: direction, wrap: false) {
+                        return .from(bool: next.focusWindow())
+                    }
+                    return hitWorkspaceBoundaries(target, io, args, direction)
+                }
                 if let (parent, ownIndex) = window?.closestParent(hasChildrenInDirection: direction, withLayout: nil) {
                     guard let windowToFocus = parent.children[ownIndex + direction.focusOffset]
                         .findLeafWindowRecursive(snappedTo: direction.opposite) else { return .fail(io.err(bugPrompt())) }
@@ -116,6 +122,10 @@ struct FocusCommand: Command {
 }
 
 @MainActor private func wrapAroundTheWorkspace(_ target: LiveFocus, _ io: CmdIo, _ direction: CardinalDirection) -> BinaryExitCode {
+    if target.workspace.tilingStyle == .scrolling, let window = target.windowOrNil, !window.isFloating {
+        let next = target.workspace.scrollingNeighbor(of: window, direction: direction, wrap: true)
+        return .from(bool: next?.focusWindow() ?? false)
+    }
     guard let windowToFocus = target.workspace.findLeafWindowRecursive(snappedTo: direction.opposite) else {
         return .fail(io.err(noWindowIsFocused))
     }
@@ -140,16 +150,9 @@ struct FocusCommand: Command {
             guard let targetCenter = try? await target.getCenter(.nonCancellable) else { continue }
             guard let _tilingParent = target.parent as? TilingContainer else { continue }
             tilingParent = _tilingParent
-            index = switch tilingParent.layout {
-                case .tiles:
-                    center.getProjection(tilingParent.orientation) >= targetCenter.getProjection(tilingParent.orientation)
-                        ? target.ownIndex.orDie() + 1
-                        : target.ownIndex.orDie()
-                case .accordion:
-                    center.getProjection(tilingParent.orientation) >= targetCenter.getProjection(tilingParent.orientation)
-                        ? tilingParent.children.count
-                        : 0
-            }
+            let axis: Orientation = workspace.tilingStyle == .scrolling ? .h : tilingParent.orientation
+            index = center.getProjection(axis) >= targetCenter.getProjection(axis)
+                ? target.ownIndex.orDie() + 1 : target.ownIndex.orDie()
         } else {
             index = 0
             tilingParent = workspace.rootTilingContainer

@@ -19,13 +19,8 @@ start-at-login = true
 enable-normalization-flatten-containers = true
 enable-normalization-opposite-orientation-for-nested-containers = true
 
-# See: https://nikitabobko.github.io/AeroSpace/guide#layouts
-# The 'accordion-padding' specifies the size of accordion padding
-# You can set 0 to disable the padding feature
-accordion-padding = 30
-
-# Possible values: tiles|accordion
-default-root-container-layout = 'tiles'
+# Workspace overrides are remembered independently of floating mode.
+default-tiling-style = 'dwindle' # dwindle | scrolling
 
 # Possible values: horizontal|vertical|auto
 # 'auto' means: wide monitor (anything wider than high) gets horizontal orientation,
@@ -164,7 +159,7 @@ automatically-unhide-macos-hidden-apps = false
 
     # See: https://nikitabobko.github.io/AeroSpace/commands#layout
     cmd-shift-minus = 'layout tiles horizontal vertical'
-    cmd-shift-comma = 'layout accordion horizontal vertical'
+    cmd-shift-comma = 'layout --root dwindle scrolling'
     cmd-alt-f = 'layout floating tiling' # Toggle floating for the focused window
     cmd-alt-t = 'layout --root floating tiling' # Toggle the whole workspace
 
@@ -241,8 +236,8 @@ automatically-unhide-macos-hidden-apps = false
     # See: https://nikitabobko.github.io/AeroSpace/commands#move-workspace-to-monitor
     alt-shift-tab = 'move-workspace-to-monitor --wrap-around next'
 
-    # See: https://nikitabobko.github.io/AeroSpace/commands#mode
-    cmd-shift-semicolon = 'mode service'
+    cmd-shift-semicolon = 'flatten-workspace-tree'
+    cmd-alt-r = 'reload-config'
 
     # Open applications:
     cmd-shift-f = 'exec-and-forget open -a Finder'
@@ -256,24 +251,3 @@ automatically-unhide-macos-hidden-apps = false
     cmd-enter   = 'exec-and-forget open -na Ghostty'
 
     # Keep cmd-backspace free for Finder's Move to Trash shortcut.
-    # close-all-windows-but-current remains available in service mode.
-
-# 'service' binding mode declaration.
-# See: https://nikitabobko.github.io/AeroSpace/guide#binding-modes
-[mode.service.binding]
-    esc = ['reload-config', 'mode main']
-    r = ['flatten-workspace-tree', 'mode main'] # reset layout
-    f = ['layout floating tiling', 'mode main'] # Toggle between floating and tiling layout
-    backspace = ['close-all-windows-but-current', 'mode main']
-
-    # sticky is not yet supported https://github.com/nikitabobko/AeroSpace/issues/2
-    #s = ['layout sticky tiling', 'mode main']
-
-    cmd-shift-h = ['join-with left', 'mode main']
-    cmd-shift-j = ['join-with down', 'mode main']
-    cmd-shift-k = ['join-with up', 'mode main']
-    cmd-shift-l = ['join-with right', 'mode main']
-
-    down = 'volume down'
-    up = 'volume up'
-    shift-down = ['volume set 0', 'mode main']

@@ -5,6 +5,7 @@ open class Window: TreeNode, Hashable {
     let windowId: UInt32
     @MainActor var slot = UUID()
     let app: any AbstractApp
+    var scrollingWidth: CGFloat?
     var lastFloatingSize: CGSize?
     var lastManualFloatingFrame: CGRect?
     var isFullscreen: Bool = false

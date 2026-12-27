@@ -222,7 +222,7 @@ key-mapping.preset = 'dvorak'  # or 'colemak'
 Defaults to `true`. New tiled windows split the most recently focused tiled window
 in half, alternating the split orientation at each level. The first pair follows
 `default-root-container-orientation`. Floating focus does not affect the tiled
-insertion target; accordion containers keep upstream sibling insertion.
+insertion target.
 Existing outer split weights are preserved. Manual move/join/layout operations
 remain supported; this setting does not rebuild existing workspace trees.
 Set `enable-dwindle = false` for upstream insertion behavior.
@@ -267,7 +267,7 @@ Common use cases:
 ----
 after-startup-command = [
     'layout --workspace 2 --root v_tiles',
-    'layout --workspace 3 --root h_accordion',
+    'layout --workspace 3 --root scrolling',
 ]
 ----
 
@@ -313,7 +313,7 @@ WARNING: i3 has a different terminology.
 * Each container can contain arbitrary number of children nodes
 * Windows are the only possible leaf nodes. Windows contain zero children nodes
 * Every container has two properties:
-. <<layouts,Layout>> (Possible values: `tiles`, `accordion`)
+. <<layouts,Layout>> (`tiles` in the split tree)
 . Orientation (Possible values: `horizontal`, `vertical`)
 
 When we say "layout of the window", we refer to the layout of the window’s parent container.
@@ -340,32 +340,13 @@ The tree structure can be changed with three commands:
 [#layouts]
 === Layouts
 
-In total, AeroSpace provides 4 possible layouts:
+Sagrada remembers a tiling style for each workspace, independent of floating mode.
+Use `layout --root dwindle scrolling` to switch styles or set `default-tiling-style` for workspaces without an override.
 
-- `h_tiles` horizontal tiles (in i3, it’s called "horizontal split")
-- `v_tiles` vertical tiles (in i3, it’s called "vertical split")
-- `h_accordion` horizontal accordion (analog of i3’s "tabbed layout")
-- `v_accordion` vertical accordion (analog of i3’s "stacked layout")
+- `dwindle` (default) splits the focused tile, alternating horizontal (`h_tiles`) and vertical (`v_tiles`) splits.
+- `scrolling` displays the same windows in tree order as a horizontal strip. Use `focus left` and `focus right` to bring columns into view and `resize width` to change the focused column's width. Columns that do not fit completely are parked offscreen.
 
-<<tree,From the previous section>>, you’re already familiar with the `tiles` layout.
-
-Accordion is a layout where windows are placed on top of each other.
-
-* *The horizontal accordion* shows left and right paddings to visually indicate the presence of other windows in those directions.
-* *The vertical accordion* shows top and bottom paddings to visually indicate the presence of other windows in those directions.
-
-.Horizontal accordion
-image::assets/h_accordion.png[,800,align="center"]
-
-.Vertical accordion
-image::assets/v_accordion.png[,800,align="center"]
-
-Just like in a `tiles` layout, you can use the xref:commands.adoc#focus[focus] command to navigate an accordion layout.
-
-You can navigate the windows in an `h_accordion` by using the `focus (left|right)` command.
-While in a `v_accordion`, you can navigate the windows using the `focus (up|down)` command.
-
-Accordion padding is configurable via `accordion-padding` option.
+Switching styles does not flatten the split tree.
 
 [#normalization]
 === Normalization

@@ -112,8 +112,7 @@
 "Preview HUD" = "Aperçu de l’indicateur";
 "Default layout" = "Disposition par défaut";
 "Tiles" = "Mosaïque";
-"Accordion" = "Accordéon";
-"Accordion padding" = "Marge de l’accordéon";
+"Tiling layout · live" = "Disposition en mosaïque · en direct";
 "Orientation" = "Orientation";
 "Automatic" = "Automatique";
 "Horizontal" = "Horizontale";
@@ -127,7 +126,6 @@
 "Outer Bottom" = "Marge inférieure";
 "Flatten redundant containers" = "Supprimer les conteneurs redondants";
 "Alternate nested split direction" = "Alterner le sens des divisions imbriquées";
-"Split the focused tile (Dwindle)" = "Diviser la tuile active (Dwindle)";
 "Workspace modes · live" = "Modes des espaces · en direct";
 "Mode changes take effect immediately and are remembered for each workspace." = "Les changements de mode sont immédiats et mémorisés pour chaque espace.";
 "Always visible" = "Toujours visibles";

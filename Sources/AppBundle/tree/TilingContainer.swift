@@ -57,14 +57,22 @@ extension TilingContainer {
 
 enum Layout: String, Codable {
     case tiles
-    case accordion
+
+    // Older window journals may contain accordion containers. Keep their splits.
+    init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        guard let layout = try container.decode(String.self).parseLayout() else {
+            throw DecodingError.dataCorruptedError(in: container, debugDescription: "Unknown container layout")
+        }
+        self = layout
+    }
 }
 
 extension String {
     func parseLayout() -> Layout? {
         switch Layout(rawValue: self) {
             case let parsed?: parsed
-            case nil where self == "list": .tiles
+            case nil where self == "list" || self == "accordion": .tiles
             case nil: nil
         }
     }

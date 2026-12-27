@@ -56,15 +56,13 @@ final class DwindleTest: XCTestCase {
         assertEquals(workspace.floatingWindows.map(\.windowId), [9])
     }
 
-    func testAccordionAndOptOutKeepSiblingInsertion() {
+    func testOptOutKeepsSiblingInsertion() {
         let workspace = Workspace.get(byName: name)
-        workspace.rootTilingContainer.layout = .accordion
+        config.enableDwindle = false
         for id in UInt32(1)...3 { _ = insert(id, into: workspace) }
-        assertEquals(workspace.rootTilingContainer.layoutDescription, .h_accordion([
+        assertEquals(workspace.rootTilingContainer.layoutDescription, .h_tiles([
             .window(1), .window(2), .window(3),
         ]))
-        config.enableDwindle = false
-        workspace.rootTilingContainer.layout = .tiles
         _ = insert(4, into: workspace)
         assertEquals(workspace.rootTilingContainer.children.count, 4)
     }

@@ -59,8 +59,9 @@ include::./util/conditional-arguments-header.adoc[]
 <target-layout>::
 Possible values:
 +
-* `h_tiles|v_tiles|h_accordion|v_accordion` - Change both tiling layout and orientation in one go
-* `tiles|accordion` - Change tiling layout but preserve orientation
+* `dwindle|scrolling` - Select the workspace tiling style. Requires `--root`; cannot be mixed with other targets. The style is remembered independently of floating mode.
+* `h_tiles|v_tiles` - Set the split orientation
+* `tiles` - Keep the current split orientation
 * `horizontal|vertical` - Change orientation but preserve layout
 * `tiling|floating` - Toggle between floating/tiling mode
 +
@@ -75,8 +76,8 @@ include::./util/conditional-examples-header.adoc[]
 * Toggle orientation (order of args doesn't matter): +
 `aerospace layout horizontal vertical`
 
-* Toggle between `tiles` and `accordion` layouts (order of args doesn't matter): +
-`aerospace layout tiles accordion`
+* Toggle Dwindle and Scrolling on the active workspace: +
+`sagrada layout --root dwindle scrolling`
 
 * Switch to `tiles` layout. Toggle the layout orientation if already in `tiles` layout: +
 `aerospace layout tiles horizontal vertical`

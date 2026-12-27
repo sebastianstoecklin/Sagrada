@@ -86,7 +86,7 @@ final class WorkspaceFeaturesTest: XCTestCase {
         let root = workspace.rootTilingContainer
         root.changeOrientation(.h)
         let first = TestWindow.new(id: 1, parent: root)
-        let nested = TilingContainer(parent: root, adaptiveWeight: 3, .v, .accordion, index: INDEX_BIND_LAST)
+        let nested = TilingContainer(parent: root, adaptiveWeight: 3, .v, .tiles, index: INDEX_BIND_LAST)
         let second = TestWindow.new(id: 2, parent: nested)
         let third = TestWindow.new(id: 3, parent: nested)
         let saved = try JSONDecoder().decode(FrozenContainer.self, from: JSONEncoder().encode(FrozenContainer(root)))

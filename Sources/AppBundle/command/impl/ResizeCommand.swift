@@ -8,6 +8,21 @@ struct ResizeCommand: Command {
     func run(_ env: CmdEnv, _ io: CmdIo) -> BinaryExitCode {
         guard let target = args.resolveTargetOrReportError(env, io) else { return .fail }
 
+        if target.workspace.tilingStyle == .scrolling, let window = target.windowOrNil, !window.isFloating {
+            switch args.dimension.val {
+                case .height, .smartOpposite: return .fail
+                case .width, .smart: break
+            }
+            let width = target.workspace.workspaceMonitor.visibleRectPaddedByOuterGaps.width
+            let current = window.lastAppliedLayoutVirtualRect?.width ?? window.scrollingWidth ?? width / 2
+            let requested: CGFloat = switch args.units.val {
+                case .set(let n): CGFloat(n)
+                case .add(let n): current + CGFloat(n)
+                case .subtract(let n): current - CGFloat(n)
+            }
+            window.scrollingWidth = min(width, max(100, requested))
+            return .succ
+        }
         let candidates = target.windowOrNil?.parentsWithSelf
             .filter { ($0.parent as? TilingContainer)?.layout == .tiles }
             ?? []

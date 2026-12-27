@@ -37,6 +37,7 @@ struct Config: ConvenienceMutable {
     var _afterLoginCommand: [any Command] = []
     var afterStartupCommand: Shell<any Command> = .empty
     var _indentForNestedContainersWithTheSameOrientation: Void = ()
+    var defaultTilingStyle: TilingStyle = .dwindle
     var enableDwindle: Bool = true
     var enableNormalizationFlattenContainers: Bool = true
     var _nonEmptyWorkspacesRootContainersLayoutOnStartup: Void = ()
@@ -45,7 +46,7 @@ struct Config: ConvenienceMutable {
     var startAtLogin: Bool = false
     var autoReloadConfig: Bool = false
     var automaticallyUnhideMacosHiddenApps: Bool = false
-    var accordionPadding: Int = 30
+    var _legacyAccordionPadding: Void = ()
     var enableNormalizationOppositeOrientationForNestedContainers: Bool = true
     var persistentWorkspaces: OrderedSet<String> = ["1", "2", "3", "4", "5"]
     var execOnWorkspaceChange: [String] = [] // todo deprecate

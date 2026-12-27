@@ -16,6 +16,15 @@ struct LayoutCommand: Command {
         }
         guard let target = args.resolveTargetOrReportError(env, io) else { return .fail }
 
+        let styles = args.toggleBetween.val.compactMap { TilingStyle(rawValue: $0.rawValue) }
+        if let first = styles.first {
+            let workspace = target.workspace
+            let next = styles.first { $0 != workspace.tilingStyle } ?? first
+            if next == workspace.tilingStyle && args.failIfNoop { return .fail }
+            workspace.tilingStyle = next
+            return .succ
+        }
+
         // Workspace-wide policy: works even when the workspace is empty.
         if args.root && args.toggleBetween.val.allSatisfy({ $0 == .tiling || $0 == .floating }) {
             let workspace = target.workspace
@@ -64,16 +73,11 @@ struct LayoutCommand: Command {
             }
         }
         switch targetDescription {
-            case .h_accordion:
-                return changeTilingLayout(io, targetLayout: .accordion, targetOrientation: .h, node: node)
-            case .v_accordion:
-                return changeTilingLayout(io, targetLayout: .accordion, targetOrientation: .v, node: node)
+            case .dwindle, .scrolling: return .fail
             case .h_tiles:
                 return changeTilingLayout(io, targetLayout: .tiles, targetOrientation: .h, node: node)
             case .v_tiles:
                 return changeTilingLayout(io, targetLayout: .tiles, targetOrientation: .v, node: node)
-            case .accordion:
-                return changeTilingLayout(io, targetLayout: .accordion, targetOrientation: nil, node: node)
             case .tiles:
                 return changeTilingLayout(io, targetLayout: .tiles, targetOrientation: nil, node: node)
             case .horizontal:
@@ -145,12 +149,10 @@ func initialFloatingFrame(saved: CGSize?, tiled: CGRect?, bounds: CGRect) -> CGR
 extension ConventionalWindowParentCases {
     fileprivate func matchesDescription(_ layout: LayoutCmdArgs.LayoutDescription) -> Bool {
         return switch layout {
-            case .accordion:   tilingContainerOrNil?.layout == .accordion
+            case .dwindle, .scrolling: false // Handled at workspace level
             case .tiles:       tilingContainerOrNil?.layout == .tiles
             case .horizontal:  tilingContainerOrNil?.orientation == .h
             case .vertical:    tilingContainerOrNil?.orientation == .v
-            case .h_accordion: tilingContainerOrNil.map { $0.layout == .accordion && $0.orientation == .h } == true
-            case .v_accordion: tilingContainerOrNil.map { $0.layout == .accordion && $0.orientation == .v } == true
             case .h_tiles:     tilingContainerOrNil.map { $0.layout == .tiles && $0.orientation == .h } == true
             case .v_tiles:     tilingContainerOrNil.map { $0.layout == .tiles && $0.orientation == .v } == true
             case .tiling:      tilingContainerOrNil != nil

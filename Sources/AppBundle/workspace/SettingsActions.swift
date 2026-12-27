@@ -42,7 +42,7 @@ struct ActionChoice: Identifiable {
             ActionChoice("Layout", "Float window", "layout floating"),
             ActionChoice("Layout", "Tile window", "layout tiling"),
             ActionChoice("Layout", "Rotate tiles", "layout tiles horizontal vertical"),
-            ActionChoice("Layout", "Rotate accordion", "layout accordion horizontal vertical"),
+            ActionChoice("Layout", "Toggle workspace · Dwindle / Scrolling", "layout --root dwindle scrolling"),
             ActionChoice("Layout", "Reset workspace splits", "flatten-workspace-tree"),
             ActionChoice("Layout", "Toggle full screen", "fullscreen"),
             ActionChoice("Arrange", "Grow tile by 50 points", "resize smart +50"),

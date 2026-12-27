@@ -20,6 +20,13 @@ final class NativeTrayMenu: NSMenu {
                 }
             }
             addItem(.separator())
+            let layout = submenu("Layout", "rectangle.split.2x1", enabled: model.isEnabled)
+            let current = focus.workspace
+            for style in TilingStyle.allCases {
+                add(style.rawValue.capitalized, to: layout, checked: current.tilingStyle == style) {
+                    workspaceAction { current.tilingStyle = style }
+                }
+            }
             let workspaces = submenu("Workspaces", "square.grid.2x2", enabled: model.isEnabled)
             for workspace in model.workspaces {
                 add("\(workspace.name) · \(workspace.windowMode.title)\(workspace.suffix)", to: workspaces, checked: workspace.isFocused) {

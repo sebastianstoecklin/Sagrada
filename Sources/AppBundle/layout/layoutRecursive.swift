@@ -2,14 +2,21 @@ import AppKit
 
 extension Workspace {
     @MainActor
-    func layoutWorkspace() async throws {
+    func layoutWorkspace(scrollingCorner: OptimalHideCorner? = .bottomRightCorner) async throws {
+        let corner = tilingStyle == .scrolling ? scrollingCorner : nil
+        if corner == nil || windowMode == .floating {
+            allLeafWindowsRecursive.forEach { ($0 as? MacWindow)?.unhideFromCorner() }
+        }
         floatTiledWindows()
+        if corner != nil && windowMode != .floating {
+            floatingWindowsContainer.allLeafWindowsRecursive.forEach { ($0 as? MacWindow)?.unhideFromCorner() }
+        }
         if isEffectivelyEmpty { return }
         let rect = workspaceMonitor.visibleRectPaddedByOuterGaps
         // If monitors are aligned vertically and the monitor below has smaller width, then macOS may not allow the
         // window on the upper monitor to take full width. rect.height - 1 resolves this problem
         // But I also faced this problem in monitors horizontal configuration. ¯\_(ツ)_/¯
-        try await layoutRecursive(rect.topLeftCorner, width: rect.width, height: rect.height - 1, virtual: rect, LayoutContext(self))
+        try await layoutRecursive(rect.topLeftCorner, width: rect.width, height: rect.height - 1, virtual: rect, LayoutContext(self, corner))
     }
 }
 
@@ -21,7 +28,36 @@ extension TreeNode {
             case .workspace(let workspace):
                 lastAppliedLayoutPhysicalRect = physicalRect
                 lastAppliedLayoutVirtualRect = virtual
-                try await workspace.rootTilingContainer.layoutRecursive(point, width: width, height: height, virtual: virtual, context)
+                let root = workspace.rootTilingContainer
+                if let corner = context.scrollingCorner {
+                    root.lastAppliedLayoutVirtualRect = virtual
+                    root.lastAppliedLayoutPhysicalRect = physicalRect
+                    let windows = root.allLeafWindowsRecursive
+                    let active = root.mostRecentWindowRecursive
+                    let strip = ScrollingStrip(
+                        width: width, height: height, gap: context.resolvedGaps.inner.get(.h).toDouble(),
+                        widths: windows.map(\.scrollingWidth), focus: windows.firstIndex { $0 == active } ?? 0,
+                        previous: workspace.scrollOffset,
+                    )
+                    workspace.scrollOffset = strip.offset
+                    for (window, column) in zip(windows, strip.columns) {
+                        if window.windowId == currentlyManipulatedWithMouseWindowId { continue }
+                        let origin = point.addingXOffset(column.minX)
+                        let frame = Rect(topLeftX: origin.x, topLeftY: origin.y, width: column.width, height: height)
+                        // AX cannot clip a partial window at a display edge. Park it like a hidden workspace.
+                        if column.minX < -0.01 || column.maxX > width + 0.01 {
+                            window.lastAppliedLayoutVirtualRect = frame
+                            window.lastAppliedLayoutPhysicalRect = nil
+                            window.isFullscreen = false
+                            try await (window as? MacWindow)?.hideInCorner(corner)
+                        } else {
+                            (window as? MacWindow)?.unhideFromCorner()
+                            try await window.layoutRecursive(origin, width: column.width, height: height, virtual: frame, context)
+                        }
+                    }
+                } else {
+                    try await root.layoutRecursive(point, width: width, height: height, virtual: virtual, context)
+                }
                 try await workspace.floatingWindowsContainer.layoutRecursive(point, width: width, height: height, virtual: virtual, context)
             case .floatingWindowsContainer(let container):
                 for window in container.children.filterIsInstance(of: Window.self) {
@@ -44,12 +80,7 @@ extension TreeNode {
             case .tilingContainer(let container):
                 lastAppliedLayoutPhysicalRect = physicalRect
                 lastAppliedLayoutVirtualRect = virtual
-                switch container.layout {
-                    case .tiles:
-                        try await container.layoutTiles(point, width: width, height: height, virtual: virtual, context)
-                    case .accordion:
-                        try await container.layoutAccordion(point, width: width, height: height, virtual: virtual, context)
-                }
+                try await container.layoutTiles(point, width: width, height: height, virtual: virtual, context)
             case .macosMinimizedWindowsContainer, .macosFullscreenWindowsContainer,
                  .macosPopupWindowsContainer, .macosHiddenAppsWindowsContainer:
                 return // Nothing to do for weirdos
@@ -60,9 +91,11 @@ extension TreeNode {
 private struct LayoutContext {
     let workspace: Workspace
     let resolvedGaps: ResolvedGaps
+    let scrollingCorner: OptimalHideCorner?
 
     @MainActor
-    init(_ workspace: Workspace) {
+    init(_ workspace: Workspace, _ corner: OptimalHideCorner?) {
+        scrollingCorner = corner
         self.workspace = workspace
         self.resolvedGaps = ResolvedGaps(gaps: config.gaps, monitor: workspace.workspaceMonitor)
     }
@@ -141,40 +174,6 @@ extension TilingContainer {
             )
             virtualPoint = orientation == .h ? virtualPoint.addingXOffset(child.hWeight) : virtualPoint.addingYOffset(child.vWeight)
             point = orientation == .h ? point.addingXOffset(child.hWeight) : point.addingYOffset(child.vWeight)
-        }
-    }
-
-    @MainActor
-    fileprivate func layoutAccordion(_ point: CGPoint, width: CGFloat, height: CGFloat, virtual: Rect, _ context: LayoutContext) async throws {
-        guard let mruIndex: Int = mostRecentChild?.ownIndex else { return }
-        for (index, child) in children.enumerated() {
-            let padding = CGFloat(config.accordionPadding)
-            let (lPadding, rPadding): (CGFloat, CGFloat) = switch index {
-                case 0 where children.count == 1: (0, 0)
-                case 0:                           (0, padding)
-                case children.indices.last:       (padding, 0)
-                case mruIndex - 1:                (0, 2 * padding)
-                case mruIndex + 1:                (2 * padding, 0)
-                default:                          (padding, padding)
-            }
-            switch orientation {
-                case .h:
-                    try await child.layoutRecursive(
-                        point + CGPoint(x: lPadding, y: 0),
-                        width: width - rPadding - lPadding,
-                        height: height,
-                        virtual: virtual,
-                        context,
-                    )
-                case .v:
-                    try await child.layoutRecursive(
-                        point + CGPoint(x: 0, y: lPadding),
-                        width: width,
-                        height: height - lPadding - rPadding,
-                        virtual: virtual,
-                        context,
-                    )
-            }
         }
     }
 }

@@ -112,8 +112,7 @@
 "Preview HUD" = "Vorschau anzeigen";
 "Default layout" = "Standardanordnung";
 "Tiles" = "Kacheln";
-"Accordion" = "Akkordeon";
-"Accordion padding" = "Akkordeonabstand";
+"Tiling layout · live" = "Kachelanordnung · live";
 "Orientation" = "Ausrichtung";
 "Automatic" = "Automatisch";
 "Horizontal" = "Horizontal";
@@ -127,7 +126,6 @@
 "Outer Bottom" = "Außen unten";
 "Flatten redundant containers" = "Überflüssige Container auflösen";
 "Alternate nested split direction" = "Teilungsrichtung abwechseln";
-"Split the focused tile (Dwindle)" = "Aktive Kachel teilen (Dwindle)";
 "Workspace modes · live" = "Arbeitsbereichsmodus · sofort aktiv";
 "Mode changes take effect immediately and are remembered for each workspace." = "Der Modus gilt sofort und wird für jeden Arbeitsbereich gespeichert.";
 "Always visible" = "Immer sichtbar";

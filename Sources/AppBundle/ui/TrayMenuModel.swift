@@ -53,6 +53,7 @@ enum AxPermissionStatus: Equatable {
             isVisible: $0.isVisible,
             hasFullscreenWindows: hasFullscreenWindows,
             windowMode: $0.windowMode,
+            tilingStyle: $0.tilingStyle,
             hasWindows: !windows.isEmpty,
             mixed: $0.windowMode == .tiling && windows.contains { $0.isFloating } && !($0.rootTilingContainer.children.isEmpty),
         )
@@ -85,6 +86,7 @@ struct WorkspaceViewModel: Hashable {
     let isVisible: Bool
     let hasFullscreenWindows: Bool
     let windowMode: WorkspaceWindowMode
+    var tilingStyle: TilingStyle = .dwindle
     let hasWindows: Bool
     var mixed = false
 }

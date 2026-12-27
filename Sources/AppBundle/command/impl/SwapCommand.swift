@@ -17,6 +17,10 @@ struct SwapCommand: Command {
         let targetWindow: Window?
         switch args.target.val {
             case .direction(let direction):
+                if target.workspace.tilingStyle == .scrolling, !currentWindow.isFloating {
+                    targetWindow = target.workspace.scrollingNeighbor(of: currentWindow, direction: direction, wrap: args.wrapAround)
+                    break
+                }
                 switch currentWindow.closestParent(hasChildrenInDirection: direction, withLayout: nil) {
                     case let (parent, ownIndex)?:
                         targetWindow = parent.children[ownIndex + direction.focusOffset].findLeafWindowRecursive(snappedTo: direction.opposite)

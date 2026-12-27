@@ -28,6 +28,8 @@ final class ConfigTest: XCTestCase {
         assertEquals(result.errors, [])
         assertEquals(result.warnings, [])
         XCTAssertTrue(result.config.enableDwindle)
+        XCTAssertEqual(result.config.defaultTilingStyle, .dwindle)
+        XCTAssertNil(result.config.modes["service"])
         assertEquals(Array(result.config.persistentWorkspaces), ["1", "2", "3", "4", "5"])
         assertEquals(result.config.defaultRootContainerOrientation, .horizontal)
         assertEquals(Set(result.config.workspaceToMonitorForceAssignment.keys), ["5"])
@@ -589,7 +591,7 @@ final class ConfigTest: XCTestCase {
             """,
         )
         assertEquals(result.errors, [])
-        assertEquals(result.config.defaultRootContainerLayout, .accordion)
+        assertEquals(result.config.defaultRootContainerLayout, .tiles)
 
         let listResult = parseConfig(
             """

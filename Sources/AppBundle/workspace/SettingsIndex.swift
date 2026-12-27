@@ -33,8 +33,8 @@ extension SettingsPage {
             ]
             case .workspaces: [.init("Persistent workspaces", "persistent-workspaces"), .init("Scratchpad", "scratchpad-shortcuts", "desktop")]
             case .layout: [
-                .init("Dwindle", "enable-dwindle"), .init("Default layout", "default-root-container-layout"),
-                .init("Orientation", "default-root-container-orientation"), .init("Accordion padding", "accordion-padding"),
+                .init("Default layout", "default-tiling-style"),
+                .init("Orientation", "default-root-container-orientation"),
                 .init("Flatten redundant containers", "enable-normalization-flatten-containers"),
                 .init("Alternate nested split direction", "enable-normalization-opposite-orientation-for-nested-containers"),
             ] + ["inner.horizontal", "inner.vertical", "outer.left", "outer.top", "outer.right", "outer.bottom"].map { IndexedSetting($0.replacingOccurrences(of: ".", with: " ").capitalized, $0, "gaps") }

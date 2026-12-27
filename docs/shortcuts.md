@@ -18,7 +18,14 @@ Press **⌘⌥K** or choose **Keyboard Shortcuts…** in the menu bar to search 
 | `⌘⌥F` | Toggle floating for one window |
 | `⌘⌥T` | Toggle tiling or floating for the whole workspace |
 | `⌘⌥−` / `⌘⇧=` | Shrink / grow the focused tile |
-| `⌘⇧−` / `⌘⇧,` | Select tiles / accordion and cycle orientation |
+| `⌘⇧−` | Rotate the current split |
+| `⌘⇧,` | Switch this workspace between Dwindle and Scrolling |
+| `⌘⇧;` | Reset splits or scrolling widths |
+| `⌘⌥R` | Reload configuration |
+
+Dwindle splits the focused tile. Scrolling shows a horizontal strip of half-screen columns. Use `⌘←` / `⌘→` to bring a column into view. Columns that don't fit are parked offscreen instead of spilling onto neighboring displays. Switching back restores the split tree. Each workspace remembers its style independently of floating mode.
+
+For an existing configuration, set `default-tiling-style = 'dwindle'` or `'scrolling'` at the top level and bind `cmd-shift-comma = 'layout --root dwindle scrolling'` in `[mode.main.binding]`. To retire the previous service mode, replace its entry shortcut and remove `[mode.service.binding]` and its bindings.
 
 ## Floating workspaces
 
@@ -40,8 +47,6 @@ Press **⌘⌥K** or choose **Keyboard Shortcuts…** in the menu bar to search 
 | `⌥⇧3/4/5` | Capture the screen, choose a region/window, or open the capture toolbar |
 | `⌃⌥⇧` + grave accent | Store the focused window in the scratchpad |
 | `⌃⌥` + grave accent | Show or hide the scratchpad |
-
-**Service mode:** enter with `⌘⇧;`. `Esc` reloads the config, `R` resets splits, `F` toggles floating and **Backspace closes all other windows**. Each returns to main mode. The up and down arrows adjust volume.
 
 ## Change a binding
 

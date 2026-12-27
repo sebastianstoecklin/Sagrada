@@ -5,7 +5,7 @@ extension ValueEdit {
     static let conditions = ["if.app-id", "if.workspace", "if.app-name-regex-substring", "if.window-title-regex-substring", "if.during-aerospace-startup"]
     static let labels = ["if.app-id": "Application", "if.workspace": "On workspace", "if.app-name-regex-substring": "App name contains", "if.window-title-regex-substring": "Window title contains", "if.during-aerospace-startup": "When opening", "run": "Actions", "if": "Custom condition", "on-focus-changed": "When focus changes", "on-mode-changed": "When shortcut mode changes", "on-focused-monitor-changed": "When display focus changes", "exec-on-workspace-change": "When switching workspaces"]
     @MainActor var summary: String {
-        if section == "gaps" || key == "accordion-padding" { return "Per display" }
+        if section == "gaps" { return "Per display" }
         if key == "if.during-aerospace-startup" { return raw == "true" ? "During startup" : "After startup" }
         guard let values = SettingValues.strings(raw) else { return "Custom configuration" }
         if values.isEmpty { return "Not set" }
@@ -52,7 +52,7 @@ struct DisplayGap: Identifiable {
     @Environment(\.dismiss) private var dismiss
     private var rule: Bool { item.section.hasPrefix("on-window-detected#") }
     private var assignment: Bool { item.section == "workspace-to-monitor-force-assignment" }
-    private var gap: Bool { item.section == "gaps" || key == "accordion-padding" }
+    private var gap: Bool { item.section == "gaps" }
     private var available: [String] { ValueEdit.conditions.filter { draft.document.field(item.section, $0) == nil } }
     private var list: Bool { assignment || key == "persistent-workspaces" || key == "exec-on-workspace-change" }
     private var actions: Bool { key == "run" || (item.section.isEmpty && !list && !gap) }

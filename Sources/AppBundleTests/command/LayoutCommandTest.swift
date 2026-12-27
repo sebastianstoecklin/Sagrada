@@ -18,8 +18,8 @@ final class LayoutCommandTest: XCTestCase {
             exitCode: 2,
         )
         testParseSingleCommandSucc(
-            "layout --root accordion tiles",
-            LayoutCmdArgs(rawArgs: [], toggleBetween: [.accordion, .tiles]).copy(\.root, true),
+            "layout --root dwindle scrolling",
+            LayoutCmdArgs(rawArgs: [], toggleBetween: [.dwindle, .scrolling]).copy(\.root, true),
         )
         testParseCommandFail(
             "layout --workspace 2 tiles",
@@ -159,7 +159,7 @@ final class LayoutCommandTest: XCTestCase {
         assertEquals(root.layoutDescription, .v_tiles([.window(1), .window(2)]))
     }
 
-    func testChangeLayoutToAccordion() async {
+    func testLegacyAccordionFallsBackToTiles() async {
         let root = Workspace.get(byName: name).rootTilingContainer.apply {
             assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
             TestWindow.new(id: 2, parent: $0)
@@ -167,8 +167,8 @@ final class LayoutCommandTest: XCTestCase {
         assertEquals(root.layout, .tiles)
 
         await parseCommand("layout accordion").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(root.layout, .accordion)
-        assertEquals(root.layoutDescription, .h_accordion([.window(1), .window(2)]))
+        assertEquals(root.layout, .tiles)
+        assertEquals(root.layoutDescription, .h_tiles([.window(1), .window(2)]))
     }
 
     func testChangeBothLayoutAndOrientation() async {
@@ -178,9 +178,9 @@ final class LayoutCommandTest: XCTestCase {
         }
 
         await parseCommand("layout v_accordion").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(root.layout, .accordion)
+        assertEquals(root.layout, .tiles)
         assertEquals(root.orientation, .v)
-        assertEquals(root.layoutDescription, .v_accordion([.window(1), .window(2)]))
+        assertEquals(root.layoutDescription, .v_tiles([.window(1), .window(2)]))
     }
 
     func testToggleBetween_skipsMatching() async {
@@ -189,9 +189,9 @@ final class LayoutCommandTest: XCTestCase {
             TestWindow.new(id: 2, parent: $0)
         }
 
-        await parseCommand("layout h_tiles h_accordion").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(root.layout, .accordion)
-        assertEquals(root.orientation, .h)
+        await parseCommand("layout h_tiles v_tiles").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        assertEquals(root.layout, .tiles)
+        assertEquals(root.orientation, .v)
     }
 
     func testToggleBetween_allMatch_fails() async {
@@ -220,10 +220,10 @@ final class LayoutCommandTest: XCTestCase {
         let workspace = Workspace.get(byName: name)
         assertTrue(workspace.isEffectivelyEmpty)
 
-        let result = await parseCommand("layout accordion").cmdOrDie
+        let result = await parseCommand("layout --root dwindle scrolling").cmdOrDie
             .run(.defaultEnv.withWorkspaceName(name), .emptyStdin)
         assertEquals(result.exitCode.rawValue, 0)
-        assertEquals(workspace.rootTilingContainer.layout, .accordion)
+        assertEquals(workspace.tilingStyle, .scrolling)
         assertEquals(workspace.rootTilingContainer.orientation, .h)
     }
 
@@ -351,9 +351,9 @@ final class LayoutCommandTest: XCTestCase {
         assertEquals(root.layout, .tiles)
 
         await parseCommand("layout --root v_accordion").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(root.layout, .accordion)
+        assertEquals(root.layout, .tiles)
         assertEquals(root.orientation, .v)
-        assertEquals(root.layoutDescription, .v_accordion([
+        assertEquals(root.layoutDescription, .v_tiles([
             .v_tiles([.window(1)]),
             .window(2),
         ]))
@@ -363,10 +363,10 @@ final class LayoutCommandTest: XCTestCase {
         let workspace = Workspace.get(byName: name)
         assertTrue(workspace.isEffectivelyEmpty)
 
-        let result = await parseCommand("layout --root accordion").cmdOrDie
+        let result = await parseCommand("layout --root scrolling").cmdOrDie
             .run(.defaultEnv.withWorkspaceName(name), .emptyStdin)
         assertEquals(result.exitCode.rawValue, 0)
-        assertEquals(workspace.rootTilingContainer.layout, .accordion)
+        assertEquals(workspace.tilingStyle, .scrolling)
         assertEquals(workspace.rootTilingContainer.orientation, .h)
     }
 
@@ -377,7 +377,7 @@ final class LayoutCommandTest: XCTestCase {
         }
 
         await parseCommand("layout --root v_accordion").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(workspace.rootTilingContainer.layout, .accordion)
+        assertEquals(workspace.rootTilingContainer.layout, .tiles)
         assertEquals(workspace.rootTilingContainer.orientation, .v)
         assertEquals(workspace.floatingWindows.map(\.windowId), [1])
     }
@@ -388,7 +388,7 @@ final class LayoutCommandTest: XCTestCase {
 
         // Without --root this would fail with "Can't change layout for macOS minimized, fullscreen…".
         await parseCommand("layout --root v_accordion").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(workspace.rootTilingContainer.layout, .accordion)
+        assertEquals(workspace.rootTilingContainer.layout, .tiles)
         assertEquals(workspace.rootTilingContainer.orientation, .v)
     }
 
@@ -402,8 +402,8 @@ final class LayoutCommandTest: XCTestCase {
         assertEquals(focusedRoot.layout, .tiles)
         assertEquals(otherRoot.layout, .tiles)
 
-        await parseCommand("layout --root --window-id 2 v_accordion").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(otherRoot.layout, .accordion)
+        await parseCommand("layout --root --window-id 2 v_tiles").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        assertEquals(otherRoot.layout, .tiles)
         assertEquals(otherRoot.orientation, .v)
         assertEquals(focusedRoot.layout, .tiles) // Focused workspace must be untouched
     }
@@ -418,8 +418,8 @@ final class LayoutCommandTest: XCTestCase {
         assertEquals(focusedRoot.layout, .tiles)
         assertEquals(otherRoot.layout, .tiles)
 
-        await parseCommand("layout --root --workspace b v_accordion").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(otherRoot.layout, .accordion)
+        await parseCommand("layout --root --workspace b v_tiles").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        assertEquals(otherRoot.layout, .tiles)
         assertEquals(otherRoot.orientation, .v)
         assertEquals(focusedRoot.layout, .tiles) // Focused workspace must be untouched
     }
@@ -436,10 +436,10 @@ final class LayoutCommandTest: XCTestCase {
             .window(2),
         ]))
 
-        await parseCommand("layout --root h_tiles h_accordion").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(root.layout, .accordion)
-        assertEquals(root.orientation, .h)
-        assertEquals(root.layoutDescription, .h_accordion([
+        await parseCommand("layout --root h_tiles v_tiles").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        assertEquals(root.layout, .tiles)
+        assertEquals(root.orientation, .v)
+        assertEquals(root.layoutDescription, .v_tiles([
             .v_tiles([.window(1)]),
             .window(2),
         ]))
