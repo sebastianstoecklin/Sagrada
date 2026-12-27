@@ -1,4 +1,5 @@
 @testable import AppBundle
+import AVFoundation
 import XCTest
 
 final class DictationTest: XCTestCase {
@@ -25,6 +26,17 @@ final class DictationTest: XCTestCase {
         XCTAssertFalse(accepts("AXTextField", "AXSecureTextField", editable: true))
         XCTAssertFalse(accepts("AXTextArea", protected: true))
         XCTAssertFalse(accepts("AXGroup", secure: true, bundle: "com.superlogical.rex"))
+    }
+
+    func testMicrophoneMeterResetsBetweenReads() throws {
+        let meter = DictationMeter()
+        let format = try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: 16_000, channels: 1))
+        let buffer = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 1))
+        buffer.frameLength = 1
+        unsafe buffer.floatChannelData?[0][0] = -0.25
+        meter.update(buffer)
+        XCTAssertEqual(meter.read(), 4)
+        XCTAssertEqual(meter.read(), 0)
     }
 
     func testTerminalInput() {

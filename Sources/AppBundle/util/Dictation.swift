@@ -18,6 +18,11 @@ final class Dictation {
     private var timer: Task<Void, Never>?
     private var elapsed: Duration = .zero
     private var runningSince: ContinuousClock.Instant?
+    private var language = ""
+    private var preview = ""
+    private var previewField: AXUIElement?
+    private var recovery: (text: String, field: AXUIElement)?
+    private let meter = DictationMeter()
     private lazy var pauseButton = NSButton(title: "Pause", target: self, action: #selector(togglePause))
     private var session: UUID?
     private var initialField: AXUIElement?
@@ -44,6 +49,7 @@ final class Dictation {
         if !enabled {
             shortcut?.isPaused = true
             shortcut = nil
+            if recovery != nil { recovery = nil; panel.orderOut(nil) }
             pressedAt = nil
             tappedAt = nil
             cancel()
@@ -54,23 +60,28 @@ final class Dictation {
 
     private func show(_ message: String, briefly: Bool = false) {
         hidePanel?.cancel()
-        label.stringValue = message
+        label.stringValue = engine == nil ? NSLocalizedString(message, comment: "Dictation status") : message
+        label.lineBreakMode = .byTruncatingTail
         label.sizeToFit()
+        let maxWidth = min(780, (NSScreen.main?.visibleFrame.width ?? 800) - 190)
+        // Keep Pause at a stable position while provisional text changes width.
+        if engine != nil || label.frame.width > maxWidth { label.setFrameSize(NSSize(width: max(100, maxWidth), height: label.frame.height)) }
         label.setFrameOrigin(NSPoint(x: 14, y: 10))
         let screen = NSScreen.main?.visibleFrame ?? .zero
-        let controls = continuous && engine != nil
+        let controls = (continuous && engine != nil) || recovery != nil
         panel.ignoresMouseEvents = !controls
         pauseButton.isHidden = !controls
-        pauseButton.title = runningSince == nil ? "Resume" : "Pause"
+        pauseButton.title = NSLocalizedString(recovery != nil ? "Insert draft" : runningSince == nil ? "Resume" : "Pause", comment: "Dictation control")
         pauseButton.sizeToFit()
         pauseButton.setFrameOrigin(NSPoint(x: label.frame.width + 22, y: (label.frame.height + 20 - pauseButton.frame.height) / 2))
         let width = label.frame.width + 28 + (controls ? pauseButton.frame.width + 8 : 0)
-        panel.setFrame(NSRect(x: screen.midX - width / 2, y: screen.minY + 45, width: width, height: label.frame.height + 20), display: true)
-        panel.orderFrontRegardless()
+        let frame = NSRect(x: screen.midX - width / 2, y: screen.minY + 45, width: width, height: label.frame.height + 20)
+        if panel.frame != frame { panel.setFrame(frame, display: true) }
+        if !panel.isVisible { panel.orderFrontRegardless() }
         if briefly {
             hidePanel = Task {
-                try? await Task.sleep(for: .seconds(4))
-                if !Task.isCancelled { panel.orderOut(nil) }
+                try? await Task.sleep(for: .seconds(recovery == nil ? 4 : 30))
+                if !Task.isCancelled { recovery = nil; label.stringValue = ""; panel.orderOut(nil) }
             }
         }
     }
@@ -102,6 +113,7 @@ final class Dictation {
             if continuous { release() }
             return
         }
+        if recovery != nil { recovery = nil; panel.orderOut(nil) }
         pressedAt = .now
         let doubleTap = tappedAt.map { $0.duration(to: .now) < .milliseconds(450) } ?? false
         tappedAt = nil
@@ -109,6 +121,7 @@ final class Dictation {
               SFSpeechRecognizer.authorizationStatus() == .authorized else { return authorize() }
         let settings = config.dictation
         let locale = settings.speechLocale()
+        language = locale.identifier(.bcp47)
         guard let target = NSWorkspace.shared.frontmostApplication else { return }
         let engine = AVAudioEngine()
         let input = engine.inputNode
@@ -126,16 +139,16 @@ final class Dictation {
             do {
                 if #available(macOS 26, *), let local = try await LocalSpeech.make(locale: locale, format: format) {
                     guard session == id else { return }
-                    local.installTap(input)
+                    local.installTap(input, meter: meter)
                     finishInput = { local.finish() }
                     startRecording(engine)
                     guard session == id else { return }
+                    let update: @MainActor (String) -> Void = { self.updatePreview($0, id) }
                     if continuous {
-                        monitor(id)
-                        _ = try await local.transcript { segment in self.append(segment, id) }
+                        _ = try await local.transcript(onPreview: update, onSegment: { self.append($0, id) })
                         complete(id, target, nil, nil)
                     } else {
-                        let text = try await local.transcript()
+                        let text = try await local.transcript(onPreview: update)
                         complete(id, target, text, nil)
                     }
                 } else if session == id, continuous {
@@ -160,15 +173,20 @@ final class Dictation {
         }
         let request = SFSpeechAudioBufferRecognitionRequest()
         request.requiresOnDeviceRecognition = settings.onDeviceOnly
-        request.shouldReportPartialResults = false
+        request.shouldReportPartialResults = true
         request.addsPunctuation = true
         self.request = request
-        Self.installTap(engine.inputNode, engine.inputNode.outputFormat(forBus: 0), request)
+        Self.installTap(engine.inputNode, engine.inputNode.outputFormat(forBus: 0), request, meter)
         recognition = recognizer.recognitionTask(with: request) { @Sendable result, error in
-            let text = result?.isFinal == true ? result?.bestTranscription.formattedString : nil
+            let text = result?.bestTranscription.formattedString
+            if result?.isFinal == false, let text, error == nil {
+                Task { @MainActor in self.updatePreview(text, id) }
+                return
+            }
             let failure = error?.localizedDescription
-            guard text != nil || failure != nil else { return }
-            Task { @MainActor in self.complete(id, target, text, failure) }
+            let final = result?.isFinal == true ? text : nil
+            guard final != nil || failure != nil else { return }
+            Task { @MainActor in self.complete(id, target, final, failure) }
         }
         startRecording(engine)
     }
@@ -202,8 +220,8 @@ final class Dictation {
         self.engine = engine
         do {
             try engine.start()
+            if let session { monitor(session) }
             if continuous { return }
-            show("●  Listening…")
             timeout = Task {
                 try? await Task.sleep(for: .seconds(55))
                 if !Task.isCancelled { release() }
@@ -215,8 +233,11 @@ final class Dictation {
     }
 
     // Audio taps run on an audio thread, not the main actor.
-    nonisolated private static func installTap(_ input: AVAudioInputNode, _ format: AVAudioFormat, _ request: SFSpeechAudioBufferRecognitionRequest) {
-        input.installTap(onBus: 0, bufferSize: 1024, format: format) { buffer, _ in request.append(buffer) }
+    nonisolated private static func installTap(_ input: AVAudioInputNode, _ format: AVAudioFormat, _ request: SFSpeechAudioBufferRecognitionRequest, _ meter: DictationMeter) {
+        input.installTap(onBus: 0, bufferSize: 1024, format: format) { buffer, _ in
+            meter.update(buffer)
+            request.append(buffer)
+        }
     }
 
     private func keyUp() {
@@ -235,7 +256,7 @@ final class Dictation {
         timer = Task {
             while !Task.isCancelled, session == id, engine != nil {
                 showElapsed()
-                try? await Task.sleep(for: .seconds(1))
+                try? await Task.sleep(for: .milliseconds(runningSince == nil ? 1000 : 250))
             }
         }
     }
@@ -243,11 +264,37 @@ final class Dictation {
     private func showElapsed() {
         let seconds = (elapsed + (runningSince?.duration(to: .now) ?? .zero)).components.seconds
         let time = unsafe String(format: "%02lld:%02lld:%02lld", seconds / 3600, seconds / 60 % 60, seconds % 60)
-        let state = runningSince == nil ? "Paused" : skipped ? "●  Listening — text skipped" : "●  Listening"
-        show(state + "  " + time)
+        let state = runningSince == nil ? NSLocalizedString("Paused", comment: "Dictation") : "●  " + NSLocalizedString(skipped ? "Listening — text skipped" : "Listening", comment: "Dictation")
+        let level = runningSince == nil ? 0 : meter.read()
+        let bars = String(repeating: "▮", count: level) + String(repeating: "▯", count: 8 - level)
+        let app = NSWorkspace.shared.frontmostApplication?.localizedName ?? "—"
+        let text = runningSince == nil || preview.isEmpty || IsSecureEventInputEnabled() ? "" : "   ·   " + String(Self.singleLine(preview).suffix(64))
+        let message = "\(state)  \(time)   \(bars)  \(language) → \(app)\(text)"
+        if label.stringValue != message { show(message) }
+    }
+
+    private func updatePreview(_ text: String, _ id: UUID) {
+        guard session == id else { return }
+        guard !text.isEmpty, let (_, field) = Self.destination(), continuous || field == initialField else {
+            preview = ""
+            previewField = nil
+            return
+        }
+        preview = text
+        previewField = field
     }
 
     @objc private func togglePause() {
+        if let recovery {
+            self.recovery = nil
+            guard let (pid, field) = Self.destination(), field == recovery.field else {
+                show("Focus changed — draft discarded.", briefly: true)
+                return
+            }
+            Self.insert(recovery.text, pid: pid)
+            panel.orderOut(nil)
+            return
+        }
         guard continuous, let engine else { return }
         if let runningSince {
             engine.pause()
@@ -318,8 +365,15 @@ final class Dictation {
         timeout = Task {
             try? await Task.sleep(for: .seconds(30))
             if !Task.isCancelled {
+                let text = preview
+                let field = previewField
                 cancel()
-                show("Speech recognition timed out.", briefly: true)
+                if let field, !text.isEmpty, Self.destination()?.1 == field {
+                    recovery = (text, field)
+                    show("Timeout · Unconfirmed: " + String(Self.singleLine(text).suffix(50)), briefly: true)
+                } else {
+                    show("Speech recognition timed out.", briefly: true)
+                }
             }
         }
     }
@@ -340,6 +394,8 @@ final class Dictation {
         guard session != nil else { return }
         session = nil
         initialField = nil
+        preview = ""
+        previewField = nil
         lastField = nil
         skipped = false
         continuous = false
@@ -353,6 +409,7 @@ final class Dictation {
         transcription = nil
         recognition?.cancel()
         recognition = nil
+        label.stringValue = ""
         panel.orderOut(nil)
     }
 
