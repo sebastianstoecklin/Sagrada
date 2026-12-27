@@ -32,4 +32,11 @@ typedef struct {
 } SagradaCornerRadii;
 SagradaCornerRadii SagradaWindowCornerRadii(CGWindowID windowID);
 
+// Total process CPU time and physical footprint; sampled only in diagnostics.
+typedef struct {
+    uint64_t cpuNanoseconds;
+    uint64_t footprintBytes;
+} SagradaUsage;
+SagradaUsage SagradaCurrentUsage(void);
+
 #endif

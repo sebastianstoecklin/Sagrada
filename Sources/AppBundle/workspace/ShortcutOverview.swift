@@ -51,7 +51,7 @@ import SwiftUI
             guard config.shortcuts.resolved(action, unlessBound: bindings) != nil else { continue }
             if action == .dictation && !config.dictation.enabled { continue }
             if (action == .scratchpad || action == .store) && (!WorkspacePreferences.shared.scratchKeys || activeMode != mainModeId) { continue }
-            entries.append(Entry(mode: "Utilities", title: action.title, chord: config.shortcuts[action]))
+            entries.append(Entry(mode: NSLocalizedString("Utilities", comment: "Mode"), title: NSLocalizedString(action.title, comment: "Shortcut"), chord: config.shortcuts[action]))
         }
         for name in config.modes.keys.sorted() {
             guard let group = config.modes[name] else { continue }

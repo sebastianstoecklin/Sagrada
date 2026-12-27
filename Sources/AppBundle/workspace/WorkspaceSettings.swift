@@ -54,6 +54,8 @@ final class WorkspacePreferences: ObservableObject {
         if window?.isVisible == true { draft.refreshFromDisk() }
     }
 
+    func owns(_ candidate: NSWindow) -> Bool { window === candidate }
+
     func open() {
         if !draft.dirty { draft.load() } else { draft.refreshFromDisk() }
         if window == nil {
@@ -85,7 +87,7 @@ extension View {
 }
 
 enum SettingsPage: String, CaseIterable, Identifiable {
-    case general = "General", appearance = "Appearance", workspaces = "Workspaces", layout = "Layout", input = "Mouse & Trackpad", shortcuts = "Shortcuts", speech = "Dictation", tools = "Utilities", tasks = "Tasks", rules = "Window Rules", advanced = "Configuration"
+    case general = "General", appearance = "Appearance", workspaces = "Workspaces", layout = "Layout", input = "Mouse & Trackpad", shortcuts = "Shortcuts", speech = "Dictation", tools = "Utilities", tasks = "Tasks", rules = "Window Rules", advanced = "Configuration", status = "System Status"
     var id: String { rawValue }
     var symbol: String {
         switch self {
@@ -100,6 +102,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
             case .tasks: "clock.fill"
             case .rules: "line.3.horizontal.decrease.circle.fill"
             case .advanced: "chevron.left.forwardslash.chevron.right"
+            case .status: "waveform.path.ecg"
         }
     }
     var tint: Color {
@@ -109,6 +112,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
             case .layout, .input: .indigo
             case .tasks, .tools: .orange
             case .speech: .pink
+            case .status: .green
             case .workspaces, .shortcuts: .blue
         }
     }
@@ -119,6 +123,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
     @ObservedObject var draft: SettingsDraft
     @State private var page: SettingsPage? = .general
     @State private var discard = false
+    @State private var query = ""
     private var current: SettingsPage { page ?? .general }
 
     var body: some View {
@@ -131,9 +136,17 @@ enum SettingsPage: String, CaseIterable, Identifiable {
                         Text("Version \(aeroSpaceAppVersion)").font(.caption).foregroundStyle(.secondary)
                     }
                 }.padding(.vertical, 10)
-                pages("Desktop", [.general, .appearance, .workspaces, .layout, .rules])
-                pages("Controls", [.input, .shortcuts, .speech])
-                pages("System", [.tools, .tasks, .advanced])
+                TextField("Search settings", text: $query).textFieldStyle(.roundedBorder)
+                if query.isEmpty {
+                    pages("Desktop", [.general, .appearance, .workspaces, .layout, .rules])
+                    pages("Controls", [.input, .shortcuts, .speech])
+                    pages("System", [.tools, .tasks, .status, .advanced])
+                } else {
+                    let hits = SettingsPage.allCases.filter { $0.matches(query) }
+                    if hits.isEmpty { Text("No matching settings").foregroundStyle(.secondary) }
+                    pages("Results", hits)
+                    Button("Clear search") { query = "" }.buttonStyle(.link)
+                }
             }.listStyle(.sidebar).navigationSplitViewColumnWidth(min: 190, ideal: 214, max: 260)
         } detail: {
             VStack(spacing: 0) {
@@ -141,6 +154,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
                     switch current {
                         case .shortcuts: ShortcutSettings(draft: draft)
                         case .advanced: ConfigurationEditor(draft: draft)
+                        case .status: SystemStatus(draft: draft)
                         default: SettingsPane(page: current, settings: settings, draft: draft)
                     }
                 }.frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -148,12 +162,13 @@ enum SettingsPage: String, CaseIterable, Identifiable {
                     Image(systemName: draft.dirty ? "circle.fill" : "checkmark.circle.fill").foregroundStyle(draft.dirty ? Color.orange : .secondary).font(.caption)
                     Text(draft.dirty ? "Unsaved changes · Apply to save" : "Configuration saved").font(.callout).foregroundStyle(.secondary)
                     Spacer()
+                    if !current.options.isEmpty { ResetSettingMenu(page: current, draft: draft) }
                     Button("Revert") { discard = true }.disabled(!draft.dirty)
                     Button("Apply") { draft.save() }.keyboardShortcut("s", modifiers: .command).buttonStyle(.borderedProminent).disabled(!draft.dirty || draft.saving || draft.file == nil)
                 }.padding(.horizontal, 16).padding(.vertical, 10)
                     .sagradaGlass(in: RoundedRectangle(cornerRadius: 22, style: .continuous))
                     .padding(.horizontal, 16).padding(.bottom, 14).padding(.top, 6)
-            }.navigationTitle(current.rawValue)
+            }.navigationTitle(current.title)
                 .background(alignment: .topTrailing) {
                     RadialGradient(colors: [current.tint.opacity(0.10), .clear], center: .topTrailing, startRadius: 0, endRadius: 360)
                         .ignoresSafeArea().allowsHitTesting(false)
@@ -170,10 +185,10 @@ enum SettingsPage: String, CaseIterable, Identifiable {
     }
 
     private func pages(_ name: String, _ items: [SettingsPage]) -> some View {
-        Section(name) {
+        Section(LocalizedStringKey(name)) {
             ForEach(items) { entry in
                 Label {
-                    Text(entry.rawValue)
+                    Text(entry.title)
                 } icon: {
                     Image(systemName: entry.symbol).font(.system(size: 12, weight: .semibold)).foregroundStyle(.white)
                         .frame(width: 24, height: 24).background(entry.tint.gradient, in: RoundedRectangle(cornerRadius: 7))

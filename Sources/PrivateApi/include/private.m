@@ -1,6 +1,15 @@
 #import "private.h"
 #import <dispatch/dispatch.h>
 #import <dlfcn.h>
+#import <libproc.h>
+#import <time.h>
+#import <unistd.h>
+
+SagradaUsage SagradaCurrentUsage(void) {
+    struct rusage_info_v2 info = {0};
+    if (proc_pid_rusage(getpid(), RUSAGE_INFO_V2, (rusage_info_t *)&info) != 0) return (SagradaUsage){0};
+    return (SagradaUsage){clock_gettime_nsec_np(CLOCK_PROCESS_CPUTIME_ID), info.ri_phys_footprint};
+}
 
 static SagradaCornerRadii readCorners(CFArrayRef radii) {
     SagradaCornerRadii unavailable = {0};

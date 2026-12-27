@@ -27,7 +27,16 @@ swift_build_cli=(build -c release --arch arm64 --arch x86_64 --product sagrada)
 swift "${swift_build_cli[@]}" -Xswiftc -warnings-as-errors
 cli_bin_path="$(swift "${swift_build_cli[@]}" --show-bin-path)"
 
-rm -rf .release && mkdir .release
+# Never discard previous releases, worktrees or installation backups.
+mkdir -p .release
+if [[ ! "$build_version" =~ ^[0-9A-Za-z._-]+$ ]]; then echo "Invalid version" >&2; exit 1; fi
+previous=""
+for output in .release/Sagrada.app .release/sagrada ".release/Sagrada-v$build_version" ".release/Sagrada-v$build_version.zip" ".release/Sagrada-v$build_version.zip.sha256"; do
+    if [[ -e "$output" ]]; then
+        [[ -n "$previous" ]] || previous=$(mktemp -d .release/previous.XXXXXX)
+        mv "$output" "$previous/"
+    fi
+done
 
 cd ./xcode
     xcode_configuration="Release"
@@ -63,6 +72,10 @@ expected_layout=$(cat <<EOF
 .release/Sagrada.app/Contents/MacOS/Sagrada
 .release/Sagrada.app/Contents/Resources
 .release/Sagrada.app/Contents/Resources/default-config.toml
+.release/Sagrada.app/Contents/Resources/de.lproj
+.release/Sagrada.app/Contents/Resources/de.lproj/Localizable.strings
+.release/Sagrada.app/Contents/Resources/en.lproj
+.release/Sagrada.app/Contents/Resources/en.lproj/Localizable.strings
 .release/Sagrada.app/Contents/Resources/legal
 $(find legal -mindepth 1 | sort | sed 's|^legal/|.release/Sagrada.app/Contents/Resources/legal/|')
 .release/Sagrada.app/Contents/Resources/AppIcon.icns

@@ -39,7 +39,7 @@ import SwiftUI
         Binding(get: { draft.document.value(section, key, String(fallback)) == "true" }, set: { draft.put(section, key, String($0)) })
     }
     private func bool(_ name: String, _ key: String, _ section: String = "", fallback: Bool = false) -> some View {
-        Toggle(name, isOn: flag(section, key, fallback))
+        Toggle(LocalizedStringKey(name), isOn: flag(section, key, fallback))
     }
     private func string(_ section: String, _ key: String, _ fallback: String = "") -> Binding<String> {
         Binding(get: { draft.document.value(section, key, fallback) }, set: { draft.put(section, key, SettingsDocument.quoted($0)) })
@@ -49,7 +49,7 @@ import SwiftUI
         return Group {
             if let value = Int(raw) {
                 HStack {
-                    Stepper("\(title) · \(value) pt", value: Binding(get: { value }, set: { draft.put(section, key, String($0)) }), in: 0...max(value, 200))
+                    Stepper("\(NSLocalizedString(title, comment: "Spacing")) · \(value) pt", value: Binding(get: { value }, set: { draft.put(section, key, String($0)) }), in: 0...max(value, 200))
                     if section == "gaps" {
                         Button { editValue = ValueEdit(label: title, section: section, key: key, raw: raw) } label: { Image(systemName: "display.2") }.help("Set spacing per display")
                     }
@@ -62,7 +62,7 @@ import SwiftUI
         let item = ValueEdit(label: title, section: section, key: key, raw: raw)
         return Button { editValue = item } label: {
             HStack {
-                Text(title)
+                Text(LocalizedStringKey(title))
                 Spacer()
                 Text(item.summary).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle).frame(maxWidth: 255, alignment: .trailing)
                 Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
@@ -70,7 +70,7 @@ import SwiftUI
         }.buttonStyle(.plain)
     }
     private func mapRows(_ name: String, _ section: String) -> some View {
-        Section(name) {
+        Section(LocalizedStringKey(name)) {
             ForEach(doc.fields.filter { $0.section == section }) { row in field(row.key, section, row.key) }
             Button("Add entry…") { editValue = ValueEdit(label: name, section: section, key: "", raw: "") }
         }
@@ -98,7 +98,7 @@ import SwiftUI
                 }
         }
         Section("Crash recovery") {
-            Label(WindowJournal.shared.error ?? "Original frames are saved before windows move off screen.", systemImage: "shield.lefthalf.filled")
+            Label(WindowJournal.shared.error ?? NSLocalizedString("Original frames are saved before windows move off screen.", comment: "Window recovery"), systemImage: "shield.lefthalf.filled")
         }
     }
 
@@ -162,6 +162,7 @@ import SwiftUI
             bool("Alternate nested split direction", "enable-normalization-opposite-orientation-for-nested-containers", fallback: true)
         }
         Section("Gaps") {
+            GapPreview(document: doc)
             ForEach(["inner.horizontal", "inner.vertical", "outer.left", "outer.top", "outer.right", "outer.bottom"], id: \.self) { key in
                 number(key.replacingOccurrences(of: ".", with: " ").capitalized, key, section: "gaps")
             }

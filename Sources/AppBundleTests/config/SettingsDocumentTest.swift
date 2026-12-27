@@ -152,6 +152,26 @@ import XCTest
         XCTAssertEqual(try String(contentsOf: file.appendingPathExtension("sagrada-backup"), encoding: .utf8), "first")
     }
 
+    func testReadOnlyQueryClassification() {
+        for query in [["list-workspaces", "--focused"], ["list-modes", "--current"], ["config", "--config-path"]] {
+            guard let command = parseCommand(query).cmdOrNil else { XCTFail("Invalid query: \(query)"); continue }
+            XCTAssertTrue(isSnapshotQuery(command.args))
+        }
+        XCTAssertFalse(isSnapshotQuery(ReloadConfigCmdArgs(rawArgs: [])))
+        XCTAssertFalse(isSnapshotQuery(FocusCmdArgs(rawArgs: [], windowId: 1)))
+    }
+
+    func testSystemStatusAndSettingsIndex() {
+        let before = UsageSample(uptime: 0, cpu: 1_000_000_000, bytes: 42)
+        let after = UsageSample(uptime: 2, cpu: 1_500_000_000, bytes: 42)
+        XCTAssertEqual(after.percent(since: before), 25)
+        XCTAssertNil(before.percent(since: before))
+        XCTAssertTrue(SettingsPage.status.matches("CPU"))
+        XCTAssertTrue(SettingsPage.appearance.matches("Rahmen"))
+        XCTAssertTrue(SettingsPage.speech.matches("microphone"))
+        XCTAssertGreaterThan(UsageSample.current().bytes, 0)
+    }
+
     func testOffscreenHUDAndSettingsLayout() throws {
         _ = NSApplication.shared
         let hud = NSHostingView(rootView: WorkspaceHUD(items: (1...5).map { .init(id: String($0), occupied: $0 == 1) }, selected: "2", floating: false, count: 2))
@@ -172,6 +192,7 @@ import XCTest
             let pane: AnyView
             switch page {
                 case .advanced: pane = AnyView(ConfigurationEditor(draft: draft))
+                case .status: pane = AnyView(SystemStatus(draft: draft))
                 case .shortcuts: pane = AnyView(ShortcutSettings(draft: draft))
                 default: pane = AnyView(SettingsPane(page: page, settings: WorkspacePreferences.shared, draft: draft))
             }

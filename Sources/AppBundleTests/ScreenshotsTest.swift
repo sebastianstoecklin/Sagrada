@@ -3,6 +3,16 @@ import CoreGraphics
 import XCTest
 
 final class ScreenshotsTest: XCTestCase {
+    @MainActor func testSystemConflictDetection() {
+        let flags = NSEvent.ModifierFlags([.command, .shift])
+        let shortcut = SystemShortcut(20, flags)
+        XCTAssertTrue(SystemShortcut.enabled(in: [:]).contains(shortcut))
+        XCTAssertFalse(SystemShortcut.enabled(in: ["28": ["enabled": false]]).contains(shortcut))
+        let sample: [String: Any] = ["enabled": true, "value": ["parameters": [65535, 40, Int(flags.rawValue)]]]
+        XCTAssertTrue(SystemShortcut.enabled(in: ["99": sample]).contains(SystemShortcut(40, flags)))
+        XCTAssertFalse(SystemShortcut.enabled(in: ["99": sample]).contains(SystemShortcut(40, [.option])))
+    }
+
     @MainActor func testDefaultSystemShortcuts() {
         XCTAssertEqual(Screenshots.Capture.allCases.map(\.symbolicHotkeyID), ["28", "30", "184"])
         XCTAssertEqual(Screenshots.Capture.allCases.compactMap { $0.shortcut(in: [:])?.keyCode }, [20, 21, 23])

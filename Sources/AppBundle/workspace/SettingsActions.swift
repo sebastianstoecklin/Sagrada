@@ -69,7 +69,7 @@ struct ActionChoice: Identifiable {
     }()
 
     static func describe(_ command: String) -> String {
-        if let choice = catalog.first(where: { $0.command == command }) { return choice.title }
+        if let choice = catalog.first(where: { $0.command == command }) { return NSLocalizedString(choice.title, comment: "Shortcut action") }
         for (prefix, title) in [("workspace ", "Switch to workspace "), ("move-node-to-workspace --focus-follows-window ", "Move & follow to workspace "), ("move-node-to-workspace ", "Move to workspace "), ("mode ", "Switch mode · ")] where command.hasPrefix(prefix) {
             return title + command.dropFirst(prefix.count)
         }
@@ -113,7 +113,7 @@ struct ActionChoice: Identifiable {
             ForEach(ActionChoice.groups, id: \.self) { group in
                 Menu(group) {
                     ForEach(ActionChoice.catalog.filter { $0.group == group }) { choice in
-                        Button(choice.title) { select(choice.command) }
+                        Button(LocalizedStringKey(choice.title)) { select(choice.command) }
                     }
                 }
             }

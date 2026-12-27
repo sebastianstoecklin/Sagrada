@@ -10,6 +10,7 @@
 		08DA65A57BA4C0F055E6C6CA /* AppBundle in Frameworks */ = {isa = PBXBuildFile; productRef = 2747BD9F3BA2C097B082459C /* AppBundle */; };
 		33AD90FEA9FB81CC569D022A /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = D69E7A385EAD8AEB8582E2E8 /* Assets.xcassets */; };
 		562870EEA6FB69159D74F7F8 /* SagradaApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = D29546DD22CB32A655046721 /* SagradaApp.swift */; };
+		D480FBCDA794D6D21E81BE14 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 8F35A72F2920492C203675E4 /* Localizable.strings */; };
 		EBCC0CA486E4DA932289189A /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = ED227FBF63523D3F0AFEEF8C /* AppIcon.icon */; };
 		FA76FD397B0D7F996F6EB1AF /* default-config.toml in Resources */ = {isa = PBXBuildFile; fileRef = 4E1537F3AAB15A3438038401 /* default-config.toml */; };
 /* End PBXBuildFile section */
@@ -18,9 +19,11 @@
 		2E224F2E19D63A6CCE549DE8 /* Sagrada.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Sagrada.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		3CC67B86B11536814130F18C /* Sagrada.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Sagrada.entitlements; sourceTree = "<group>"; };
 		4E1537F3AAB15A3438038401 /* default-config.toml */ = {isa = PBXFileReference; path = "default-config.toml"; sourceTree = "<group>"; };
+		7793BA007CF429E0C8C2D0C3 /* de */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = de; path = de.lproj/Localizable.strings; sourceTree = "<group>"; };
 		CCF30526F2805AB018A38EE4 /* sagrada-package-symlink */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "sagrada-package-symlink"; path = "sagrada-package-symlink"; sourceTree = SOURCE_ROOT; };
 		D29546DD22CB32A655046721 /* SagradaApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SagradaApp.swift; sourceTree = "<group>"; };
 		D69E7A385EAD8AEB8582E2E8 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		DE10B2A37A28C857CC2572DF /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
 		ED227FBF63523D3F0AFEEF8C /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = wrapper.icon; path = AppIcon.icon; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -59,6 +62,7 @@
 				ED227FBF63523D3F0AFEEF8C /* AppIcon.icon */,
 				D69E7A385EAD8AEB8582E2E8 /* Assets.xcassets */,
 				3CC67B86B11536814130F18C /* Sagrada.entitlements */,
+				8F35A72F2920492C203675E4 /* Localizable.strings */,
 			);
 			name = resources;
 			path = ../resources;
@@ -132,6 +136,7 @@
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				Base,
+				de,
 				en,
 			);
 			mainGroup = C7BD61042CEF4B93885E5AF3;
@@ -156,6 +161,7 @@
 			files = (
 				EBCC0CA486E4DA932289189A /* AppIcon.icon in Resources */,
 				33AD90FEA9FB81CC569D022A /* Assets.xcassets in Resources */,
+				D480FBCDA794D6D21E81BE14 /* Localizable.strings in Resources */,
 				FA76FD397B0D7F996F6EB1AF /* default-config.toml in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -194,6 +200,18 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXVariantGroup section */
+		8F35A72F2920492C203675E4 /* Localizable.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				7793BA007CF429E0C8C2D0C3 /* de */,
+				DE10B2A37A28C857CC2572DF /* en */,
+			);
+			name = Localizable.strings;
+			sourceTree = "<group>";
+		};
+/* End PBXVariantGroup section */
 
 /* Begin XCBuildConfiguration section */
 		0448AC0FBD6097ADA2F9CB5F /* Debug */ = {

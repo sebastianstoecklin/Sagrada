@@ -166,7 +166,16 @@ Right-click the workspace indicators and choose **Settings…**. The sidebar use
 - **HUD:** a nonactivating glass strip shows nearby workspaces with one app icon per window (up to three icons plus an overflow count), the active mode and window count. Choose top or bottom, adjust duration (0.5–3 seconds), preview or disable it under **Appearance**. Animations respect Reduce Motion.
 - **Scratchpad:** use **Scratchpad → Store Focused Window** (Control–Option–Shift–backtick), then **Show / Hide** (Control–Option–backtick) to summon it centered on the current workspace or minimize it. **Return to Original Workspace** releases it. Only one window is stored; assigning another returns the previous one. The slot is session-only and uses native minimization, so a hidden window remains accessible in the Dock. Explicit bindings have priority; shortcuts use the physical ANSI grave key.
 
+### Diagnostics and interaction (development branch)
+
+- Search Settings in German or English. **Reset one setting** restores a single bundled default in the draft; use Apply to save it. Layout previews update as you edit gaps. Orange warnings in Shortcuts compare bindings with enabled macOS symbolic shortcuts; they cannot detect every third-party conflict.
+- **System Status** samples process CPU and physical memory only while visible. Its copyable report leaves out window titles, dictated text, scripts and configuration contents. The native menu and core settings have German and English resources; custom commands remain unchanged.
+- A small dot marks workspaces containing both tiled and floating windows. When toggling a single tile to floating, Sagrada restores its prior floating frame, or centers it at 80% of the available display if no distinct size exists.
+- Read-only workspace, mode, monitor, environment and configuration queries use the current model without forcing layout. Accessibility events are coalesced, the focus ring and HUD cache geometry or icons, and layout memory batches resize bursts.
+
 ### Dictation
+
+On the development branch the recording panel shows microphone activity, language, frontmost app and provisional text. Only final segments are typed automatically. A timeout can offer an unconfirmed draft for 30 seconds; **Insert draft** checks the original field again. Audio buffering is bounded; a stalled recognizer stops recording instead of accumulating audio indefinitely.
 
 Hold **⌥Space** to dictate with Apple Speech. Release to insert the final text (55 seconds maximum). On first use, grant microphone and speech recognition access, then hold the shortcut again. A configured `alt-space` binding takes precedence.
 
