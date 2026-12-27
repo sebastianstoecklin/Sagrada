@@ -36,7 +36,8 @@ for target in "$pkg/Sagrada.app" "$pkg/bin/sagrada"; do
     test "$(shasum -a 1 "${prefix}0" | awk '{print toupper($1)}')" = "$fingerprint"
 done
 for binary in "$pkg/Sagrada.app/Contents/MacOS/Sagrada" "$pkg/bin/sagrada"; do
-    lipo -verify_arch arm64 x86_64 "$binary"
+    archs=" $(lipo -archs "$binary") "
+    [[ $archs == *' arm64 '* && $archs == *' x86_64 '* ]] || { echo "Not universal: $binary" >&2; exit 1; }
     LC_ALL=C grep -aqF "$commit" "$binary"
 done
 cp README.md LICENSE.txt "$pkg/"
