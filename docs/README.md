@@ -1,17 +1,80 @@
-# Documentation in this fork
+# Sagrada user guide
 
-Sagrada's installation, migration, and fork-specific behavior are documented
-in the repository's [README](../README.md). Build and architecture notes are in
-[dev-docs](../dev-docs/).
+[Shortcuts](shortcuts.md) · [Utilities and privacy](utilities.md) · [Configuration example](config-examples/default-config.toml) · [Release archive](release-notes/) · [Build instructions](../dev-docs/development.md)
 
-The AsciiDoc command reference and guide here are inherited **AeroSpace**
-documentation. Upstream names, URLs, screenshots, and attribution are deliberately
-preserved. When using Sagrada, invoke `sagrada` instead of `aerospace`;
-the app is `Sagrada.app` rather than `AeroSpace.app`.
+## Install and update
 
-The upstream configuration paths (`~/.aerospace.toml` and
-`$XDG_CONFIG_HOME/aerospace/aerospace.toml`), `AEROSPACE_*` callback environment
-variables, and `during-aerospace-startup` matcher remain supported unchanged.
-The personal [bundled config](config-examples/default-config.toml) is specific to
-this fork; the [upstream default](config-examples/upstream-default-config.toml)
-is retained separately for reference and regression tests.
+Download the ZIP and its matching `.sha256` from [GitHub Releases](https://github.com/sebastianstoecklin/Sagrada/releases/latest). In the download folder, verify the archive before extracting it:
+
+```sh
+shasum -a 256 -c Sagrada-v1.0.0.zip.sha256
+```
+
+Expect `Sagrada-v1.0.0.zip: OK`. Stop if it fails. The checksum checks the download against the published file; it is not Apple notarization.
+
+1. Quit Sagrada and any other tiling window manager. Move **Sagrada.app** into **Applications** and open it. macOS 13+ on Apple Silicon or Intel is required.
+2. If macOS blocks this self-signed app, review the source and release. Only if you trust the download, choose **System Settings → Privacy & Security → Open Anyway** after the first launch attempt. Do not disable Gatekeeper or install a root certificate.
+3. Enable Sagrada in **Privacy & Security → Accessibility**. If it is missing, use **+** and select `/Applications/Sagrada.app`. Relaunch if macOS asks. Until permission is granted, normal window management and the CLI server are unavailable.
+4. Optionally install `bin/sagrada` from the ZIP into a directory on your `PATH`. Update the app and CLI together. `sagrada --version` should report the same version and commit for both.
+
+Updates preserve your configuration. Back it up before migrating; new example bindings are not automatically added to existing files.
+
+## Your first workspace
+
+Open two windows side by side. Focus one and open a third: only that tile splits. Sagrada alternates the split direction by default. Turn off **Layout → Split the focused tile** to use sibling insertion instead. Swap windows to preserve the split tree; the CLI `move` command changes the tree itself.
+
+- **Menu bar:** on macOS 14.4+, click a number to switch workspaces, click the active number to change its mode, or right-click for the menu. A rounded square marks tiling, a circle marks floating, bold numbers mean occupied, and a dot means mixed. Older systems use a menu-only fallback.
+- **Modes:** `⌘⌥T` changes the whole workspace. `⌘⌥F` floats or tiles a single window. When no distinct floating size is known, the window opens centered at 80% of the display. Only focused tiles receive a border. Each workspace remembers its mode independently of the TOML file.
+- **Displays:** the example keeps workspaces 1–5 visible and prefers a secondary display for workspace 5. Adjust this under **Workspaces**. Moving a window from a floating workspace to a tiled one inserts it into the layout.
+- **Trackpad:** enable horizontal swipes under **Mouse & Trackpad**. Swipe with three fingers and lift, or hold Control and scroll sideways with two. The pointer selects the display. Empty workspaces are skipped by default; there is no wraparound. To avoid switching macOS Spaces at the same time, set **Trackpad → More Gestures → Swipe between full-screen applications** to four fingers. Direct detection uses the optional MultitouchSupport framework and falls back to AppKit swipe events. No touch data is logged.
+- **HUD:** under **Appearance**, choose top or bottom, adjust the duration (0.5–3 seconds) or disable the overlay. Each workspace shows up to three window icons and an overflow count. The overlays use Liquid Glass on macOS 26+ and system materials on older versions, respecting Reduce Motion and Reduce Transparency.
+- **Scratchpad:** choose **Scratchpad → Store Focused Window**. Show or hide it from another workspace, or return it to its original location. Storing another window releases the previous one. Hidden windows are minimized, not closed. This slot lasts for the session.
+
+## Configure Sagrada
+
+**Settings → General** changes the interface language independently of dictation. **Apply** (`⌘S`) validates edits, backs up the previous file as `<config>.sagrada-backup`, saves and reloads. **Revert** reloads from disk. **Reset one setting** changes only that entry in the draft. Live workspace modes and session controls take effect immediately.
+
+Use **one** configuration file: `~/.sagrada.toml` or `$XDG_CONFIG_HOME/sagrada/sagrada.toml` (normally `~/.config/sagrada/sagrada.toml`). Without either, Sagrada also looks for older SagradaSpace and AeroSpace paths. Multiple matches at the same priority are ambiguous. Check `sagrada config --config-path` before editing, especially if you also use AeroSpace. An explicit `--config-path` takes precedence.
+
+Use **Configuration → Advanced** for the source. External changes refresh a clean draft when reloading or returning to Settings. If the file changed during an edit, copy your draft before reloading. The [bundled defaults](config-examples/default-config.toml) include global app launchers; review them before copying. Only load trusted files: actions can run programs.
+
+```toml
+# Example changes. Merge into existing sections; do not duplicate table headers.
+config-version = 2
+enable-dwindle = true
+auto-reload-config = true
+
+[desktop]
+interface-language = 'system' # system, de, en, fr, es
+workspace-swipe = true
+skip-empty = false
+quit-on-red-close = false
+
+[borders]
+enabled = true
+width = 2
+active-color = '0xffe2e2e3' # alpha, red, green, blue
+```
+
+The border follows reported corner radii with a version-specific fallback. `blacklist` and `whitelist` take comma-separated app names. Legacy `style`, `inactive-color`, `background-color`, `hidpi` and `ax-focus` keys are accepted but ignored. Missing desktop preferences can inherit settings from earlier versions.
+
+### Closing windows
+
+By default, the red close button requests a normal quit after the last standard window closes. Disable this in **General → Closing windows**, or turn off `quit-only-last-window` to request quitting even when other windows remain. Finder, Sagrada, dialogs, `⌘W` and unrecognized custom controls are excluded. Apps can decline a quit request. Pinned or recent apps may stay in the Dock.
+
+## Recovery and troubleshooting
+
+**System Status** reports permissions, window counts, CPU and physical memory. Sampling runs while the page is visible. The diagnostic summary excludes window titles, dictated text, scripts and configuration contents.
+
+Window state lives under `~/Library/Application Support/Sagrada/Windows/`:
+
+- `parked-windows.json` stores original bounds, workspace and process identity before a window moves off-screen. If Sagrada stops unexpectedly, reopen it to recover matching windows. Inactive workspaces may be parked again. **Do not delete the journal while windows are parked.**
+- `window-memory.json` stores identifiers, title fingerprints, frames, slots and split trees. Fingerprints are not encryption. A relaunched window needs an unambiguous app/title match; a split tree needs all its slots. Up to 128 historical title-bearing entries are kept alongside live windows. Disable memory or forget placements in **General** to clear this file without affecting recovery.
+
+Native tabs can share a slot when exactly one window disappears and its replacement in the same app has matching bounds (within three points). Ambiguous changes use ordinary window detection.
+
+**Uninstall:** turn off Start at login, apply, pause tiling to bring parked windows back, then quit. Remove the app, optional CLI and any remaining login item. Keep or delete the configuration separately.
+
+## Reference
+
+The AsciiDoc guide and `aerospace-*.adoc` pages in this directory are inherited from AeroSpace. They describe the underlying model, not Sagrada’s defaults. Use `sagrada` instead of `aerospace`. `AEROSPACE_*` callback variables and `during-aerospace-startup` remain supported. See the [upstream guide](https://nikitabobko.github.io/AeroSpace/guide), [command reference](https://nikitabobko.github.io/AeroSpace/commands) and [upstream defaults](config-examples/upstream-default-config.toml).

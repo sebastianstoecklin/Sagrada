@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#faf9f5">
+  <title>Sagrada — Tiling window manager for macOS</title>
+  <meta name="description" content="Arrange your windows like panes of stained glass. Sagrada is a keyboard-first tiling window manager for macOS with everyday system utilities built in.">
+  <link rel="icon" href="assets/icon.png" type="image/png">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="demo.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="wrap">
+    <a class="brand" href="./"><img src="assets/icon.png" alt="" width="44" height="44">Sagrada</a>
+    <nav aria-label="Main">
+      <a href="#features">Features</a><a href="#shortcuts">Shortcuts</a>
+      <a href="https://github.com/sebastianstoecklin/Sagrada/blob/main/docs/README.md">Guide</a>
+      <a class="external" href="https://github.com/sebastianstoecklin/Sagrada">GitHub <span aria-hidden="true">↗</span></a>
+    </nav>
+  </header>
+  <main id="main">
+    <section class="hero wrap" aria-labelledby="intro">
+      <div class="intro">
+        <p class="eyebrow"><span class="star" aria-hidden="true">✦</span> Sagrada for macOS</p>
+        <h1 id="intro">Every window<br><em>in its place.</em></h1>
+        <p class="lead">Arrange your windows like panes of stained glass. Sagrada is a keyboard-first tiling window manager for Mac with everyday system utilities built in.</p>
+        <div class="actions">
+          <a class="button" href="https://github.com/sebastianstoecklin/Sagrada/releases/download/v1.0.0/Sagrada-v1.0.0.zip">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Download for Mac
+          </a>
+          <a class="under" href="#install">How to install</a>
+        </div>
+        <p class="meta">v1.0.0 <span>·</span> macOS 13+ <span>·</span> Apple Silicon &amp; Intel</p>
+      </div>
+      <figure class="demo" aria-label="Interactive illustration of a Sagrada workspace">
+        <div class="stage" data-mode="tile">
+          <div class="pane pane-a" data-name="Azure" data-slot="a"><i></i></div>
+          <div class="pane pane-b" data-name="Indigo" data-slot="b"><i></i></div>
+          <div class="pane pane-c" data-name="Amber" data-slot="c"><i></i></div>
+          <div class="pane pane-d" data-name="Rose" data-slot="d"><i></i></div>
+        </div>
+        <figcaption>
+          <div class="demo-tools" role="group" aria-label="Try a layout" hidden>
+            <button type="button" data-action="tile" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M11 4v16m0-8h10"/></svg>Tile</button>
+            <button type="button" data-action="float" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="11" rx="2"/><path d="M6 15H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2"/></svg>Float</button>
+            <button type="button" data-action="swap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16l-4-4M20 16H4l4 4"/></svg>Swap</button>
+          </div>
+          <span class="sr" role="status">Four windows in a tiled layout.</span>
+          <noscript>Four windows in a tiled workspace.</noscript>
+        </figcaption>
+      </figure>
+    </section>
+
+    <section class="wrap features" id="features" aria-labelledby="features-title">
+      <p class="eyebrow">01 / Window management</p>
+      <h2 id="features-title">Build around <em>your focus.</em></h2>
+      <div class="columns">
+        <article>
+          <svg class="feature-icon" viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="7" width="18" height="34" rx="4"/><rect x="26" y="7" width="18" height="15" rx="4"/><rect x="26" y="26" width="18" height="15" rx="4" class="fill"/></svg>
+          <h3>Split just one tile</h3>
+          <p>Open a terminal beside your editor. The focused tile splits in two, while the browser on the other side stays put. Swap neighbors without resizing the rest.</p>
+        </article>
+        <article>
+          <svg class="feature-icon" viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="7" width="29" height="24" rx="5"/><rect x="15" y="17" width="29" height="24" rx="5" class="fill"/><path d="M21 24h6"/></svg>
+          <h3>Float a single window</h3>
+          <p>Pull a reference out of the grid or switch an entire workspace to floating. Snap windows to halves, thirds or corners, then tile them again.</p>
+        </article>
+        <article>
+          <svg class="feature-icon" viewBox="0 0 48 48" aria-hidden="true"><rect x="14" y="8" width="20" height="32" rx="6" class="fill"/><path d="M9 12H7a4 4 0 0 0-4 4v16a4 4 0 0 0 4 4h2m30-24h2a4 4 0 0 1 4 4v16a4 4 0 0 1-4 4h-2M21 21l3-3v12"/></svg>
+          <h3>See what’s open</h3>
+          <p>Switch workspaces from the menu bar, keyboard or trackpad. A glass overlay shows app icons per workspace. Bring one scratchpad window along for the ride.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="shortcuts" class="keys">
+      <div class="wrap split">
+        <div>
+          <p class="eyebrow">02 / Keyboard shortcuts</p>
+          <h2>Stay on<br><em>the keys.</em></h2>
+          <p>Press <strong>⌘⌥K</strong> to search your bindings. Record a new combination in Settings or edit the same configuration in <code>~/.sagrada.toml</code>.</p>
+          <a class="under" href="https://github.com/sebastianstoecklin/Sagrada/blob/main/docs/shortcuts.md">All default shortcuts <span aria-hidden="true">↗</span></a>
+        </div>
+        <dl aria-label="Default shortcuts">
+          <div><dt>Focus a neighbor</dt><dd><kbd>⌘</kbd><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd></dd></div>
+          <div><dt>Switch workspace</dt><dd><kbd>⌘</kbd><kbd>1–9</kbd></dd></div>
+          <div><dt>Move a window and follow</dt><dd><kbd>⌘</kbd><kbd>⇧</kbd><kbd>1–9</kbd></dd></div>
+          <div><dt>Float a window</dt><dd><kbd>⌘</kbd><kbd>⌥</kbd><kbd>F</kbd></dd></div>
+          <div><dt>Toggle workspace layout</dt><dd><kbd>⌘</kbd><kbd>⌥</kbd><kbd>T</kbd></dd></div>
+          <div><dt>Show all shortcuts</dt><dd><kbd>⌘</kbd><kbd>⌥</kbd><kbd>K</kbd></dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <section class="wrap extras" aria-labelledby="utilities-title">
+      <p class="eyebrow">03 / System utilities</p>
+      <h2 id="utilities-title">Within <em>easy reach.</em></h2>
+      <div class="utilities">
+        <article><h3>Dictation</h3><p>Hold ⌥Space to dictate. Double-tap for continuous local input on macOS 26+ with a supported speech model. Text follows focus, even in a terminal.</p></article>
+        <article><h3>Screen capture</h3><p>Capture a window, select an area or start a recording with the built-in macOS tools. Sagrada itself doesn’t need Screen Recording permission.</p></article>
+        <article><h3>Keep awake</h3><p>Prevent idle sleep during a long task, or keep the display on for a presentation. Quitting Sagrada releases the hold.</p></article>
+        <article><h3>Mouse &amp; trackpad</h3><p>Reverse the mouse wheel without changing trackpad scrolling. Enable three-finger swipes to move between workspaces.</p></article>
+        <article><h3>Scheduled tasks</h3><p>Run a trusted script on a schedule, at startup, after waking or when a named volume mounts. Inspect each run’s log in Settings.</p></article>
+        <article><h3>Window recovery</h3><p>Restore matching layouts after a restart. Choose whether the last red close button quits an app, and check resource usage in System Status.</p></article>
+      </div>
+    </section>
+
+    <section id="install" class="wrap split install">
+      <div>
+        <p class="eyebrow">04 / Installation</p>
+        <h2>Ready to <em>tile?</em></h2>
+        <p>Free and open source. macOS 13 or later.<br>English, German, French and Spanish.</p>
+        <a class="button" href="https://github.com/sebastianstoecklin/Sagrada/releases/tag/v1.0.0">Release &amp; checksum <span aria-hidden="true">↗</span></a>
+      </div>
+      <ol>
+        <li><strong>Download and verify the ZIP.</strong> Sagrada is self-signed, not notarized by Apple. Review the <a href="https://github.com/sebastianstoecklin/Sagrada/blob/main/docs/README.md#install-and-update">installation guide</a> before approving it.</li>
+        <li><strong>Quit other window managers.</strong> Extract the archive, drag Sagrada.app into Applications and open it.</li>
+        <li><strong>Grant Accessibility access.</strong> In System Settings, go to Privacy &amp; Security → Accessibility. Then open Sagrada’s menu bar settings to review global shortcuts and closing behavior.</li>
+      </ol>
+    </section>
+  </main>
+  <footer class="wrap">
+    <a class="brand" href="./"><img src="assets/icon.png" alt="" width="32" height="32">Sagrada</a>
+    <span>Built on <a href="https://github.com/nikitabobko/AeroSpace">AeroSpace</a> · <a href="https://github.com/sebastianstoecklin/Sagrada/blob/main/LICENSE.txt">MIT license</a></span>
+    <a href="https://github.com/sebastianstoecklin/Sagrada/issues">Report an issue ↗</a>
+  </footer>
+</body>
+</html>

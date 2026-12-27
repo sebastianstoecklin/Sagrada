@@ -1,167 +1,43 @@
-# Development Notes
+# Development
 
-## Dwindle fork
-
-The fork adds `enable-dwindle` (default `true`) to the configuration parser and
-implements binary insertion in `unbindAndGetBindingDataForNewTilingWindow`.
-`DwindleTest` covers alternating splits, focus selection, weight preservation,
-floating/accordion behavior, close/reinsert, and opting out. Legacy command tests
-use the retained upstream configuration and disable Dwindle explicitly.
-
-The bundled default is the personal configuration described in the repository
-README. Tests must not run its external startup commands or depend on local apps.
-No build step installs or overwrites user configuration files.
-
-## Scroll Reverser
-
-`ScrollReverserConfig` parses the opt-in `[scroll-reverser]` table. A successful
-config reload applies it to `ScrollReverser.shared`; menu overrides last until
-reload/restart. The session event tap subscribes only to scroll-wheel events and
-runs on the main run loop. Disabling it, turning off both axes, or terminating the
-app removes the source and invalidates the tap. A timeout re-enables the tap;
-macOS user-input disablement surfaces a retry action instead.
-
-`reverseDiscreteScroll` changes the line, fixed-point, and point deltas for the
-selected axes. Read all representations before writing: CoreGraphics setters can
-update related fields. Continuous events, gesture phases, and momentum events
-pass through. This is event classification, not reliable physical-device
-identification: smooth mouse drivers may be excluded, and touch input converted
-to discrete wheel events cannot be distinguished.
-
-`ScrollReverserTest` covers parsing/defaults, both axes, disabled behavior,
-gesture passthrough, metadata preservation, and lifecycle without installing a
-global filter. Real-device validation still needs
-a classic wheel mouse, trackpad, and (where available) Magic Mouse. Check both
-Natural Scrolling settings, both axes, enable/disable, config reload, restart,
-and permission denial/retry. Do not run another scroll reverser concurrently.
-Permission requests must remain tied to explicit user interaction; unit tests
-must never request TCC access or install an event tap.
-
-## Toolchain and testing
-
-On macOS 27 beta Command Line Tools, SwiftUI may fail to find `SwiftUIMacros`.
-Prefer a fully configured Xcode toolchain with its license accepted. For an app/CLI
-build using Command Line Tools and the installed Xcode plugin:
-
-```sh
-swift build -Xswiftc -load-plugin-library -Xswiftc /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib/swift/host/plugins/libSwiftUIMacros.dylib
-```
-
-Command Line Tools alone also omit XCTest; use full Xcode for the standard test
-commands. On the current beta setup, the following workaround built the tests;
-invoking `xctest` directly runs the XCTest suite (the SwiftPM runner otherwise
-reports zero tests):
-
-```sh
-platform=/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer
-swift test \
-  -Xswiftc -load-plugin-library -Xswiftc "$platform/usr/lib/swift/host/plugins/libSwiftUIMacros.dylib" \
-  -Xswiftc -F -Xswiftc "$platform/Library/Frameworks" \
-  -Xswiftc -I -Xswiftc "$platform/usr/lib" \
-  -Xlinker -rpath -Xlinker "$platform/Library/Frameworks" \
-  -Xlinker -rpath -Xlinker "$platform/usr/lib" \
-  -Xlinker "-L$platform/usr/lib"
-DYLD_FRAMEWORK_PATH="$platform/Library/Frameworks" \
-DYLD_LIBRARY_PATH="$platform/usr/lib" \
-  /Applications/Xcode.app/Contents/Developer/usr/bin/xctest \
-  "$(swift build --show-bin-path)/AppBundleTests.xctest"
-```
-
-The release script no longer resets the working tree after building; local fork
-edits must never be discarded by a build.
-
-To build/install from sources do the following:
-1. Install dependencies
-2. Create codesign certificate in `Keychain Access.app`
-3. Run one of the entry point scripts to build/install from sources
-
-If you struggle to build Sagrada locally, you can also refer to [builds in GitHub Actions](https://github.com/sebastianstoecklin/Sagrada/actions).
-
-## Definitions
-
-**SPM.** Swift package manager and Swift build tool. In other words, `swift` CLI tool
+[Architecture](architecture.md) · [Contributing](../CONTRIBUTING.md) · [Website](../website/README.md) · [Release history](../docs/release-notes/)
 
 ## 1. Install dependencies
 
-1.  Install Xcode 26 or later from App Store https://apps.apple.com/us/app/xcode/id497799835
-    (required to compile the native Icon Composer asset).
-2.  Install [swiftly](https://github.com/swiftlang/swiftly).
-    Swiftly is a Swift toolchain manager that will make sure that you use the same swift version as written in `.swift-version` file.
-    `brew install swiftly`
-3.  If you want to build shell completion, install rust, bash and fish
-    -   Install Rust using rustup. https://www.rust-lang.org/tools/install
-    -   `brew install bash fish`
-4.  If you want to build man pages, install Ruby >= 3.0. I recommend using [rbenv](https://github.com/rbenv/rbenv).
-    -   `rbenv install 3.3.4` (or whatever 3.x version)
-    -   Install asciidoctor using Ruby `bundler`. `cd Sagrada && bundler install`
-5.  Install optional `xcbeautify` to make Xcode build logs readable. `brew install xcbeautify`
+Use a Mac with full Xcode 26 or newer, its license accepted, and a Swift toolchain compatible with [Package.swift](https://github.com/sebastianstoecklin/Sagrada/blob/main/Package.swift). Open `Package.swift` in Xcode for the app library, CLI and tests. The generated `xcode/Sagrada.xcodeproj` packages the actual macOS app and its resources.
 
-## 2. Create codesign certificate
+```sh
+swift test
+swift build --product sagrada
+swift build --product SagradaApp
+```
 
-If you want to run Sagrada as an app bundle (Sagrada.app), create a self-signed certificate to sign it, or pass `--codesign-identity -` for a local ad-hoc build (not notarized).
-Release artifact is built as App Bundle.
-If you only plan to build the debug version of Sagrada, you can run it from the terminal and custom certificate is not required.
+The SwiftPM executable is not the packaged app. Test permissions, speech recognition and localization with a built `.app`. Do not run two window managers at the same time. Unit tests should never request macOS permissions, run personal startup commands or install event taps.
 
-1.  Open `Keychain Access.app`
-2.  Menu -> `Keychain Access` -> `Certificate Assistance` -> `Create a Certificate...`
-    -   Name: `sagrada-codesign-certificate`
-    -   Identity Type: `Self-Signed Root`
-    -   Certificate Type: `Code Signing`
+## 2. Build the app
 
-## 3. Entry point scripts
+For a local ad-hoc build without a signing certificate:
 
-**Debug build**
--   `build-debug.sh` - Build debug build to `.debug` dir by using SPM. (Xcode is not involved)
--   `test.sh` - Run tests.
--   `format.sh` - Format the code.
--   `run-debug.sh` - Run the Sagrada debug build.
--   `run-cli.sh` - Run `sagrada` in CLI. Arguments are forwarded to the `sagrada` binary.
--   `build-docs.sh` - Build the site and man pages to `.site` and `.man` dirs respectively.
--   `build-shell-completion.sh` - Build shell completion to `.shell-completion`.
-    You can test that the completion works properly by sourcing the file `source ./.shell-completion/zsh/_sagrada`
--   `generate.sh` - Regenerate generated project files. `xcode/Sagrada.xcodeproj` is generated, and some of the source files
-    (the source files have `Generated` suffix in their names).
+```sh
+xcodebuild -project xcode/Sagrada.xcodeproj -scheme Sagrada \
+  -configuration Release -destination 'generic/platform=macOS' \
+  -derivedDataPath .build/local-app CODE_SIGN_IDENTITY=- build
+open .build/local-app/Build/Products/Release
+```
 
-**Release build**
--   `build-release.sh` - Build release build to `.release` dir by using Xcode.
--   `install-from-sources.sh` - Build release build from sources and install it as `sagrada-dev` brew cask.
-    This script is "work in progress".
-    Use it on your own risk.
+An ad-hoc signature changes on rebuild and can invalidate Accessibility approval. For a stable local identity, use **Keychain Access → Certificate Assistant → Create a Certificate**. Choose **Self-Signed Root**, **Code Signing** and the name `sagrada-codesign-certificate`. If required, set trust for code signing only. Verify with `security find-identity -v -p codesigning`. Keep private keys out of Git. A local certificate is not an Apple Developer ID and does not provide notarization.
 
-## IDE
+## 3. Package a release
 
--   You can obviously [open the project in Xcode](#xcode).
--   You can use your editor of choice (Neovim, Vim, Emacs, Sublime, VS Code) by using [sourcekit-lsp LSP](https://github.com/apple/sourcekit-lsp).
-    I only tested it in Neovim
--   AppCode. The initial codebase was written in AppCode and the IDE was pretty solid.
-    But AppCode was unfortunately sunsetted, and it started falling apart.
-    Last time I checked it, it didn't support Swift 5.9 features, and I couldn't make it reliably import the project.
-    RIP
+1. Update `Sources/Common/versionGenerated.swift`, the Xcode marketing version, website download links and `docs/release-notes/<version>.md`. Keep [the XcodeGen template](https://github.com/sebastianstoecklin/Sagrada/blob/main/xcode/project.yml) in sync with any project changes. Commit the intended tree.
+2. Run `./script/package-signed.sh`. It archives **HEAD**, embeds that commit in both binaries, tests the clean snapshot, builds universal app and CLI binaries, checks the signatures, architectures and hashes, and writes the ZIP and SHA-256 file under a unique `.release/publish-*` directory. Override the signing name with `SAGRADA_SIGN_IDENTITY` if needed. No install or upload occurs.
+3. Extract the ZIP, check both signatures with `codesign --verify --deep --strict --all-architectures`, verify `CFBundleShortVersionString` and the CLI/server versions, and check `Contents/Resources/legal/`. Compare the SHA-256 checksum with the published asset. Tag the exact tested commit; never move a published tag.
 
-## Xcode
+The older `./build-release.sh` pipeline also produces manual pages and shell completions. It regenerates tracked files and requires Bash 5, [swiftly](https://github.com/swiftlang/swiftly) with the pinned `.swift-version`, Rust/Cargo, Fish, Ruby and Bundler (`bundle install`). `./build-docs.sh` builds the inherited AsciiDoc reference, **not** the Pages website.
 
-Even if you use LSP and another text editor, Xcode is still useful to attach debugger (though you can use `lldb` in CLI).
+## Manual checks
 
-1.  To open the project in Xcode: File -> Open -> Choose `Package.swift` file instead of `xcode/Sagrada.xcodeproj`.
-    It's better to open `Package.swift`, because SPM project is more lightweight.
-    `xcode/Sagrada.xcodeproj` is only used in `*release*.sh` build scripts.
-2.  After you opened the project in Xcode.
-    Edit Scheme... -> Options -> Console -> Choose `Terminal`.
-    This way Accessibility permission will be requested from Terminal. The release app has its own `com.sebastianstoecklin.sagrada` identity and requires a new Accessibility grant when migrating from AeroSpace.
-    If you don't change Console to `Terminal`, Accessibility permission will be requested on every rebuild, because the debug binary is unsigned.
-
-## Release checks
-
-- Build with an explicit `--build-version` and verify the app's
-  `CFBundleShortVersionString` and `sagrada --version` both match the release tag.
-- Keep `Contents/Resources/legal/` inside the signed app; do not remove it when
-  packaging. It includes the MIT notice and dependency notices.
-- Use a clean build directory. The native Swift focus ring needs no bundled helper.
-- Verify universal architectures, signatures, ZIP integrity, and SHA-256 checksum
-  before publishing. The README does not need a version bump.
-
-## Tips
-
-- Use built-in "Accessibility Inspector.app" to inspect accessibility properties of windows
-- Use [DeskPad](https://github.com/Stengo/DeskPad) or [BetterDisplay 2](https://github.com/waydabber/BetterDisplay) to emulate several monitors
-- You can use `script/clean-project.sh` to clean the project when something goes wrong.
+- Fresh install and signed upgrade: Accessibility, menu strip, settings, app and CLI version agreement.
+- Move, swap, float and restore windows across displays. Check red-button close, canceling a save prompt, and minimized windows.
+- Try trackpad swipes and a discrete wheel mouse separately. Check shortcut conflicts, reduced motion and reduced transparency.
+- Test dictation in a non-sensitive editor and terminal. Check model availability, pause/resume, focus changes and safe handling of missing targets. Use synthetic speech for repeatable file tests; never commit recordings or personal configuration.
