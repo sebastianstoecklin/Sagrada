@@ -40,7 +40,12 @@ for binary in "$pkg/Sagrada.app/Contents/MacOS/Sagrada" "$pkg/bin/sagrada"; do
     [[ $archs == *' arm64 '* && $archs == *' x86_64 '* ]] || { echo "Not universal: $binary" >&2; exit 1; }
     LC_ALL=C grep -aqF "$commit" "$binary"
 done
-cp README.md LICENSE.txt "$pkg/"
+cp README.md LICENSE.txt CONTRIBUTING.md "$pkg/"
+cp -R dev-docs "$pkg/"
+mkdir -p "$pkg/website" "$pkg/docs/assets" "$pkg/resources/Assets.xcassets/AppIcon.appiconset"
+cp website/README.md "$pkg/website/"
+cp -R docs/assets/screenshots "$pkg/docs/assets/"
+cp resources/Assets.xcassets/AppIcon.appiconset/sagrada-256.png "$pkg/resources/Assets.xcassets/AppIcon.appiconset/"
 cp "docs/release-notes/$version.md" "$pkg/RELEASE-NOTES.md"
 cp docs/config-examples/default-config.toml script/workspace-layout.sh "$pkg/config/"
 cp -R docs/*.adoc docs/*.md docs/config-examples docs/release-notes docs/util "$pkg/docs/"
