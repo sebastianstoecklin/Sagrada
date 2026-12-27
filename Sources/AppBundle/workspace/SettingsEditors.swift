@@ -44,13 +44,23 @@ struct ValueEdit: Identifiable {
     }
 }
 
-@MainActor struct ConfigurationEditor: View {
+@MainActor struct ConfigurationPane: View {
     @ObservedObject var draft: SettingsDraft
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Text(draft.file?.path ?? "No configuration selected").font(.callout).lineLimit(1).truncationMode(.middle).textSelection(.enabled)
-                Spacer()
+        Form {
+            Section("Configuration file") {
+                if let file = draft.file {
+                    Text(verbatim: file.path).font(.system(.callout, design: .monospaced))
+                        .textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+                }
+                Button { draft.openExternally() } label: {
+                    Label("Open in external editor…", systemImage: "arrow.up.forward.app")
+                }.disabled(!draft.canOpenExternally)
+                if draft.dirty {
+                    Text("Apply or revert your changes before opening the file externally.").font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            Section("Configuration") {
                 Button("Validate") {
                     let result = parseConfig(draft.text)
                     let messages = result.errors.map { $0.description(.error) } + result.warnings.map { $0.description(.warning) }
@@ -59,24 +69,15 @@ struct ValueEdit: Identifiable {
                 Button("Reload") {
                     draft.load()
                     Task { _ = await reloadConfig_nonCancellable() }
-                }.disabled(draft.dirty)
-                Button("Open…") { draft.file?.open(with: getTextEditorToOpenConfig()) }.disabled(draft.file == nil)
+                }.disabled(draft.dirty || draft.saving)
+                Text("Use the sidebar to change settings. Apply checks your changes and backs up the previous file before saving.").font(.caption).foregroundStyle(.secondary)
             }
-            GroupBox {
-                VStack(alignment: .leading, spacing: 14) {
-                    Label("Your configuration", systemImage: "doc.badge.gearshape").font(.headline)
-                    Text("Use the sidebar to change settings. Apply checks your changes and backs up the previous file before saving.")
-                    Divider()
-                    ForEach([("Keyboard shortcuts", "mode."), ("Window rules", "on-window-detected#"), ("Scheduled tasks", "tasks#")], id: \.0) { label, prefix in
-                        LabeledContent(label, value: String(prefix == "mode." ? draft.document.fields.filter { $0.section.hasPrefix(prefix) && $0.section.hasSuffix(".binding") }.count : draft.document.order.filter { $0.hasPrefix(prefix) }.count))
-                    }
-                }.padding(14)
+            Section("Your configuration") {
+                ForEach([("Keyboard Shortcuts", "mode."), ("Window Rules", "on-window-detected#"), ("Scheduled tasks", "tasks#")], id: \.0) { label, prefix in
+                    let count = prefix == "mode." ? draft.document.fields.filter { $0.section.hasPrefix(prefix) && $0.section.hasSuffix(".binding") }.count : draft.document.order.filter { $0.hasPrefix(prefix) }.count
+                    LabeledContent(LocalizedStringKey(label), value: String(count))
+                }
             }
-            DisclosureGroup("Advanced · Edit source directly") {
-                TextEditor(text: $draft.text).font(.system(.body, design: .monospaced)).padding(8).frame(minHeight: 180)
-                    .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 12))
-            }
-            Spacer()
-        }.padding(20)
+        }.formStyle(.grouped).scrollContentBackground(.hidden)
     }
 }

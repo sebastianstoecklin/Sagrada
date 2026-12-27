@@ -207,7 +207,10 @@
 "Open…" = "Öffnen …";
 "Your configuration" = "Deine Konfiguration";
 "Scheduled tasks" = "Geplante Aufgaben";
-"Advanced · Edit source directly" = "Erweitert · Quelltext direkt bearbeiten";
+"Configuration file" = "Konfigurationsdatei";
+"Open in external editor…" = "Im externen Editor öffnen …";
+"Apply or revert your changes before opening the file externally." = "Übernimm oder verwirf deine Änderungen, bevor du die Datei extern öffnest.";
+"This custom expression is preserved. Use Configuration → Open in external editor to change it." = "Dieser Ausdruck bleibt erhalten. Ändere ihn über Konfiguration → Im externen Editor öffnen.";
 "Use the sidebar to change settings. Apply checks your changes and backs up the previous file before saving." = "Ändere Einstellungen über die Seitenleiste. Anwenden prüft die Änderungen und sichert die bisherige Datei.";
 "Pause" = "Pause";
 "Resume" = "Fortsetzen";

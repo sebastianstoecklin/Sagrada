@@ -95,7 +95,7 @@ struct DisplayGap: Identifiable {
     }
     @ViewBuilder private var editor: some View {
         if unsupported {
-            Text("This custom expression is preserved. Use Configuration → Advanced to edit it directly.")
+            Text("This custom expression is preserved. Use Configuration → Open in external editor to change it.")
         } else if gap {
             VStack(alignment: .leading, spacing: 12) {
                 ForEach($gaps) { $entry in

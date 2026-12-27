@@ -140,6 +140,29 @@ import XCTest
         XCTAssertEqual(try String(contentsOf: file, encoding: .utf8), first)
     }
 
+    func testExternalEditorCreatesDefaultsOnlyWhenNeeded() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("sagrada.toml")
+        let draft = SettingsDraft()
+        draft.load(from: file)
+        XCTAssertTrue(draft.canOpenExternally)
+        XCTAssertEqual(try draft.prepareForExternalEditing(), file)
+        XCTAssertEqual(try Data(contentsOf: file), try Data(contentsOf: defaultConfigUrl))
+        let external = "config-version = 2\n# external"
+        try Data(external.utf8).write(to: file, options: .atomic)
+        XCTAssertEqual(try draft.prepareForExternalEditing(), file)
+        XCTAssertEqual(draft.text, external)
+        draft.put("borders", "width", "3")
+        XCTAssertFalse(draft.canOpenExternally)
+        XCTAssertThrowsError(try draft.prepareForExternalEditing())
+        XCTAssertEqual(try String(contentsOf: file, encoding: .utf8), external)
+        draft.load(from: file)
+        try FileManager.default.removeItem(at: file)
+        XCTAssertThrowsError(try draft.prepareForExternalEditing())
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
+    }
+
     func testBackupAndConcurrentEditProtection() throws {
         let dir = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: false)
@@ -191,7 +214,7 @@ import XCTest
         for page in SettingsPage.allCases {
             let pane: AnyView
             switch page {
-                case .advanced: pane = AnyView(ConfigurationEditor(draft: draft))
+                case .advanced: pane = AnyView(ConfigurationPane(draft: draft))
                 case .status: pane = AnyView(SystemStatus(draft: draft))
                 case .shortcuts: pane = AnyView(ShortcutSettings(draft: draft))
                 default: pane = AnyView(SettingsPane(page: page, settings: WorkspacePreferences.shared, draft: draft))

@@ -145,7 +145,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
                 Group {
                     switch current {
                         case .shortcuts: ShortcutSettings(draft: draft)
-                        case .advanced: ConfigurationEditor(draft: draft)
+                        case .advanced: ConfigurationPane(draft: draft)
                         case .status: SystemStatus(draft: draft)
                         default: SettingsPane(page: current, settings: settings, draft: draft)
                     }

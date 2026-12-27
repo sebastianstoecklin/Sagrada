@@ -187,6 +187,33 @@ struct SettingsDocument {
         }
     }
 
+    var canOpenExternally: Bool { file != nil && !dirty && !saving && !editingSheet }
+
+    // Only materialize the bundled defaults on first use. Never overwrite an
+    // existing configuration, even if another editor just created the file.
+    func prepareForExternalEditing() throws -> URL {
+        guard canOpenExternally, let file else { throw SettingsFailure.changed }
+        if !FileManager.default.fileExists(atPath: file.path) {
+            guard previous == nil else { throw SettingsFailure.changed }
+            let data = Data(original.utf8)
+            try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try data.write(to: file, options: .withoutOverwriting)
+            previous = data
+        }
+        refreshFromDisk()
+        return file
+    }
+
+    func openExternally() {
+        Task { @MainActor in
+            do {
+                let url = try prepareForExternalEditing()
+                _ = try await NSWorkspace.shared.open([url], withApplicationAt: getTextEditorToOpenConfig(),
+                                                      configuration: NSWorkspace.OpenConfiguration())
+            } catch { problem = error.localizedDescription }
+        }
+    }
+
     func put(_ section: String, _ key: String, _ value: String?, rename: String? = nil) {
         text = document.edited(section, key, value, rename: rename)
     }
@@ -206,7 +233,7 @@ struct SettingsDocument {
     }
     enum SettingsFailure: LocalizedError {
         case changed
-        var errorDescription: String? { "The file changed outside Sagrada. Copy your edits, then reload from disk." }
+        var errorDescription: String? { "The file changed outside Sagrada. Note your unsaved changes, then reload from disk." }
     }
     func save() {
         guard let file, !saving else { return }
