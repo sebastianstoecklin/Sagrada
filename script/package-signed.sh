@@ -31,12 +31,13 @@ xcodebuild -project xcode/Sagrada.xcodeproj -scheme Sagrada -configuration Relea
 ditto "$out/DerivedData/Build/Products/Release/Sagrada.app" "$pkg/Sagrada.app"
 for target in "$pkg/Sagrada.app" "$pkg/bin/sagrada"; do
     codesign --verify --deep --strict --all-architectures "$target"
-    codesign -d --extract-certificates "$out/cert" "$target" 2>/dev/null
-    test "$(shasum -a 1 "$out/cert0" | awk '{print toupper($1)}')" = "$fingerprint"
+    prefix="$out/$(basename "$target").cert"
+    codesign -d --extract-certificates="$prefix" "$target"
+    test "$(shasum -a 1 "${prefix}0" | awk '{print toupper($1)}')" = "$fingerprint"
 done
 for binary in "$pkg/Sagrada.app/Contents/MacOS/Sagrada" "$pkg/bin/sagrada"; do
     lipo -verify_arch arm64 x86_64 "$binary"
-    grep -aqF "$commit" "$binary"
+    LC_ALL=C grep -aqF "$commit" "$binary"
 done
 cp README.md LICENSE.txt "$pkg/"
 cp "docs/release-notes/$version.md" "$pkg/RELEASE-NOTES.md"
