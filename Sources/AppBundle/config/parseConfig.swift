@@ -155,6 +155,7 @@ private let configParser: [String: any ParserProtocol<Config>] = [
     modeConfigRootKey: Parser(\.modes, skipParsing(Config().modes)), // Parsed manually
 
     "borders": Parser(\.borders, parseBorders),
+    "desktop": Parser(\.desktop, parseDesktop),
     "scroll-reverser": Parser(\.scrollReverser, parseScrollReverser),
     "dictation": Parser(\.dictation, parseDictation),
     "shortcuts": Parser(\.shortcuts, parseUtilityShortcuts),

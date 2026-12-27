@@ -9,6 +9,10 @@ private struct ShortcutRow: Identifiable {
     let chord: String
     let command: String
     var id: String { section + "/" + key }
+    var title: String {
+        if section == "shortcuts" { return command }
+        return ActionChoice.summary(SettingValues.strings(command) ?? ["Custom action"])
+    }
 }
 
 @MainActor struct ShortcutSettings: View {
@@ -30,7 +34,7 @@ private struct ShortcutRow: Identifiable {
         }
     }
     private var filtered: [ShortcutRow] {
-        rows.filter { query.isEmpty || $0.chord.localizedCaseInsensitiveContains(query) || $0.command.localizedCaseInsensitiveContains(query) }
+        rows.filter { query.isEmpty || $0.chord.localizedCaseInsensitiveContains(query) || $0.title.localizedCaseInsensitiveContains(query) || $0.command.localizedCaseInsensitiveContains(query) }
     }
     var body: some View {
         VStack(spacing: 0) {
@@ -45,6 +49,7 @@ private struct ShortcutRow: Identifiable {
                     TextField("Search actions or keys", text: $query).textFieldStyle(.plain)
                     if !query.isEmpty { Button { query = "" } label: { Image(systemName: "xmark.circle.fill") }.buttonStyle(.plain) }
                 }.padding(9).background(.quaternary.opacity(0.55), in: Capsule())
+                Button { ShortcutOverview.shared.toggle() } label: { Label("Overview", systemImage: "keyboard") }
                 if selected != "shortcuts" {
                     Button { editing = ShortcutRow(section: selected, key: "", chord: "", command: "") } label: { Image(systemName: "plus") }.help("Add shortcut")
                 }
@@ -52,7 +57,7 @@ private struct ShortcutRow: Identifiable {
             List(filtered) { row in
                 Button { editing = row } label: {
                     HStack(spacing: 12) {
-                        Text(row.command.trimmingCharacters(in: CharacterSet(charactersIn: "'\""))).lineLimit(2).truncationMode(.middle).help(row.command)
+                        Text(row.title).lineLimit(2).truncationMode(.middle).help(row.title)
                         Spacer()
                         Text(Self.pretty(row.chord)).font(.system(.body, design: .rounded, weight: .medium))
                             .padding(.horizontal, 10).padding(.vertical, 5).background(.quaternary, in: RoundedRectangle(cornerRadius: 7))
@@ -66,7 +71,7 @@ private struct ShortcutRow: Identifiable {
             .sheet(item: $editing) { row in ShortcutSheet(draft: draft, row: row) }
     }
     static func pretty(_ raw: String) -> String {
-        let glyphs = ["cmd": "⌘", "ctrl": "⌃", "alt": "⌥", "shift": "⇧", "up": "↑", "down": "↓", "left": "←", "right": "→", "enter": "↩", "backtick": "`", "space": "Space", "none": "Off"]
+        let glyphs = ["cmd": "⌘", "ctrl": "⌃", "alt": "⌥", "shift": "⇧", "up": "↑", "down": "↓", "left": "←", "right": "→", "enter": "↩", "backtick": "`", "space": "Space", "none": "Off", "slash": "/", "minus": "−", "equal": "=", "comma": ",", "semicolon": ";", "backspace": "⌫", "rightSquareBracket": "]", "leftSquareBracket": "["]
         return raw.split(separator: "-").map { glyphs[String($0)] ?? ($0.count == 1 ? $0.uppercased() : $0.capitalized) }.joined()
     }
 }
@@ -76,7 +81,7 @@ private struct ShortcutRow: Identifiable {
     let row: ShortcutRow
     @Environment(\.dismiss) private var dismiss
     @State private var chord = ""
-    @State private var command = ""
+    @State private var commands: [String] = []
     @State private var recording = false
     @State private var error: String?
     @State private var listener: Any?
@@ -85,13 +90,14 @@ private struct ShortcutRow: Identifiable {
         VStack(alignment: .leading, spacing: 16) {
             Text(utility ? row.command : "Keyboard Shortcut").font(.title2.bold())
             HStack {
-                TextField("cmd-shift-k", text: $chord).textFieldStyle(.roundedBorder).disabled(recording)
+                Text(chord.isEmpty ? "No combination yet" : ShortcutSettings.pretty(chord)).font(.title3.monospaced()).padding(8).background(.quaternary, in: RoundedRectangle(cornerRadius: 8))
+                Spacer()
                 Button(recording ? "Stop recording" : "Record…") { recording ? stop() : start() }
             }
             if recording { Text("Press a key combination. Escape cancels.").foregroundStyle(.secondary) }
             if !utility {
-                TextField("Command or TOML array", text: $command, axis: .vertical).textFieldStyle(.roundedBorder).lineLimit(1...5)
-                Text("Examples: focus left  ·  ['layout floating tiling', 'mode main']").font(.caption).foregroundStyle(.secondary)
+                Text("Actions run from top to bottom.").font(.callout).foregroundStyle(.secondary)
+                ScrollView { ActionListEditor(commands: $commands, document: draft.document) }.frame(height: 220)
             } else {
                 Button("Disable shortcut") { chord = "none" }.disabled(recording)
             }
@@ -105,8 +111,8 @@ private struct ShortcutRow: Identifiable {
                 Button("Done") { submit() }.keyboardShortcut(.defaultAction).disabled(recording)
             }
         }.padding(24).frame(width: 470)
-            .onAppear { chord = row.chord; command = row.command }
-            .onDisappear { stop() }
+            .onAppear { draft.editingSheet = true; chord = row.chord; commands = SettingValues.strings(row.command) ?? [] }
+            .onDisappear { stop(); draft.editingSheet = false; draft.refreshFromDisk() }
             .onReceive(NotificationCenter.default.publisher(for: NSApplication.didResignActiveNotification)) { _ in stop() }
     }
 
@@ -138,15 +144,14 @@ private struct ShortcutRow: Identifiable {
     }
     private func submit() {
         let key = chord.trimmingCharacters(in: .whitespacesAndNewlines)
-        let raw = command.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !key.isEmpty, !raw.isEmpty, !key.contains("\n") else { error = "Enter a key and command."; return }
+        guard !key.isEmpty, utility || (!commands.isEmpty && !commands.contains("")) else { error = "Record a shortcut and choose an action."; return }
         var candidate = draft.document
         if utility {
             candidate = SettingsDocument(candidate.edited(row.section, row.key, SettingsDocument.quoted(key)))
         } else {
             if key != row.key && candidate.field(row.section, key) != nil { error = "That shortcut is already assigned."; return }
             guard (try? parseBinding(key, .emptyRoot, parseConfig(draft.text).config.keyMapping.resolve()).get()) != nil else { error = "Unknown key combination."; return }
-            let value = ["[", "'", "\""].contains(where: { raw.hasPrefix($0) }) ? raw : SettingsDocument.quoted(raw)
+            let value = commands == SettingValues.strings(row.command) ? row.command : SettingValues.encode(commands)
             candidate = SettingsDocument(candidate.edited(row.section, row.key.isEmpty ? key : row.key, value, rename: key))
         }
         let result = parseConfig(candidate.source)

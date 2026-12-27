@@ -159,6 +159,32 @@ final class WorkspaceFeaturesTest: XCTestCase {
         XCTAssertEqual(input.push(dx: -105, dy: 1, began: true), -105)
     }
 
+    func testFocusBorderFollowsIndividualCorners() {
+        let size = CGSize(width: 240, height: 160)
+        let path = FocusRingCorners(16, 0, 16, 0).path(size: size, width: 3)
+        func painted(_ x: CGFloat, _ y: CGFloat) -> Bool {
+            path.contains(CGPoint(x: x, y: y), using: .evenOdd)
+        }
+        XCTAssertFalse(painted(1, 1))
+        XCTAssertTrue(painted(239, 1))
+        XCTAssertFalse(painted(239, 159))
+        XCTAssertTrue(painted(1, 159))
+        XCTAssertTrue(painted(120, 2.9))
+        XCTAssertFalse(painted(120, 3.1))
+        XCTAssertFalse(painted(120, 80))
+    }
+
+    func testFocusBorderKeepsItsInsideEdgeAtDifferentWidths() {
+        let corners = FocusRingCorners(16, 16, 16, 16)
+        for width: CGFloat in [1, 2, 8, 24] {
+            let size = CGSize(width: 300 + 2 * width, height: 200 + 2 * width)
+            let path = corners.path(size: size, width: width)
+            XCTAssertEqual(path.boundingBoxOfPath, CGRect(origin: .zero, size: size))
+            XCTAssertTrue(path.contains(CGPoint(x: width - 0.5, y: 100), using: .evenOdd))
+            XCTAssertFalse(path.contains(CGPoint(x: width + 0.5, y: 100), using: .evenOdd))
+        }
+    }
+
     func testOverlayCoordinatesAndFilters() {
         XCTAssertEqual(WorkspaceOverlays.appKitFrame(frame, primaryHeight: 900), CGRect(x: 120, y: 270, width: 800, height: 550))
         var settings = BordersConfig()

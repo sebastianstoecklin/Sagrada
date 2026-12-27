@@ -150,24 +150,41 @@ struct SettingsDocument {
     }
 
     func load() {
+        switch findCustomConfigUrl() {
+            case .file(let url): load(from: url.resolvingSymlinksInPath())
+            case .noCustomConfigExists:
+                load(from: serverArgs.configLocation.map { URL(filePath: $0) } ?? FileManager.default.homeDirectoryForCurrentUser.appending(path: configDotfileName))
+            case .ambiguousConfigError: problem = "Multiple config files found. Resolve the conflict before editing."; file = nil
+        }
+    }
+
+    func load(from target: URL) {
         do {
-            let target: URL
-            switch findCustomConfigUrl() {
-                case .file(let url): target = url.resolvingSymlinksInPath()
-                case .noCustomConfigExists:
-                    target = serverArgs.configLocation.map { URL(filePath: $0) } ?? FileManager.default.homeDirectoryForCurrentUser.appending(path: configDotfileName)
-                case .ambiguousConfigError: problem = "Multiple config files found. Resolve the conflict before editing."; file = nil; return
-            }
             guard target.standardizedFileURL != defaultConfigUrl.standardizedFileURL else { throw CocoaError(.fileWriteNoPermission) }
             let bytes = FileManager.default.fileExists(atPath: target.path) ? try Data(contentsOf: target) : nil
             let data = try bytes ?? Data(contentsOf: defaultConfigUrl)
             guard let source = String(data: data, encoding: .utf8) else { throw CocoaError(.fileReadInapplicableStringEncoding) }
             previous = bytes
+            reportedConflict = false
             file = target
             original = source
             text = source
             problem = nil
         } catch { file = nil; problem = error.localizedDescription }
+    }
+
+    // A sheet may hold unsaved changes before the first edit to the source.
+    var editingSheet = false
+    private var reportedConflict = false
+    func refreshFromDisk() {
+        guard let file, !saving, !editingSheet else { return }
+        let current = try? Data(contentsOf: file)
+        if current == previous { reportedConflict = false; return }
+        if !dirty { load(from: file) }
+        else if !reportedConflict {
+            reportedConflict = true
+            problem = SettingsFailure.changed.localizedDescription
+        }
     }
 
     func put(_ section: String, _ key: String, _ value: String?, rename: String? = nil) {

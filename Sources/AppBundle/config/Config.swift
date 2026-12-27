@@ -53,6 +53,7 @@ struct Config: ConvenienceMutable {
     var execConfig: ExecConfig = ExecConfig()
     var focusFollowsMouse: FocusFollowsMouse = FocusFollowsMouse()
     var borders = BordersConfig()
+    var desktop = DesktopConfig()
     var scrollReverser = ScrollReverserConfig()
     var dictation = DictationConfig()
     var shortcuts = UtilityShortcuts()

@@ -53,6 +53,7 @@ struct ReloadConfigResult {
         resetHotKeys()
         config = parseResult.config
         configUrl = result.configUrl
+        if !isUnitTest, forceConfigUrl == nil { WorkspacePreferences.shared.apply(config.desktop) }
         await activateMode_nonCancellable(activeMode)
         syncStartAtLogin()
         syncFocusFollowsMouse(config)

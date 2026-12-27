@@ -9,30 +9,6 @@ struct ValueEdit: Identifiable {
     let raw: String
 }
 
-@MainActor struct ValueEditor: View {
-    @ObservedObject var draft: SettingsDraft
-    let item: ValueEdit
-    @State private var key = ""
-    @State private var raw = ""
-    @Environment(\.dismiss) private var dismiss
-    var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text(item.label).font(.title2.bold())
-            if item.key.isEmpty { TextField("Key", text: $key).textFieldStyle(.roundedBorder) }
-            Text("TOML value").foregroundStyle(.secondary)
-            TextEditor(text: $raw).font(.system(.body, design: .monospaced)).frame(height: 110).border(.quaternary)
-            HStack {
-                if draft.document.field(item.section, item.key) != nil {
-                    Button("Remove", role: .destructive) { draft.put(item.section, item.key, nil); dismiss() }
-                }
-                Spacer()
-                Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
-                Button("Done") { draft.put(item.section, key, raw); dismiss() }.keyboardShortcut(.defaultAction)
-                    .disabled(key.isEmpty || raw.isEmpty || (item.key.isEmpty && draft.document.field(item.section, key) != nil))
-            }
-        }.padding(24).frame(width: 480).onAppear { key = item.key; raw = item.raw }
-    }
-}
 
 @MainActor struct TaskTriggerEditor: View {
     @ObservedObject var draft: SettingsDraft
@@ -86,10 +62,21 @@ struct ValueEdit: Identifiable {
                 }.disabled(draft.dirty)
                 Button("Open…") { draft.file?.open(with: getTextEditorToOpenConfig()) }.disabled(draft.file == nil)
             }
-            TextEditor(text: $draft.text).font(.system(.body, design: .monospaced)).padding(8)
-                .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 12))
-            Text("Full TOML source, including custom modes, environment variables and monitor-specific settings. Apply validates and backs up the previous file.")
-                .font(.caption).foregroundStyle(.secondary)
+            GroupBox {
+                VStack(alignment: .leading, spacing: 14) {
+                    Label("Your configuration", systemImage: "doc.badge.gearshape").font(.headline)
+                    Text("Use the sidebar to change settings. Apply checks your changes and backs up the previous file before saving.")
+                    Divider()
+                    ForEach([("Keyboard shortcuts", "mode."), ("Window rules", "on-window-detected#"), ("Scheduled tasks", "tasks#")], id: \.0) { label, prefix in
+                        LabeledContent(label, value: String(prefix == "mode." ? draft.document.fields.filter { $0.section.hasPrefix(prefix) && $0.section.hasSuffix(".binding") }.count : draft.document.order.filter { $0.hasPrefix(prefix) }.count))
+                    }
+                }.padding(14)
+            }
+            DisclosureGroup("Advanced · Edit source directly") {
+                TextEditor(text: $draft.text).font(.system(.body, design: .monospaced)).padding(8).frame(minHeight: 180)
+                    .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 12))
+            }
+            Spacer()
         }.padding(20)
     }
 }

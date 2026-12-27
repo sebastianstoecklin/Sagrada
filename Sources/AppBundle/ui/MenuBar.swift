@@ -10,6 +10,7 @@ struct TrayMenuContent: View {
     var body: some View {
         if viewModel.axPermissionStatus == .granted {
             Button("Settings…") { WorkspacePreferences.shared.open() }.keyboardShortcut(",", modifiers: .command)
+            Button("Keyboard Shortcuts…") { ShortcutOverview.shared.toggle() }
             Button(viewModel.isEnabled ? "Pause Tiling" : "Resume Tiling") {
                 Task.startUnstructured {
                     try await runLightSession(.menuBarButton, .forceRun) {
@@ -29,7 +30,7 @@ struct TrayMenuContent: View {
             ScratchpadMenu().disabled(!viewModel.isEnabled)
         } else {
             Button("Grant Accessibility…") {
-                viewModel.axPermissionStatus = .waitingWithPrompt
+                openAccessibilitySettings()
             }
         }
         ScreenshotsMenu()
@@ -53,7 +54,7 @@ struct TrayMenuContent: View {
 
 @MainActor
 public func menuBar(viewModel: TrayMenuModel) -> some Scene {
-    MenuBarExtra(isInserted: .constant(!interactiveWorkspaceIndicatorsAvailable)) {
+    MenuBarExtra {
         TrayMenuContent(viewModel: viewModel)
     } label: {
         switch (viewModel.axPermissionStatus, viewModel.isEnabled) {

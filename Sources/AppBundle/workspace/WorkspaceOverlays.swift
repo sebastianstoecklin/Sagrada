@@ -1,6 +1,58 @@
 import AppKit
 import Common
 import SwiftUI
+import PrivateApi
+
+struct FocusRingCorners {
+    let topLeft, topRight, bottomRight, bottomLeft: CGFloat
+
+    init(windowID: CGWindowID) {
+        let corners = SagradaWindowCornerRadii(windowID)
+        if corners.available {
+            self.init(corners.topLeft, corners.topRight, corners.bottomRight, corners.bottomLeft)
+        } else {
+            let fallback: CGFloat
+            if #available(macOS 26, *) { fallback = 16 } else { fallback = 10 }
+            self.init(fallback, fallback, fallback, fallback)
+        }
+    }
+
+    init(_ topLeft: CGFloat, _ topRight: CGFloat, _ bottomRight: CGFloat, _ bottomLeft: CGFloat) {
+        self.topLeft = topLeft
+        self.topRight = topRight
+        self.bottomRight = bottomRight
+        self.bottomLeft = bottomLeft
+    }
+
+    // Both paths are built in top-down window coordinates. The inside edge stays
+    // on the actual window; growing the outside must not round square corners.
+    func path(size: CGSize, width: CGFloat) -> CGPath {
+        let bounds = CGRect(origin: .zero, size: size)
+        let window = bounds.insetBy(dx: width, dy: width)
+        let limit = min(window.width, window.height) / 2
+        let path = CGMutablePath()
+        guard limit > 0 else { return path }
+        for inset in [CGFloat.zero, width] {
+            let rect = bounds.insetBy(dx: inset, dy: inset)
+            func radius(_ r: CGFloat) -> CGFloat { r > 0 ? min(limit, r) + (width - inset) : 0 }
+            let tl = radius(topLeft), tr = radius(topRight), br = radius(bottomRight), bl = radius(bottomLeft)
+            if #available(macOS 14, *) {
+                let shape = UnevenRoundedRectangle(topLeadingRadius: tl, bottomLeadingRadius: bl,
+                                                   bottomTrailingRadius: br, topTrailingRadius: tr, style: .continuous)
+                path.addPath(shape.path(in: rect).cgPath)
+            } else {
+                let a = CGPoint(x: rect.minX, y: rect.minY), b = CGPoint(x: rect.maxX, y: rect.minY)
+                let c = CGPoint(x: rect.maxX, y: rect.maxY), d = CGPoint(x: rect.minX, y: rect.maxY)
+                path.move(to: CGPoint(x: rect.midX, y: rect.minY))
+                for (corner, next, r) in [(b, c, tr), (c, d, br), (d, a, bl), (a, b, tl)] {
+                    if r == 0 { path.addLine(to: corner) } else { path.addArc(tangent1End: corner, tangent2End: next, radius: r) }
+                }
+                path.closeSubpath()
+            }
+        }
+        return path
+    }
+}
 
 @MainActor
 final class WorkspaceOverlays {
@@ -9,6 +61,12 @@ final class WorkspaceOverlays {
     private var hideHUD: Task<Void, Never>?
     private var draw: Task<Void, Never>?
     private lazy var ring = overlay()
+    private lazy var outline: CAShapeLayer = {
+        let shape = CAShapeLayer()
+        shape.fillRule = .evenOdd
+        ring.contentView?.layer?.addSublayer(shape)
+        return shape
+    }()
     private lazy var hud = overlay()
     private var hudView: NSHostingView<WorkspaceHUD>?
 
@@ -47,9 +105,10 @@ final class WorkspaceOverlays {
         lastWorkspace = workspace.name
         if !prefs.hud { hud.orderOut(nil) }
         let settings = config.borders
-        let width = CGFloat(prefs.width ?? settings.width)
-        guard prefs.border ?? settings.enabled, width > 0, workspace.windowMode == .tiling,
-              let window = focus.windowOrNil as? MacWindow, window.layoutReason == .standard,
+        let width = CGFloat(settings.width)
+        guard settings.enabled, width > 0, workspace.windowMode == .tiling,
+              let window = focus.windowOrNil as? MacWindow, case .tilingContainer = window.windowParentCases,
+              window.layoutReason == .standard,
               !window.isFullscreen, !window.isHiddenInCorner, Self.allowed(window.macApp.name ?? "", by: settings) else {
             ring.orderOut(nil)
             return
@@ -62,19 +121,27 @@ final class WorkspaceOverlays {
                 return
             }
             let frame = Self.appKitFrame(rect.axFrame, primaryHeight: mainMonitorInfo.height).insetBy(dx: -width, dy: -width)
-            let color = prefs.color ?? settings.activeColor
+            let color = settings.activeColor
             let argb = UInt32(color.dropFirst(2), radix: 16) ?? 0xffe2e2e3
             func component(_ shift: Int) -> CGFloat { CGFloat((argb >> shift) & 255) / 255 }
-            let layer = ring.contentView?.layer
-            layer?.borderColor = NSColor(srgbRed: component(16), green: component(8), blue: component(0), alpha: component(24)).cgColor
-            layer?.borderWidth = width
-            layer?.cornerRadius = settings.style == "square" ? 0 : 10 + width
+            let corners = FocusRingCorners(windowID: window.windowId)
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
             if ring.frame != frame { ring.setFrame(frame, display: true) }
+            outline.frame = CGRect(origin: .zero, size: frame.size)
+            outline.contentsScale = ring.backingScaleFactor
+            outline.fillColor = NSColor(srgbRed: component(16), green: component(8), blue: component(0), alpha: component(24)).cgColor
+            let path = corners.path(size: frame.size, width: width)
+            let flip = CGAffineTransform(a: 1, b: 0, c: 0, d: -1, tx: 0, ty: frame.height)
+            let transformed = CGMutablePath()
+            transformed.addPath(path, transform: ring.contentView?.isFlipped == true ? .identity : flip)
+            outline.path = transformed
+            CATransaction.commit()
             ring.order(.above, relativeTo: Int(window.windowId))
         }
     }
 
-    func showHUD(_ workspace: Workspace) {
+    func showHUD(_ workspace: Workspace, top: Bool? = nil, duration: Double? = nil) {
         hideHUD?.cancel()
         let monitor = workspace.workspaceMonitor
         let screen = Self.appKitFrame(monitor.visibleRect.axFrame, primaryHeight: mainMonitorInfo.height)
@@ -85,23 +152,23 @@ final class WorkspaceOverlays {
             $0 === workspace || ($0.workspaceMonitor.rect.topLeftCorner == monitor.rect.topLeftCorner &&
                 (!$0.isEffectivelyEmpty || config.persistentWorkspaces.contains($0.name)))
         }
-        let limit = max(1, min(9, Int((screen.width - 110) / 82)))
+        let limit = max(1, min(9, Int((screen.width - 110) / 98)))
         let start = max(0, min((local.firstIndex(of: workspace) ?? 0) - limit / 2, local.count - limit))
-        let items = local.dropFirst(start).prefix(limit).map { WorkspaceHUD.Item(id: $0.name, occupied: !$0.isEffectivelyEmpty) }
+        let items = local.dropFirst(start).prefix(limit).map { WorkspaceHUD.Item($0) }
         let content = WorkspaceHUD(items: items, selected: workspace.name, floating: workspace.windowMode == .floating,
                                    count: workspace.allLeafWindowsRecursive.count)
         let host = hudView ?? NSHostingView(rootView: content)
         if hudView == nil { hudView = host; hud.contentView = host }
         host.rootView = content
         let size = host.fittingSize
-        let y = prefs.hudTop ? screen.maxY - size.height - 24 : screen.minY + 32
+        let y = (top ?? prefs.hudTop) ? screen.maxY - size.height - 24 : screen.minY + 32
         hud.setFrame(CGRect(x: screen.midX - size.width / 2, y: y, width: size.width, height: size.height).integral, display: true)
         let motion = !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         if !hud.isVisible && motion { hud.alphaValue = 0 }
         hud.orderFrontRegardless()
         fadeHUD(to: 1, animated: motion)
         hideHUD = Task {
-            try? await Task.sleep(for: .seconds(prefs.hudDuration))
+            try? await Task.sleep(for: .seconds(duration ?? prefs.hudDuration))
             guard !Task.isCancelled else { return }
             fadeHUD(to: 0, animated: motion)
             if motion { try? await Task.sleep(for: .milliseconds(180)) }

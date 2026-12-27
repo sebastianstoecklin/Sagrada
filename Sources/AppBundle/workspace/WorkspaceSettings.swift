@@ -6,24 +6,18 @@ import SwiftUI
 final class WorkspacePreferences: ObservableObject {
     static let shared = WorkspacePreferences()
     private let defaults: UserDefaults
-    @Published var memory: Bool { didSet {
-        defaults.set(memory, forKey: "rememberWindows")
-        if memory { WindowJournal.shared.scheduleSnapshot() } else { WindowJournal.shared.forget() }
-    } }
-    @Published var stableTabs: Bool { didSet { defaults.set(stableTabs, forKey: "stableTabs") } }
-    @Published var hud: Bool { didSet { defaults.set(hud, forKey: "workspaceHUD"); WorkspaceOverlays.shared.update() } }
-    @Published var hudTop: Bool { didSet { defaults.set(hudTop, forKey: "workspaceHUDTop") } }
-    @Published var hudDuration: Double { didSet { defaults.set(hudDuration, forKey: "workspaceHUDDuration") } }
-    @Published var swipe: Bool { didSet { defaults.set(swipe, forKey: "workspaceSwipe"); WorkspaceSwipe.shared.enable(swipe) } }
-    @Published var reverseSwipe: Bool { didSet { defaults.set(reverseSwipe, forKey: "reverseSwipe") } }
-    @Published var skipEmpty: Bool { didSet { defaults.set(skipEmpty, forKey: "skipEmptyWorkspaces") } }
-    @Published var scratchKeys: Bool { didSet {
-        defaults.set(scratchKeys, forKey: "scratchKeys")
-        Task { await activateMode_nonCancellable(activeMode) }
-    } }
-    @Published var border: Bool? { didSet { save(border, "nativeFocusBorder") } }
-    @Published var width: Int? { didSet { save(width, "nativeFocusWidth") } }
-    @Published var color: String? { didSet { save(color, "nativeFocusColor") } }
+    @Published private(set) var memory: Bool
+    @Published private(set) var stableTabs: Bool
+    @Published private(set) var hud: Bool
+    @Published private(set) var hudTop: Bool
+    @Published private(set) var hudDuration: Double
+    @Published private(set) var swipe: Bool
+    @Published private(set) var reverseSwipe: Bool
+    @Published private(set) var skipEmpty: Bool
+    @Published private(set) var scratchKeys: Bool
+    var border: Bool? { defaults.object(forKey: "nativeFocusBorder") as? Bool }
+    var width: Int? { defaults.object(forKey: "nativeFocusWidth") as? Int }
+    var color: String? { defaults.string(forKey: "nativeFocusColor") }
     private var window: NSWindow?
     private let draft = SettingsDraft()
 
@@ -39,18 +33,29 @@ final class WorkspacePreferences: ObservableObject {
         _reverseSwipe = Published(initialValue: d.bool(forKey: "reverseSwipe"))
         _skipEmpty = Published(initialValue: d.object(forKey: "skipEmptyWorkspaces") as? Bool ?? true)
         _scratchKeys = Published(initialValue: d.object(forKey: "scratchKeys") as? Bool ?? true)
-        _border = Published(initialValue: d.object(forKey: "nativeFocusBorder") as? Bool)
-        _width = Published(initialValue: d.object(forKey: "nativeFocusWidth") as? Int)
-        _color = Published(initialValue: d.string(forKey: "nativeFocusColor"))
     }
 
-    private func save(_ value: Any?, _ key: String) {
-        defaults.set(value, forKey: key)
-        WorkspaceOverlays.shared.update()
+    func apply(_ desktop: DesktopConfig) {
+        let legacy = WorkspacePreferences(defaults: defaults)
+        let previousMemory = memory, previousSwipe = swipe
+        memory = desktop.memory ?? legacy.memory
+        stableTabs = desktop.stableTabs ?? legacy.stableTabs
+        hud = desktop.hud ?? legacy.hud
+        hudTop = desktop.hudTop ?? legacy.hudTop
+        hudDuration = desktop.hudMilliseconds.map { Double($0) / 1000 } ?? legacy.hudDuration
+        swipe = desktop.swipe ?? legacy.swipe
+        reverseSwipe = desktop.reverseSwipe ?? legacy.reverseSwipe
+        skipEmpty = desktop.skipEmpty ?? legacy.skipEmpty
+        scratchKeys = desktop.scratchKeys ?? legacy.scratchKeys
+        if previousMemory != memory {
+            if memory { WindowJournal.shared.scheduleSnapshot() } else { WindowJournal.shared.forget() }
+        }
+        if previousSwipe != swipe { WorkspaceSwipe.shared.enable(swipe) }
+        if window?.isVisible == true { draft.refreshFromDisk() }
     }
 
     func open() {
-        if !draft.dirty { draft.load() }
+        if !draft.dirty { draft.load() } else { draft.refreshFromDisk() }
         if window == nil {
             let root = WorkspaceSettings(settings: self, draft: draft)
             let panel = NSWindow(contentViewController: NSHostingController(rootView: root))
@@ -141,7 +146,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
                 }.frame(maxWidth: .infinity, maxHeight: .infinity)
                 HStack(spacing: 12) {
                     Image(systemName: draft.dirty ? "circle.fill" : "checkmark.circle.fill").foregroundStyle(draft.dirty ? Color.orange : .secondary).font(.caption)
-                    Text(draft.dirty ? "Unsaved configuration" : "Local preferences apply immediately").font(.callout).foregroundStyle(.secondary)
+                    Text(draft.dirty ? "Unsaved changes · Apply to save" : "Configuration saved").font(.callout).foregroundStyle(.secondary)
                     Spacer()
                     Button("Revert") { discard = true }.disabled(!draft.dirty)
                     Button("Apply") { draft.save() }.keyboardShortcut("s", modifiers: .command).buttonStyle(.borderedProminent).disabled(!draft.dirty || draft.saving || draft.file == nil)
@@ -155,7 +160,8 @@ enum SettingsPage: String, CaseIterable, Identifiable {
                 }
         }
         .frame(minWidth: 790, idealWidth: 940, minHeight: 540, idealHeight: 660)
-        .confirmationDialog("Discard unsaved TOML edits?", isPresented: $discard) {
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in draft.refreshFromDisk() }
+        .confirmationDialog("Discard unsaved changes?", isPresented: $discard) {
             Button("Reload from disk", role: .destructive) { draft.load() }
         }
         .alert("Configuration", isPresented: Binding(get: { draft.problem != nil }, set: { if !$0 { draft.problem = nil } })) {

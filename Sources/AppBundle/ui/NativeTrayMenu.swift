@@ -11,6 +11,7 @@ final class NativeTrayMenu: NSMenu {
         autoenablesItems = false
         if model.axPermissionStatus == .granted {
             add("Settings…", to: self, symbol: "gearshape", shortcut: ",") { WorkspacePreferences.shared.open() }
+            add("Keyboard Shortcuts…", to: self, symbol: "keyboard") { ShortcutOverview.shared.toggle() }
             add(model.isEnabled ? "Pause Tiling" : "Resume Tiling", to: self, symbol: model.isEnabled ? "pause.circle" : "play.circle") {
                 Task { @MainActor in
                     try? await runLightSession(.menuBarButton, .forceRun) {
@@ -32,7 +33,7 @@ final class NativeTrayMenu: NSMenu {
                 add("Return to Original Workspace", to: scratch) { Scratchpad.shared.perform(.release) }
             }
         } else {
-            add("Grant Accessibility…", to: self, symbol: "accessibility") { model.axPermissionStatus = .waitingWithPrompt }
+            add("Grant Accessibility…", to: self, symbol: "accessibility") { openAccessibilitySettings() }
         }
         let screenshots = submenu("Screenshots", "camera.viewfinder")
         for capture in Screenshots.Capture.allCases {

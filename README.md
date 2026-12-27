@@ -52,7 +52,7 @@ Requires **macOS 13+** on **Apple Silicon or Intel**. No Xcode is needed for the
 
 - **Manual window arrangement in Floating workspaces:** `⌘⌃U/I/J/K` for top-left/top-right/bottom-left/bottom-right quadrants; `⌘⌃F/G/H` for left/center/right thirds; `⌘⌃` + arrows for halves; `⌘⌃Enter` to maximize within the usable display area.
 - `⌘⌃C` centers; `⌘⌃+` grows and `⌘⌃-` shrinks by 40 points per dimension, centered and constrained to the display. App minimum sizes still apply.
-- **`⌘⌃Space` toggles workspace Tiling / Floating**, while `⌘⌥F` still toggles a single window. Snapping actions only apply in Floating workspaces.
+- **`⌘⌥T` toggles workspace Tiling / Floating**, while `⌘⌥F` still toggles a single window. Snapping actions only apply in Floating workspaces.
 - Floating workspaces have **no JankyBorders**, even alongside a tiled workspace on another display. Returning to Tiling restores borders.
 - Existing users: update your shortcuts from the bundled config; configuration files are not overwritten on app update. Join now uses `⌘⌥` + arrows in all four directions; `⌘⌃` + arrows arrange Floating halves. Service-mode joins remain available.
 - See [0.6 release notes](docs/release-notes/0.6.0.md).
@@ -124,6 +124,8 @@ No configuration migration is required. See the [0.4.5 release notes](docs/relea
 
 ## Configuration
 
+[Version 0.7.0](docs/release-notes/0.7.0.md) includes the workspace HUD, graphical settings, shortcut overview, local dictation and window recovery. The distributed app and CLI are self-signed, not notarized.
+
 Use `~/.sagrada.toml` or `$XDG_CONFIG_HOME/sagrada/sagrada.toml`, then choose **Settings → Configuration → Reload**. See the [bundled config](docs/config-examples/default-config.toml) and [upstream guide](https://nikitabobko.github.io/AeroSpace/guide) for the full settings.
 
 Top-level options belong before any `[table]` headers:
@@ -151,9 +153,9 @@ Workspace-wide floating is native; no helper or detection callback is required. 
 
 ### Workspace features (feature branch)
 
-Right-click the workspace indicators and choose **Settings…**. The sidebar uses native Liquid Glass on macOS 26+ and system materials on older systems. Local preferences (including HUD, gestures and focus ring overrides) apply immediately. **Apply** (⌘S) validates, saves and reloads TOML changes. The previous file is copied to `<config>.sagrada-backup`; external changes block saving until you reload. **Revert** discards TOML edits only. **Configuration** contains the complete editable source, including advanced tables and custom expressions.
+Right-click the workspace indicators and choose **Settings…**. The sidebar uses native Liquid Glass on macOS 26+ and system materials on older systems. **Apply** (⌘S) validates, saves and reloads the same TOML file, including `[desktop]` preferences for gestures, HUD and window memory, and `[borders]` for the focus ring. When a desktop key is absent, preferences from earlier versions are used as fallback. Workspace mode changes and session controls are live actions. The previous file is copied to `<config>.sagrada-backup`. External changes refresh a clean draft on reload or when returning to Settings. Unsaved changes are protected against overwrites. **Revert** reloads the file. **Configuration → Advanced** keeps the full source available for custom configurations.
 
-**Shortcuts** lists bindings by mode. Search by command or key, click a row to record a chord or edit its command, or use **+** to add a binding. The Utilities group edits `[shortcuts]` aliases for dictation, scratchpad and screenshots; use `'none'` to disable an alias. Mode bindings take priority. System and third-party shortcuts can still conflict. Use **General** to change the key mapping and **Window Rules** for detection rules, callbacks and command environment.
+**⌘⌥K** or **Keyboard Shortcuts…** in the status menu opens a searchable overview of loaded bindings. Press Escape to close it. Under **Shortcuts**, record a combination, pick actions in order or use **+** to add a binding. The Utilities group edits `[shortcuts]` aliases for the overview (`shortcut-overview`), dictation, scratchpad and screenshots; use `'none'` to disable an alias. Mode bindings take priority. System and third-party shortcuts can still conflict. Use **General** to change the key mapping and **Window Rules** for detection rules, callbacks and command environment.
 
 **Workspaces** changes the persisted Tiling/Floating mode for each workspace. Moving from a Floating workspace to a Tiling workspace immediately inserts the window into the destination layout, including moves between monitors. An individual floating window moved between two Tiling workspaces stays floating.
 
@@ -161,12 +163,16 @@ Right-click the workspace indicators and choose **Settings…**. The sidebar use
 - **Memory:** by default `window-memory.json` stores app and process identifiers, title fingerprints (SHA-256, not plain text), workspace names, sizes, slots and split trees. Fingerprints are not encryption. A new process must match an unambiguous app/title pair. A complete matching set of tiled slots restores the split tree at startup; otherwise the current layout is kept. The last 128 historical title-bearing entries are retained in addition to live entries. Turn memory off to clear these records without removing recovery protection.
 - **Tabs:** one disappearing window and one newly focused window from the same app at the same bounds (±3 points) can share one logical slot. The workspace, parent, index and weight stay in place. Ambiguous changes use normal window detection instead.
 - **Trackpad:** enable horizontal swipes under **Mouse & Trackpad**. Use a macOS swipe gesture or hold Control and scroll horizontally with two fingers. The display under the pointer is used; empty workspaces are skipped by default, with no wrap. This observes events without swallowing them. Disable conflicting macOS shortcuts/gestures if necessary.
-- **HUD:** a nonactivating glass strip shows nearby workspaces, occupancy dots, the active mode and window count. Choose top or bottom, adjust duration (0.5–3 seconds), preview or disable it under **Appearance**. Animations respect Reduce Motion.
+- **HUD:** a nonactivating glass strip shows nearby workspaces with one app icon per window (up to three icons plus an overflow count), the active mode and window count. Choose top or bottom, adjust duration (0.5–3 seconds), preview or disable it under **Appearance**. Animations respect Reduce Motion.
 - **Scratchpad:** use **Scratchpad → Store Focused Window** (Control–Option–Shift–backtick), then **Show / Hide** (Control–Option–backtick) to summon it centered on the current workspace or minimize it. **Return to Original Workspace** releases it. Only one window is stored; assigning another returns the previous one. The slot is session-only and uses native minimization, so a hidden window remains accessible in the Dock. Explicit bindings have priority; shortcuts use the physical ANSI grave key.
 
 ### Dictation
 
-Hold **⌥Space** to dictate with Apple Speech. Release to insert the final text into the active app without changing the clipboard. On first use, grant microphone and speech recognition access, then hold the shortcut again. A configured `alt-space` binding takes precedence. Sessions stop after 55 seconds. Changing the foreground app or detected focused field discards the result. Some apps ignore synthetic keystrokes.
+Hold **⌥Space** to dictate with Apple Speech. Release to insert the final text (55 seconds maximum). On first use, grant microphone and speech recognition access, then hold the shortcut again. A configured `alt-space` binding takes precedence.
+
+Double-tap **⌥Space** for continuous dictation without an app-imposed time limit. Press the shortcut once to stop and finish the last segment. The timer shows recording time; click Pause or Resume to control recording. Requires macOS 26+ and an installed local SpeechTranscriber model for the selected language. Continuous dictation stays active across app, window and workspace switches. Each confirmed segment goes to the field focused when recognition finishes, including terminal prompts. Segments without a recognized input target, in detected password fields or during macOS Secure Input are skipped, not queued. Pause before entering sensitive information: the microphone remains active and not all apps identify passwords. Short dictation still discards the result if the original app or detected field has changed.
+
+Both modes send Unicode keystrokes, replacing line breaks and control characters with spaces. Sagrada does not press Enter, write a recording or transcript file, or change the clipboard. Some apps ignore synthetic keystrokes. In a terminal, check the active prompt before speaking: accessibility focus may not distinguish panes or indicate a shell password prompt.
 
 ```toml
 [dictation]
@@ -205,7 +211,7 @@ The existing **⌥⇧3/4/5** aliases also forward to macOS. Workspace bindings r
 
 ### Borders
 
-The native focus ring uses `[borders]` → `enabled`, `width` (default 2 pt, range 0–100), `active-color` (`0xAARRGGBB`), `style` (`square` or rounded) and comma-separated app names in `blacklist` / `whitelist`. Settings overrides take precedence; choose **Use TOML color, width and visibility** to remove them. Older `inactive-color`, `background-color`, `hidpi` and `ax-focus` fields are accepted for compatibility but do not change this focus-only ring.
+The native focus ring uses `[borders]` → `enabled`, `width` (default 2 pt, range 0–100), `active-color` (`0xAARRGGBB`) and comma-separated app names in `blacklist` / `whitelist`. Corners follow the focused window’s reported radii automatically, with a system-version fallback when unavailable. The legacy `style` key is accepted but ignored. Appearance edits these values directly in the configuration file. Older `inactive-color`, `background-color`, `hidpi` and `ax-focus` fields are accepted for compatibility but do not change this focus-only ring.
 
 ### Reverse scrolling
 
@@ -263,7 +269,7 @@ cd Sagrada
 open .release
 ```
 
-Copy **Sagrada.app** to Applications. This produces an ad-hoc signed local build; no Apple Developer membership is required.
+Copy **Sagrada.app** to Applications. This produces an ad-hoc signed local build; no Apple Developer membership is required. For a signed universal package from the committed tree, use `./script/package-signed.sh` with the `sagrada-codesign-certificate` identity in your keychain. It writes to a new directory under `.release` and does not publish or install anything.
 
 For development and testing, see [development notes](dev-docs/development.md), [architecture](dev-docs/architecture.md), and [contributing](CONTRIBUTING.md). Artwork regeneration is documented in the [branding notes](docs/assets/branding/README.md).
 

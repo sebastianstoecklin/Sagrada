@@ -45,6 +45,48 @@ import XCTest
         XCTAssertTrue(changed.contains("inner.horizontal = 7"))
     }
 
+    func testStructuredValuesPreserveQuotedActionsAndDisplayOverrides() throws {
+        let actions = ["exec-and-forget echo 'one, two' # three", "mode main"]
+        XCTAssertEqual(SettingValues.strings(SettingValues.encode(actions)), actions)
+        XCTAssertEqual(SettingValues.strings("[\n 'focus left', # ignored\n 'focus right',\n]"), ["focus left", "focus right"])
+        XCTAssertEqual(SettingValues.strings("['secondary', 1]"), ["secondary", "1"])
+        XCTAssertEqual(SettingValues.strings("'layout floating'"), ["layout floating"])
+        XCTAssertNil(SettingValues.strings("{unknown = true}"))
+        let gaps = try XCTUnwrap(DisplayGap.decode("[{ monitor.'Built-in Retina' = 12 }, { monitor.secondary = 8 }, 4]"))
+        XCTAssertEqual(gaps.map(\.points), [12, 8, 4])
+        let raw = DisplayGap.encode(gaps)
+        XCTAssertEqual(DisplayGap.decode(raw)?.map(\.display), ["Built-in Retina", "secondary", ""])
+        XCTAssertTrue(parseConfig("config-version = 2\n[gaps]\nouter.top = " + raw).errors.isEmpty)
+    }
+
+    func testDesktopSettingsAndOverviewRoundTrip() {
+        let draft = SettingsDraft()
+        draft.text = "config-version = 2\n# keep this comment\n[borders]\nwidth = 2 # width\n"
+        draft.put("desktop", "hud-duration-ms", "1700")
+        draft.put("desktop", "workspace-swipe", "true")
+        draft.put("desktop", "scratchpad-shortcuts", "false")
+        draft.put("borders", "width", "4")
+        let parsed = parseConfig(draft.text)
+        XCTAssertTrue(parsed.errors.isEmpty)
+        XCTAssertEqual(parsed.config.desktop.hudMilliseconds, 1700)
+        XCTAssertEqual(parsed.config.desktop.swipe, true)
+        XCTAssertEqual(parsed.config.desktop.scratchKeys, false)
+        XCTAssertEqual(parsed.config.borders.width, 4)
+        XCTAssertTrue(draft.text.contains("width = 4 # width"))
+        XCTAssertEqual(parsed.config.shortcuts[.overview], "cmd-alt-k")
+        draft.put("shortcuts", "shortcut-overview", "'none'")
+        XCTAssertNil(parseConfig(draft.text).config.shortcuts.resolved(.overview, unlessBound: [:]))
+        draft.put("desktop", "hud-duration-ms", "3001")
+        XCTAssertFalse(parseConfig(draft.text).errors.isEmpty)
+    }
+
+    func testActionCatalogIsValid() {
+        for choice in ActionChoice.catalog {
+            let parsed = parseConfig("config-version = 2\n[mode.main.binding]\nalt-a = " + SettingValues.encode([choice.command]))
+            XCTAssertTrue(parsed.errors.isEmpty, "\(choice.command): \(parsed.errors)")
+        }
+    }
+
     func testTablesAndRepeatedJobs() {
         let original = "config-version = 2\r\n[[tasks]]\r\nname = 'One'\r\nscript = '/bin/true'\r\n[[tasks]]\r\nname = 'Two'\r\nscript = '/bin/true'\r\n"
         var doc = SettingsDocument(original)
@@ -73,6 +115,31 @@ import XCTest
         XCTAssertEqual(ShortcutSettings.pretty("cmd-shift-left"), "⌘⇧←")
     }
 
+    func testExternalChangesRefreshOnlyCleanDrafts() throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: file) }
+        let first = "config-version = 2\n[borders]\nwidth = 2"
+        let next = first + "\n# external"
+        try Data(first.utf8).write(to: file)
+        let draft = SettingsDraft()
+        draft.load(from: file)
+        XCTAssertEqual(draft.text, first)
+        try Data(next.utf8).write(to: file, options: .atomic)
+        draft.refreshFromDisk()
+        XCTAssertEqual(draft.text, next)
+        XCTAssertFalse(draft.dirty)
+        draft.editingSheet = true
+        try Data(first.utf8).write(to: file, options: .atomic)
+        draft.refreshFromDisk()
+        XCTAssertEqual(draft.text, next)
+        draft.put("borders", "width", "5")
+        draft.editingSheet = false
+        draft.refreshFromDisk()
+        XCTAssertNotNil(draft.problem)
+        XCTAssertEqual(draft.document.value("borders", "width"), "5")
+        XCTAssertEqual(try String(contentsOf: file, encoding: .utf8), first)
+    }
+
     func testBackupAndConcurrentEditProtection() throws {
         let dir = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: false)
@@ -93,6 +160,10 @@ import XCTest
         XCTAssertLessThan(hud.fittingSize.height, 95)
         let draft = SettingsDraft()
         draft.text = try String(contentsOf: getDefaultConfigUrlFromProject(), encoding: .utf8)
+        let guide = NSHostingView(rootView: ShortcutGuide())
+        guide.frame = CGRect(x: 0, y: 0, width: 900, height: 600)
+        guide.layoutSubtreeIfNeeded()
+        XCTAssertFalse(guide.subviews.isEmpty)
         let host = NSHostingView(rootView: WorkspaceSettings(settings: WorkspacePreferences.shared, draft: draft))
         host.frame = CGRect(x: 0, y: 0, width: 940, height: 660)
         host.layoutSubtreeIfNeeded()

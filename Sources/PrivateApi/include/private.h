@@ -25,4 +25,11 @@
 // func _AXUIElementGetWindow(_ axUiElement: AXUIElement, _ id: inout CGWindowID) -> AXError
 AXError _AXUIElementGetWindow(AXUIElementRef element, uint32_t *identifier);
 
+// WindowServer geometry in points. A zero radius is a real square corner.
+typedef struct {
+    CGFloat topLeft, topRight, bottomRight, bottomLeft;
+    bool available;
+} SagradaCornerRadii;
+SagradaCornerRadii SagradaWindowCornerRadii(CGWindowID windowID);
+
 #endif

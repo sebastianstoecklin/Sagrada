@@ -13,6 +13,28 @@ final class WorkspaceIndicatorTest: XCTestCase {
                            windowMode: .floating, hasWindows: occupied)
     }
 
+    @available(macOS 14.4, *)
+    func testReopenRestoresHiddenWorkspaceStrip() throws {
+        let model = TrayMenuModel.shared
+        let previous = (model.axPermissionStatus, model.isEnabled, model.workspaces)
+        defer { (model.axPermissionStatus, model.isEnabled, model.workspaces) = previous }
+        model.axPermissionStatus = .granted
+        model.isEnabled = true
+        model.workspaces = [item("1", active: true), item("2")]
+        let bar = NSStatusBar.system
+        let status = bar.statusItem(withLength: NSStatusItem.variableLength)
+        defer { bar.removeStatusItem(status) }
+        let controller = WorkspaceStatusItem(item: status)
+        XCTAssertEqual(status.autosaveName, "SagradaWorkspaceStrip")
+        for _ in 0 ..< 2 {
+            status.isVisible = false
+            controller.show()
+            XCTAssertTrue(status.isVisible)
+            let image = try XCTUnwrap(status.button?.image)
+            XCTAssertEqual(image.size.width, 2 * WorkspaceIndicatorStrip.height + WorkspaceIndicatorStrip.spacing)
+        }
+    }
+
     func testFiveDefaultWorkspacesAndExplicitOverride() {
         XCTAssertEqual(Array(parseConfig("config-version = 2").config.persistentWorkspaces), ["1", "2", "3", "4", "5"])
         XCTAssertEqual(Array(parseConfig("config-version = 2\npersistent-workspaces = ['2', '7']").config.persistentWorkspaces), ["2", "7"])

@@ -4,9 +4,9 @@ import Common
 import CoreText
 import SwiftUI
 
-var interactiveWorkspaceIndicatorsAvailable: Bool {
-    if #available(macOS 14.4, *) { return true }
-    return false
+/// Called after AppKit has finished restoring status items, and on explicit reopen.
+@MainActor public func showWorkspaceStatusItem() {
+    if #available(macOS 14.4, *) { WorkspaceStatusItem.shared.show() }
 }
 
 /// Shared drawing geometry, in menu-bar points (not Retina pixels).
@@ -123,12 +123,15 @@ final class WorkspaceStatusItem: NSObject, NSMenuDelegate {
     private var strip = WorkspaceIndicatorStrip(workspaces: [])
     private var observation: AnyCancellable?
     private var clickGate = WorkspaceIndicatorClickGate()
-    private let stripItem = NSStatusBar.system.statusItem(withLength: 0)
+    private let stripItem: NSStatusItem
     private var menuIsOpen = false
     private var activeMenu: NativeTrayMenu?
 
-    private override init() {
+    init(item: NSStatusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)) {
+        stripItem = item
         super.init()
+        // Never inherit a hidden ordinal slot (Item-0/Item-1) from an older build.
+        stripItem.autosaveName = "SagradaWorkspaceStrip"
         if let host = stripItem.button {
             host.title = ""
             host.target = self
@@ -138,7 +141,12 @@ final class WorkspaceStatusItem: NSObject, NSMenuDelegate {
         observation = model.objectWillChange.sink { [weak self] _ in
             Task { @MainActor [weak self] in self?.refresh() }
         }
+    }
+
+    func show() {
         refresh()
+        stripItem.isVisible = true
+        NSLog("Sagrada workspace strip: visible=\(stripItem.isVisible), button=\(stripItem.button != nil), width=\(stripItem.button?.image?.size.width ?? 0)")
     }
 
     private func refresh() {
@@ -146,17 +154,25 @@ final class WorkspaceStatusItem: NSObject, NSMenuDelegate {
         // Persistent workspaces remain selectable even while empty.
         let workspaces = model.axPermissionStatus == .granted && model.isEnabled
             ? model.workspaces.filter { !$0.isEffectivelyEmpty || $0.isVisible || $0.isFocused || $0.isPersistent } : []
+        let firstStrip = strip.workspaces.isEmpty
         strip = WorkspaceIndicatorStrip(workspaces: workspaces)
         stripItem.length = NSStatusItem.variableLength
+        let waiting = model.axPermissionStatus != .granted
+        host.title = waiting ? "Sagrada" : ""
+        host.imagePosition = waiting ? .imageLeading : .imageOnly
         guard !workspaces.isEmpty else {
             // Keep Enable/permission controls reachable, without a second logo item.
             let symbol = model.axPermissionStatus == .granted ? "pause.circle" : "exclamationmark.triangle"
             host.image = NSImage(systemSymbolName: symbol, accessibilityDescription: "Sagrada menu")
-            host.toolTip = "Sagrada menu"
-            host.setAccessibilityLabel("Sagrada menu")
+            let hint = waiting ? "Sagrada needs Accessibility access. Click to open the menu and grant access." : "Sagrada menu"
+            host.toolTip = hint
+            host.setAccessibilityLabel(hint)
             return
         }
         host.image = strip.image
+        if firstStrip {
+            NSLog("Sagrada workspace strip: workspaces=\(workspaces.count), visible=\(stripItem.isVisible), width=\(host.image?.size.width ?? 0)")
+        }
         host.toolTip = "Click: select workspace or toggle its layout. Right-click: Sagrada menu."
         host.setAccessibilityLabel(workspaces.map { "Workspace \($0.name), \($0.windowMode.title)\($0.isFocused ? ", active" : "")" }.joined(separator: ". "))
     }

@@ -3,10 +3,12 @@ import Common
 import HotKey
 
 enum UtilityShortcut: String, CaseIterable, Sendable {
+    case overview = "shortcut-overview"
     case dictation, scratchpad, store = "store-scratchpad", screen = "screenshot-screen", selection = "screenshot-selection", controls = "screenshot-controls"
     var title: String {
         switch self {
-            case .dictation: "Dictate while holding"
+            case .overview: "Show keyboard shortcuts"
+            case .dictation: "Dictate · hold or double-tap"
             case .scratchpad: "Show or hide scratchpad"
             case .store: "Store focused window"
             case .screen: "Capture entire screen"
@@ -16,6 +18,7 @@ enum UtilityShortcut: String, CaseIterable, Sendable {
     }
     var standard: String {
         switch self {
+            case .overview: "cmd-alt-k"
             case .dictation: "alt-space"
             case .scratchpad: "ctrl-alt-backtick"
             case .store: "ctrl-alt-shift-backtick"

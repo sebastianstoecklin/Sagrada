@@ -94,7 +94,8 @@ struct MessageView: View {
             model.message = nil
         }
         .onAppear {
-            focus = true
+            // Without a MenuBarExtra, SwiftUI can open its first Window at launch.
+            if model.message == nil { dismiss() } else { focus = true }
         }
     }
 }

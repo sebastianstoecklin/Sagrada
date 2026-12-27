@@ -1,5 +1,6 @@
 import AppKit
 import Common
+import Speech
 import SwiftUI
 
 @MainActor struct SettingsPane: View {
@@ -34,8 +35,11 @@ import SwiftUI
             .sheet(item: $editValue) { item in ValueEditor(draft: draft, item: item) }
     }
 
+    private func flag(_ section: String, _ key: String, _ fallback: Bool) -> Binding<Bool> {
+        Binding(get: { draft.document.value(section, key, String(fallback)) == "true" }, set: { draft.put(section, key, String($0)) })
+    }
     private func bool(_ name: String, _ key: String, _ section: String = "", fallback: Bool = false) -> some View {
-        Toggle(name, isOn: Binding(get: { doc.value(section, key, String(fallback)) == "true" }, set: { draft.put(section, key, String($0)) }))
+        Toggle(name, isOn: flag(section, key, fallback))
     }
     private func string(_ section: String, _ key: String, _ fallback: String = "") -> Binding<String> {
         Binding(get: { draft.document.value(section, key, fallback) }, set: { draft.put(section, key, SettingsDocument.quoted($0)) })
@@ -44,19 +48,23 @@ import SwiftUI
         let raw = doc.value(section, key, String(fallback))
         return Group {
             if let value = Int(raw) {
-                Stepper("\(title) · \(value) pt", value: Binding(get: { value }, set: { draft.put(section, key, String($0)) }), in: 0...max(value, 200))
+                HStack {
+                    Stepper("\(title) · \(value) pt", value: Binding(get: { value }, set: { draft.put(section, key, String($0)) }), in: 0...max(value, 200))
+                    if section == "gaps" {
+                        Button { editValue = ValueEdit(label: title, section: section, key: key, raw: raw) } label: { Image(systemName: "display.2") }.help("Set spacing per display")
+                    }
+                }
             } else { field(title, section, key) }
         }
     }
     private func field(_ title: String, _ section: String, _ key: String, fallback: String = "") -> some View {
         let raw = doc.field(section, key)?.value ?? fallback
-        return Button {
-            editValue = ValueEdit(label: title, section: section, key: key, raw: raw)
-        } label: {
+        let item = ValueEdit(label: title, section: section, key: key, raw: raw)
+        return Button { editValue = item } label: {
             HStack {
                 Text(title)
                 Spacer()
-                Text(raw.isEmpty ? "Not set" : raw).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle).frame(maxWidth: 255, alignment: .trailing)
+                Text(item.summary).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle).frame(maxWidth: 255, alignment: .trailing)
                 Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
             }.contentShape(Rectangle())
         }.buttonStyle(.plain)
@@ -81,8 +89,8 @@ import SwiftUI
         }
         mapRows("Custom key codes", "key-mapping.key-notation-to-key-code")
         Section("Window memory") {
-            Toggle("Remember workspaces, splits and floating frames", isOn: $settings.memory)
-            Toggle("Keep tile positions on native tab changes", isOn: $settings.stableTabs)
+            bool("Remember workspaces, splits and floating frames", "remember-windows", "desktop", fallback: settings.memory)
+            bool("Keep tile positions on native tab changes", "stable-tabs", "desktop", fallback: settings.stableTabs)
             Text("Placement data and title fingerprints stay on this Mac. Turning memory off clears saved placements.").font(.caption).foregroundStyle(.secondary)
             Button("Forget saved placements…") { forget = true }
                 .confirmationDialog("Forget saved placements?", isPresented: $forget) {
@@ -94,19 +102,21 @@ import SwiftUI
         }
     }
 
-    private var ringWidth: Int { settings.width ?? config.borders.width }
+    private var ringWidth: Int { Int(doc.value("borders", "width")) ?? 2 }
+    private var ringEnabled: Bool { flag("borders", "enabled", false).wrappedValue }
     private var ringColor: Binding<Color> {
         Binding(get: {
-            let argb = UInt32((settings.color ?? config.borders.activeColor).dropFirst(2), radix: 16) ?? 0xffe2e2e3
+            let argb = UInt32(draft.document.value("borders", "active-color", "0xffe2e2e3").dropFirst(2), radix: 16) ?? 0xffe2e2e3
             func c(_ shift: Int) -> Double { Double((argb >> shift) & 255) / 255 }
             return Color(.sRGB, red: c(16), green: c(8), blue: c(0), opacity: c(24))
         }, set: { color in
             guard let rgb = NSColor(color).usingColorSpace(.sRGB) else { return }
             let bytes = [rgb.alphaComponent, rgb.redComponent, rgb.greenComponent, rgb.blueComponent]
-            settings.color = "0x" + bytes.map { value in
+            let hexColor = "0x" + bytes.map { value in
                 let hex = String(Int((min(1, max(0, value)) * 255).rounded()), radix: 16)
                 return hex.count == 1 ? "0" + hex : hex
             }.joined()
+            string("borders", "active-color").wrappedValue = hexColor
         })
     }
     @ViewBuilder private var appearance: some View {
@@ -115,28 +125,27 @@ import SwiftUI
             HStack(spacing: 10) {
                 ForEach(0..<2, id: \.self) { i in
                     RoundedRectangle(cornerRadius: 9).fill(.ultraThinMaterial).frame(width: 94, height: 66)
-                        .overlay(RoundedRectangle(cornerRadius: 9).stroke(i == 0 && (settings.border ?? config.borders.enabled) ? ringColor.wrappedValue : Color.clear, lineWidth: CGFloat(min(10, ringWidth))))
+                        .overlay(RoundedRectangle(cornerRadius: 9).stroke(i == 0 && ringEnabled ? ringColor.wrappedValue : Color.clear, lineWidth: CGFloat(min(10, ringWidth))))
                         .overlay(alignment: .topLeading) { HStack(spacing: 3) { ForEach(0..<3, id: \.self) { _ in Circle().fill(.white.opacity(0.7)).frame(width: 5, height: 5) } }.padding(9) }
                 }
             }.offset(y: -15)
             WorkspaceHUD(items: (1...5).map { .init(id: String($0), occupied: $0 < 4) }, selected: "2", floating: false, count: 2).scaleEffect(0.78).offset(y: 36)
         }.frame(height: 154).listRowInsets(EdgeInsets())
         Section("Focus border · Tiling only") {
-            Toggle("Show focus border", isOn: Binding(get: { settings.border ?? config.borders.enabled }, set: { settings.border = $0 }))
-            Stepper("Width · \(ringWidth) pt", value: Binding(get: { ringWidth }, set: { settings.width = $0 }), in: 0...100)
+            bool("Show focus border", "enabled", "borders")
+            Stepper("Width · \(ringWidth) pt", value: Binding(get: { ringWidth }, set: { draft.put("borders", "width", String($0)) }), in: 0...100)
             ColorPicker("Color", selection: ringColor)
-            Picker("Corners", selection: string("borders", "style", "round")) {
-                Text("Round").tag("round"); Text("Square").tag("square"); Text("Uniform").tag("uniform")
-            }
+            Text("Corners follow the focused window automatically.").font(.caption).foregroundStyle(.secondary)
             TextField("Exclude apps", text: string("borders", "blacklist"), prompt: Text("Finder, Preview"))
             TextField("Only include", text: string("borders", "whitelist"), prompt: Text("All apps"))
-            Button("Use TOML color, width and visibility") { settings.border = nil; settings.width = nil; settings.color = nil }
+            Button("Reset color and width") { draft.put("borders", "width", "2"); string("borders", "active-color").wrappedValue = "0xffe2e2e3" }
         }
         Section("Workspace HUD") {
-            Toggle("Show when switching workspaces", isOn: $settings.hud)
-            Picker("Position", selection: $settings.hudTop) { Text("Top").tag(true); Text("Bottom").tag(false) }.pickerStyle(.segmented)
-            Slider(value: $settings.hudDuration, in: 0.5...3, step: 0.1) { Text("Duration · \(settings.hudDuration, specifier: "%.1f") s").monospacedDigit() }
-            Button("Preview HUD") { WorkspaceOverlays.shared.showHUD(focus.workspace) }
+            bool("Show when switching workspaces", "show-hud", "desktop", fallback: settings.hud)
+            Picker("Position", selection: flag("desktop", "hud-at-top", settings.hudTop)) { Text("Top").tag(true); Text("Bottom").tag(false) }.pickerStyle(.segmented)
+            let duration = Double(doc.value("desktop", "hud-duration-ms")).map { $0 / 1000 } ?? settings.hudDuration
+            Slider(value: Binding(get: { duration }, set: { draft.put("desktop", "hud-duration-ms", String(Int(($0 * 1000).rounded()))) }), in: 0.5...3, step: 0.1) { Text("Duration · \(duration, specifier: "%.1f") s").monospacedDigit() }
+            Button("Preview HUD") { WorkspaceOverlays.shared.showHUD(focus.workspace, top: flag("desktop", "hud-at-top", settings.hudTop).wrappedValue, duration: duration) }
         }
     }
     @ViewBuilder private var layout: some View {
@@ -159,7 +168,7 @@ import SwiftUI
         }
     }
     @ViewBuilder private var workspaces: some View {
-        Section("Workspace modes") {
+        Section("Workspace modes · live") {
             ForEach(tray.workspaces, id: \.name) { row in
                 Picker("\(row.name)\(row.suffix)", selection: Binding(get: { row.windowMode }, set: { value in
                     workspaceAction { try await Workspace.get(byName: row.name).setWindowMode(value) }
@@ -167,11 +176,14 @@ import SwiftUI
                     ForEach(WorkspaceWindowMode.allCases, id: \.self) { Text($0.title).tag($0) }
                 }.pickerStyle(.segmented).disabled(!tray.isEnabled)
             }
+            Text("Mode changes take effect immediately and are remembered for each workspace.").font(.caption).foregroundStyle(.secondary)
+        }
+        Section("Always visible") {
             field("Persistent workspaces", "", "persistent-workspaces", fallback: "['1', '2', '3', '4', '5']")
         }
         mapRows("Display assignments", "workspace-to-monitor-force-assignment")
         Section("Scratchpad") {
-            Toggle("Enable scratchpad shortcuts", isOn: $settings.scratchKeys)
+            bool("Enable scratchpad shortcuts", "scratchpad-shortcuts", "desktop", fallback: settings.scratchKeys)
             Text("Use the Scratchpad menu to store a window or bring it back. Change the key combinations in Shortcuts → Utilities.").font(.caption).foregroundStyle(.secondary)
         }
     }
@@ -187,20 +199,21 @@ import SwiftUI
             }
         }
         Section("Trackpad") {
-            Toggle("Switch workspaces with horizontal swipes", isOn: $settings.swipe)
-            Toggle("Skip empty workspaces", isOn: $settings.skipEmpty).disabled(!settings.swipe)
-            Toggle("Reverse direction", isOn: $settings.reverseSwipe).disabled(!settings.swipe)
+            let swipe = flag("desktop", "workspace-swipe", settings.swipe)
+            Toggle("Switch workspaces with horizontal swipes", isOn: swipe)
+            bool("Skip empty workspaces", "skip-empty", "desktop", fallback: settings.skipEmpty).disabled(!swipe.wrappedValue)
+            bool("Reverse direction", "reverse-swipe", "desktop", fallback: settings.reverseSwipe).disabled(!swipe.wrappedValue)
             Text("Swipe horizontally, or hold Control and scroll sideways with two fingers. Disable conflicting gestures in macOS.").font(.caption).foregroundStyle(.secondary)
         }
     }
     @ViewBuilder private var dictation: some View {
         Section("Apple Speech") {
-            bool("Push to talk", "enabled", "dictation", fallback: true)
-            TextField("Language", text: string("dictation", "language", "system"), prompt: Text("system or de-DE"))
-            HStack {
-                ForEach(["system", "de-DE", "en-US", "en-GB", "fr-FR"], id: \.self) { code in
-                    Button(code == "system" ? "System" : code) { string("dictation", "language").wrappedValue = code }.buttonStyle(.bordered)
-                }
+            bool("Dictation", "enabled", "dictation", fallback: true)
+            Text("Hold to dictate, or double-tap for continuous input and press once to stop. Continuous input follows focus across windows and skips detected password fields. Requires a local speech model on macOS 26+.").font(.caption).foregroundStyle(.secondary)
+            Picker("Language", selection: string("dictation", "language", "system")) {
+                Text("System language").tag("system")
+                let codes = Set(SFSpeechRecognizer.supportedLocales().map { $0.identifier(.bcp47) } + [doc.value("dictation", "language", "system")]).subtracting(["system"])
+                ForEach(codes.sorted(), id: \.self) { code in Text(Locale.current.localizedString(forIdentifier: code) ?? code).tag(code) }
             }
             bool("On-device recognition only", "on-device-only", "dictation", fallback: true)
             Text("If disabled, Apple Speech may send audio to Apple. The shortcut is editable under Shortcuts → Utilities.").font(.caption).foregroundStyle(.secondary)
@@ -241,7 +254,7 @@ import SwiftUI
                 draft.text += "\n[[tasks]]\nname = \(SettingsDocument.quoted(url.deletingPathExtension().lastPathComponent))\nscript = \(SettingsDocument.quoted(url.path))\nschedule = 'manual'\n"
             }
             Button("Show logs…") { scripts.showLogs() }
-            Text("Choose a trusted executable. Use one trigger: schedule, interval-minutes or on-volume-mounted. Changes take effect after Apply.").font(.caption).foregroundStyle(.secondary)
+            Text("Choose a trusted program and decide when it should run. Changes take effect after Apply.").font(.caption).foregroundStyle(.secondary)
         }
         ForEach(doc.order.filter { $0.hasPrefix("tasks#") }, id: \.self) { section in
             Section(doc.value(section, "name", "Task")) {
@@ -261,21 +274,22 @@ import SwiftUI
     @ViewBuilder private var rules: some View {
         Section("Window detection") {
             Button("Add rule") { draft.text += "\n[[on-window-detected]]\nif.app-id = 'com.apple.finder'\nrun = 'layout floating'\n" }
-            Text("Rules run in order. Select a value to edit its TOML expression.").font(.caption).foregroundStyle(.secondary)
+            Text("Rules run from top to bottom. Match an app, window title or workspace, then choose what happens.").font(.caption).foregroundStyle(.secondary)
         }
         ForEach(doc.order.filter { $0.hasPrefix("on-window-detected#") }, id: \.self) { section in
-            Section(doc.value(section, "if.app-id", "Rule " + String(section.split(separator: "#").last ?? ""))) {
-                ForEach(doc.fields.filter { $0.section == section && $0.key != "check-further-callbacks" }) { row in field(row.key, section, row.key) }
+            Section("Rule " + String(section.split(separator: "#").last ?? "")) {
+                ForEach(doc.fields.filter { $0.section == section && $0.key != "check-further-callbacks" }) { row in field(ValueEdit.labels[row.key] ?? row.key, section, row.key) }
                 bool("Continue matching", "check-further-callbacks", section)
                 HStack {
                     Button("Add condition…") { editValue = ValueEdit(label: "Condition", section: section, key: "", raw: "") }
+                        .disabled(doc.field(section, "if") != nil || ValueEdit.conditions.allSatisfy { doc.field(section, $0) != nil })
                     Spacer()
                     Button("Remove rule", role: .destructive) { draft.text = doc.removingTable(section) }
                 }
             }
         }
-        Section("Callbacks") {
-            ForEach(["on-focus-changed", "on-mode-changed", "on-focused-monitor-changed", "exec-on-workspace-change"], id: \.self) { field($0, "", $0) }
+        Section("Event actions") {
+            ForEach(["on-focus-changed", "on-mode-changed", "on-focused-monitor-changed", "exec-on-workspace-change"], id: \.self) { field(ValueEdit.labels[$0] ?? $0, "", $0) }
         }
         Section("Command environment") {
             bool("Inherit environment variables", "inherit-env-vars", "exec", fallback: true)

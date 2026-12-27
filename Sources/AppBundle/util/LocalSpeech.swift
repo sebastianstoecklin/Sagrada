@@ -87,18 +87,33 @@ final class LocalSpeech {
 
     func finish() { input.continuation.finish() }
 
-    func transcript() async throws -> String {
+    @MainActor func transcript(onSegment: (@MainActor (String) -> Void)? = nil) async throws -> String {
         let analyzer = SpeechAnalyzer(modules: [transcriber])
         let results = transcriber.results
         let collector = Task {
             var text = ""
-            for try await result in results where result.isFinal { text += String(result.text.characters) }
+            for try await result in results where result.isFinal {
+                try Task.checkCancellation()
+                let segment = String(result.text.characters)
+                if let onSegment { onSegment(segment) } else { text += segment }
+            }
             return text.trimmingCharacters(in: .whitespacesAndNewlines)
         }
         do {
-            try await analyzer.start(inputSequence: input.stream)
-            try await analyzer.finalizeAndFinishThroughEndOfInput()
-            return try await collector.value
+            // Wait for the microphone stream to close before finalizing its last sample.
+            return try await withTaskCancellationHandler {
+                if let end = try await analyzer.analyzeSequence(input.stream) {
+                    try await analyzer.finalizeAndFinish(through: end)
+                } else {
+                    await analyzer.cancelAndFinishNow()
+                    collector.cancel()
+                    return ""
+                }
+                return try await collector.value
+            } onCancel: {
+                collector.cancel()
+                Task { await analyzer.cancelAndFinishNow() }
+            }
         } catch {
             collector.cancel()
             await analyzer.cancelAndFinishNow()

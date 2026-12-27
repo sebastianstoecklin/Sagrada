@@ -28,6 +28,7 @@ extension HotKey {
 @MainActor func pauseShortcutsForRecording() {
     guard !isUnitTest else { return }
     resetHotKeys()
+    ShortcutOverview.shared.bind(nil)
     Scratchpad.shared.syncKeys([:], enabled: false)
     Dictation.shared.bind(enabled: false)
     Screenshots.shared.shutdown()
@@ -61,6 +62,7 @@ extension HotKey {
         key.isEnabled = targetBindings.keys.contains(binding)
     }
     if !isUnitTest {
+        ShortcutOverview.shared.bind(targetMode == nil ? nil : targetBindings)
         Dictation.shared.bind(enabled: config.dictation.enabled && targetMode != nil, bindings: targetBindings)
         Screenshots.shared.start(bindings: targetBindings)
     }

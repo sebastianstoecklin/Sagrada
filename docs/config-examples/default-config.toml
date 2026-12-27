@@ -48,18 +48,30 @@ automatically-unhide-macos-hidden-apps = false
 # Workspace-wide Tiling/Floating is native and available in the Workspaces menu.
 # No workspace-layout.sh or dwindle.sh callback is needed.
 
-# Native focus ring for Tiling workspaces. Settings overrides take precedence.
-# Width is in whole points. Colors use 0xAARRGGBB, lists are comma-separated app names.
+# Desktop preferences are shared with the graphical settings.
+[desktop]
+    remember-windows = true
+    stable-tabs = true
+    show-hud = true
+    hud-at-top = false
+    hud-duration-ms = 1000
+    workspace-swipe = false
+    reverse-swipe = false
+    skip-empty = true
+    scratchpad-shortcuts = true
+
+# Focus ring for tiled windows. Width in points, colors in 0xAARRGGBB.
 [borders]
     enabled = true
     width = 2
-    style = 'round' # round | square | uniform
+    # Corner radii follow the focused window automatically.
     active-color = '0xffe2e2e3'
     blacklist = ''
     whitelist = ''
 
 # Utility aliases use physical keys. Set an alias to 'none' to disable it.
 [shortcuts]
+    shortcut-overview = 'cmd-alt-k'
     dictation = 'alt-space'
     scratchpad = 'ctrl-alt-backtick'
     store-scratchpad = 'ctrl-alt-shift-backtick'
@@ -150,7 +162,7 @@ automatically-unhide-macos-hidden-apps = false
     cmd-shift-minus = 'layout tiles horizontal vertical'
     cmd-shift-comma = 'layout accordion horizontal vertical'
     cmd-alt-f = 'layout floating tiling' # Toggle floating for the focused window
-    cmd-ctrl-space = 'layout --root floating tiling' # Toggle the whole workspace
+    cmd-alt-t = 'layout --root floating tiling' # Toggle the whole workspace
 
     # See: https://nikitabobko.github.io/AeroSpace/commands#focus
     cmd-left = 'focus left'

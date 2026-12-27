@@ -17,7 +17,6 @@ import Foundation
     }
     // Load preferences before any status item, hotkey or overlay can observe them.
     let workspacePreferences = WorkspacePreferences.shared
-    if #available(macOS 14.4, *) { _ = WorkspaceStatusItem.shared }
     Task.startUnstructured {
         initTerminationHandler()
         unsafe _isCli = false
