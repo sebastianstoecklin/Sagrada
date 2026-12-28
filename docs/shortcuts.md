@@ -23,7 +23,7 @@ Press **⌘⌥K** or choose **Keyboard Shortcuts…** in the menu bar to search 
 | `⌘⇧;` | Reset splits or scrolling widths |
 | `⌘⌥R` | Reload configuration |
 
-Dwindle splits the focused tile. Scrolling shows a horizontal strip of half-screen columns. Use `⌘←` / `⌘→` to bring a column into view. The side margins reveal a slice of the next column where there is no adjacent display. The active workspace has a filled rectangle for Dwindle, an outlined rectangle for Scrolling, or a circle for floating mode. Switching back restores the split tree. Each workspace remembers its style independently of floating mode.
+Dwindle splits the focused tile. Scrolling gives a single tiled window the full width between the side margins. A second tile splits that space into two columns; further tiles extend the horizontal strip. Use `⌘←` / `⌘→` to bring a column into view. The side margins reveal a slice of the next column where there is no adjacent display. The active workspace has a filled rectangle for Dwindle, an outlined rectangle for Scrolling, or a circle for floating mode. Switching back restores the split tree. Each workspace remembers its style independently of floating mode.
 
 For an existing configuration, set `default-tiling-style = 'dwindle'` or `'scrolling'` at the top level and bind `cmd-shift-comma = 'layout --root dwindle scrolling'` in `[mode.main.binding]`. To retire the previous service mode, replace its entry shortcut and remove `[mode.service.binding]` and its bindings.
 

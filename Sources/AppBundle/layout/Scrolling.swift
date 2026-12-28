@@ -15,9 +15,11 @@ struct ScrollingStrip {
         // for an actual glimpse of each neighbor beyond the inter-window gap.
         let inset = min(width * 0.08, max(gap + 26, width * 0.01 + gap / 2))
         let viewport = width - 2 * inset
+        // Keep this automatic: adding/removing a second tile must not save a manual width.
+        let defaultWidth = widths.count == 1 ? viewport : (viewport - gap) / 2
         var x: CGFloat = 0
         let frames = widths.map { requested in
-            let size = min(width, max(1, requested ?? (viewport - gap) / 2))
+            let size = min(width, max(1, requested ?? defaultWidth))
             defer { x += size + gap }
             return CGRect(x: x, y: 0, width: size, height: height)
         }

@@ -20,9 +20,31 @@ final class ScrollingTest: XCTestCase {
         XCTAssertEqual(middle.offset, 474)
         XCTAssertEqual(middle.columns[0].maxX, 26)
         XCTAssertEqual(middle.columns[3].minX, 984)
-        XCTAssertEqual(strip(1, 0, right.offset).columns[0].midX, 505)
+        let single = strip(1, 0, right.offset)
+        XCTAssertEqual(single.columns[0], CGRect(x: 36, y: 0, width: 938, height: 800))
+        XCTAssertEqual(single.offset, 0)
         XCTAssertEqual(strip(2, 1, right.offset).offset, 0)
         XCTAssertEqual(strip(0, 0, right.offset).offset, 0)
+    }
+
+    func testSingleTileExpandsAgainAfterClosingSecondWindow() async throws {
+        let workspace = Workspace.get(byName: name)
+        workspace.tilingStyle = .scrolling
+        let first = TestWindow.new(id: 1, parent: workspace.rootTilingContainer)
+        try await workspace.layoutWorkspace()
+        let original = try XCTUnwrap(first.lastAppliedLayoutPhysicalRect).axFrame
+        let bounds = workspace.workspaceMonitor.visibleRectPaddedByOuterGaps.axFrame
+        XCTAssertGreaterThan(original.width, bounds.width * 0.8)
+        XCTAssertEqual(original.midX, bounds.midX, accuracy: 0.01)
+        let second = TestWindow.new(id: 2, parent: workspace.rootTilingContainer)
+        try await workspace.layoutWorkspace()
+        let half = try XCTUnwrap(first.lastAppliedLayoutPhysicalRect).axFrame
+        XCTAssertEqual(half.minX, original.minX)
+        XCTAssertLessThanOrEqual(half.width, original.width / 2)
+        second.closeAxWindow()
+        try await workspace.layoutWorkspace()
+        XCTAssertEqual(first.lastAppliedLayoutPhysicalRect?.axFrame, original)
+        XCTAssertNil(first.scrollingWidth)
     }
 
     func testPreviewOnlyAtFreeEdges() {
