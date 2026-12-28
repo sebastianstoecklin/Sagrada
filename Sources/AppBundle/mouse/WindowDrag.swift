@@ -1,5 +1,7 @@
 import AppKit
+import Carbon
 import Common
+import HotKey
 
 /// Mouse coordinates are AppKit screen points; WindowServer frames use AX coordinates.
 /// Wait for the actual window to move, not just a mouse drag inside an editor.
@@ -13,6 +15,9 @@ final class WindowDrag {
     private var moving = false
     private var lastProbe = -Double.infinity
     private var releaseWatch: Task<Void, Never>?
+    private var numberTap: CFMachPort?
+    private var numberSource: CFRunLoopSource?
+    private(set) var keyboardTarget: String?
 
     init(window: Window, source: Workspace, start: CGPoint, frame: CGRect) {
         self.window = window
@@ -41,7 +46,11 @@ final class WindowDrag {
               let frame = bounds(of: window.windowId), frame.contains(point.withYAxisFlipped) else { return }
         switch window.windowParentCases {
             case .tilingContainer, .floatingWindowsContainer:
-                press = WindowDrag(window: window, source: source, start: point, frame: frame)
+                let drag = WindowDrag(window: window, source: source, start: point, frame: frame)
+                press = drag
+                // Also support holding the title bar still. Elsewhere require
+                // a confirmed window move before taking any number shortcuts.
+                if point.withYAxisFlipped.y - frame.minY < 32 { drag.armNumbers() }
             default: break
         }
     }
@@ -75,26 +84,85 @@ final class WindowDrag {
             drag.lastProbe = timestamp
             guard let current = bounds(of: drag.window.windowId), current.size == drag.frame.size else { cancel(); return }
             guard drag.hasMoved(to: current, pointer: point) else { return }
-            drag.moving = true
-            currentlyManipulatedWithMouseWindowId = drag.window.windowId
-            // A cancelled system drag can swallow mouse-up. Never synthesize a drop.
-            drag.releaseWatch = Task { [weak drag] in
-                var missedRelease = false
-                while !Task.isCancelled {
-                    do { try await Task.sleep(for: .milliseconds(300)) } catch { return }
-                    guard let drag, press === drag else { return }
-                    let released = NSEvent.pressedMouseButtons & 1 == 0
-                    // Allow an already queued mouse-up to commit first.
-                    if (released && missedRelease) || drag.window.nodeWorkspace !== drag.source {
-                        cancel()
-                        scheduleCancellableCompleteRefreshSession(.resetManipulatedWithMouse)
-                        return
-                    }
-                    missedRelease = released
-                }
+            drag.armNumbers()
+            drag.beginMove()
+        }
+        WorkspaceOverlays.shared.trackDrag(from: drag.source, at: point, keyboardTarget: drag.keyboardTarget)
+    }
+
+    private func beginMove() {
+        moving = true
+        currentlyManipulatedWithMouseWindowId = window.windowId
+    }
+
+    // Only the number row and keypad are reserved, and only during the grab.
+    // Leave command shortcuts, text input outside the gesture and secure input alone.
+    private static let numberKeys: [UInt32: String] = {
+        var keys: [UInt32: String] = [:]
+        for n in 1...9 {
+            for name in [String(n), "keypad\(n)"] {
+                if let key = keyNotationToKeyCode[name] { keys[key.carbonKeyCode] = String(n) }
             }
         }
-        WorkspaceOverlays.shared.trackDrag(from: drag.source, at: point)
+        return keys
+    }()
+
+    func selectNumber(keyCode: UInt32, flags: CGEventFlags) -> Bool {
+        guard flags.intersection([.maskCommand, .maskControl, .maskAlternate]).isEmpty,
+              let name = Self.numberKeys[keyCode] else { return false }
+        keyboardTarget = name
+        return true
+    }
+
+    private static func handleNumber(_ event: CGEvent) -> Bool {
+        guard let drag = press, isLeftMouseButtonDown, TrayMenuModel.shared.isEnabled,
+              !serverArgs.isReadOnly, !IsSecureEventInputEnabled(), drag.source.isVisible,
+              drag.window.nodeWorkspace === drag.source,
+              let code = UInt32(exactly: event.getIntegerValueField(.keyboardEventKeycode)),
+              drag.selectNumber(keyCode: code, flags: event.flags) else { return false }
+        drag.beginMove()
+        // Defer SwiftUI rendering until after the event tap has returned.
+        Task { @MainActor in
+            guard press === drag else { return }
+            WorkspaceOverlays.shared.trackDrag(from: drag.source, at: NSEvent.mouseLocation, keyboardTarget: drag.keyboardTarget)
+        }
+        return true
+    }
+
+    private func armNumbers() {
+        guard releaseWatch == nil, !isUnitTest else { return }
+        // A cancelled system drag can swallow mouse-up. Never synthesize a drop.
+        releaseWatch = Task { [weak self] in
+            var missedRelease = false
+            while !Task.isCancelled {
+                do { try await Task.sleep(for: .milliseconds(300)) } catch { return }
+                guard let self, Self.press === self else { return }
+                let released = NSEvent.pressedMouseButtons & 1 == 0
+                // Allow an already queued mouse-up to commit first.
+                if (released && missedRelease) || window.nodeWorkspace !== source {
+                    Self.cancel()
+                    scheduleCancellableCompleteRefreshSession(.resetManipulatedWithMouse)
+                    return
+                }
+                missedRelease = released
+            }
+        }
+        guard !IsSecureEventInputEnabled(), let tap = unsafe CGEvent.tapCreate(
+            tap: .cgSessionEventTap, place: .headInsertEventTap, options: .defaultTap,
+            eventsOfInterest: CGEventMask(1) << CGEventType.keyDown.rawValue,
+            callback: { _, type, event, _ in
+                if type == .keyDown && MainActor.assumeIsolated({ WindowDrag.handleNumber(event) }) { return nil }
+                return unsafe Unmanaged.passUnretained(event)
+            }, userInfo: nil
+        ) else { return }
+        guard let source = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, tap, 0) else {
+            CFMachPortInvalidate(tap)
+            return
+        }
+        numberTap = tap
+        numberSource = source
+        CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
+        CGEvent.tapEnable(tap: tap, enable: true)
     }
 
     static func observesMove(of id: CGWindowID) -> Bool {
@@ -107,8 +175,11 @@ final class WindowDrag {
 
     static func cancel() {
         defer { press = nil }
-        guard let drag = press, drag.moving else { return }
+        guard let drag = press else { return }
         drag.releaseWatch?.cancel()
+        if let source = drag.numberSource { CFRunLoopRemoveSource(CFRunLoopGetMain(), source, .commonModes) }
+        if let tap = drag.numberTap { CFMachPortInvalidate(tap) }
+        guard drag.moving else { return }
         if currentlyManipulatedWithMouseWindowId == drag.window.windowId { currentlyManipulatedWithMouseWindowId = nil }
         WorkspaceOverlays.shared.endDrag()
     }
@@ -116,7 +187,7 @@ final class WindowDrag {
     static func mouseUp(at point: CGPoint, modifiers: NSEvent.ModifierFlags) -> Bool {
         defer { cancel() }
         guard let drag = press, drag.moving, let token: RunSessionGuard = .isServerEnabled, !serverArgs.isReadOnly else { return false }
-        let target = WorkspaceOverlays.shared.dropTarget(at: point)
+        let target = drag.keyboardTarget ?? WorkspaceOverlays.shared.dropTarget(at: point)
         let location = point.withYAxisFlipped
         Task.startUnstructured { @MainActor in
             try await runLightSession(.globalObserverLeftMouseUp, token) {

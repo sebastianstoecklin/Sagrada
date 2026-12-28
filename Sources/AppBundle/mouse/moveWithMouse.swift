@@ -69,6 +69,7 @@ private func moveTilingWindow(_ window: Window, at mouseLocation: CGPoint) {
             adaptiveWeight: WEIGHT_AUTO,
             index: index,
         )
+        targetWorkspace.alignIncomingPair(window)
     } else if let swapTarget {
         swapWindows(mruDominant: window, swapTarget)
     }

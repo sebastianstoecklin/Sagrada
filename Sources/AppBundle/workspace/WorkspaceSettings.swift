@@ -27,7 +27,7 @@ final class WorkspacePreferences: ObservableObject {
         _memory = Published(initialValue: d.object(forKey: "rememberWindows") as? Bool ?? true)
         _stableTabs = Published(initialValue: d.object(forKey: "stableTabs") as? Bool ?? true)
         _hud = Published(initialValue: d.object(forKey: "workspaceHUD") as? Bool ?? true)
-        _hudTop = Published(initialValue: d.bool(forKey: "workspaceHUDTop"))
+        _hudTop = Published(initialValue: d.object(forKey: "workspaceHUDTop") as? Bool ?? true)
         _hudDuration = Published(initialValue: min(3, max(0.5, d.object(forKey: "workspaceHUDDuration") as? Double ?? 1.0)))
         _swipe = Published(initialValue: d.bool(forKey: "workspaceSwipe"))
         _reverseSwipe = Published(initialValue: d.bool(forKey: "reverseSwipe"))

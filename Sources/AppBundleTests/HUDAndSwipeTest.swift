@@ -32,6 +32,23 @@ import XCTest
         XCTAssertNil(stale.push(count: 0, x: 0, y: 0, time: 2.1))
     }
 
+    func testTopPanelsStackOnlyWhenOverlappingOnSameDisplay() {
+        let screen = CGRect(x: -1500, y: -400, width: 1400, height: 900)
+        let size = CGSize(width: 520, height: 72)
+        let top = NSPanelHud.topFrame(size: size, screen: screen, trailing: false, avoiding: [])
+        XCTAssertEqual(top.maxY, screen.maxY - 24)
+        XCTAssertEqual(top.midX, screen.midX)
+        let right = NSPanelHud.topFrame(size: CGSize(width: 62, height: 190), screen: screen, trailing: true, avoiding: [top])
+        XCTAssertEqual(right.maxX, screen.maxX - 24)
+        XCTAssertEqual(right.maxY, top.maxY)
+        let lower = NSPanelHud.topFrame(size: size, screen: screen, trailing: false, avoiding: [right, top])
+        XCTAssertEqual(lower.maxY, top.minY - 12)
+        let third = NSPanelHud.topFrame(size: size, screen: screen, trailing: false, avoiding: [lower, top, right])
+        XCTAssertEqual(third.maxY, lower.minY - 12)
+        XCTAssertTrue(WorkspacePreferences(defaults: UserDefaults(suiteName: UUID().uuidString)!).hudTop)
+        XCTAssertEqual(defaultConfig.desktop.hudTop, true)
+    }
+
     func testPassiveHUDLayout() {
         _ = NSApplication.shared
         let muted = NSHostingView(rootView: VolumeView(volume: 0)).fittingSize

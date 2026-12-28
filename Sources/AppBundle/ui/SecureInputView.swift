@@ -24,8 +24,7 @@ public final class SecureInputPanel: NSPanelHud {
         if host == nil { host = view; contentView = view }
         view.rootView = content
         let size = view.fittingSize
-        present(at: CGRect(x: screen.maxX - size.width - 24, y: screen.minY + 24,
-                           width: size.width, height: size.height), interactive: true)
+        present(at: topFrame(size: size, screen: screen, trailing: true), interactive: true)
     }
 }
 

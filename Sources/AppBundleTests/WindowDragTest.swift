@@ -1,5 +1,6 @@
 @testable import AppBundle
 import AppKit
+import Carbon
 import SwiftUI
 import XCTest
 
@@ -19,6 +20,55 @@ import XCTest
         XCTAssertFalse(drag.hasMoved(to: frame.offsetBy(dx: 40, dy: -30), pointer: .zero))
         XCTAssertFalse(drag.hasMoved(to: frame.offsetBy(dx: -40, dy: 30), pointer: pointer))
         XCTAssertTrue(drag.hasMoved(to: frame.offsetBy(dx: 40, dy: -30), pointer: pointer))
+    }
+
+    func testNumberRowAndKeypadSelectWithoutCreatingWorkspaces() {
+        let source = focus.workspace
+        let window = TestWindow.new(id: 1, parent: source.rootTilingContainer)
+        let drag = WindowDrag(window: window, source: source, start: .zero, frame: frame)
+        XCTAssertFalse(drag.selectNumber(keyCode: UInt32(kVK_ANSI_A), flags: []))
+        XCTAssertNil(drag.keyboardTarget)
+        XCTAssertTrue(drag.selectNumber(keyCode: UInt32(kVK_ANSI_3), flags: []))
+        XCTAssertEqual(drag.keyboardTarget, "3")
+        XCTAssertTrue(drag.selectNumber(keyCode: UInt32(kVK_ANSI_Keypad9), flags: [.maskShift, .maskNumericPad]))
+        for modifier: CGEventFlags in [.maskCommand, .maskAlternate, .maskControl] {
+            XCTAssertFalse(drag.selectNumber(keyCode: UInt32(kVK_ANSI_1), flags: modifier))
+        }
+        XCTAssertEqual(drag.keyboardTarget, "9")
+        XCTAssertEqual(Workspace.all.count, 1)
+        XCTAssertTrue(window.nodeWorkspace === source)
+    }
+
+    func testSecondTileGoesBesideExistingTileEvenWithVerticalRoot() async throws {
+        let source = focus.workspace
+        let target = Workspace.get(byName: "2")
+        let root = target.rootTilingContainer
+        root.changeOrientation(.v)
+        let first = TestWindow.new(id: 1, parent: root)
+        let second = TestWindow.new(id: 2, parent: source.rootTilingContainer)
+        try await target.layoutWorkspace()
+        let drag = WindowDrag(window: second, source: source, start: .zero, frame: frame)
+        drag.drop(on: target, modifiers: [])
+        try await target.layoutWorkspace()
+        let left = try XCTUnwrap(first.lastAppliedLayoutPhysicalRect).axFrame
+        let right = try XCTUnwrap(second.lastAppliedLayoutPhysicalRect).axFrame
+        XCTAssertLessThanOrEqual(left.maxX, right.minX)
+        XCTAssertEqual(left.minY, right.minY)
+        XCTAssertEqual(left.width, right.width, accuracy: 1)
+        XCTAssertEqual(left.height, right.height)
+    }
+
+    func testIncomingThirdTileRespectsExistingOrientation() {
+        let source = focus.workspace
+        let target = Workspace.get(byName: "2")
+        let root = target.rootTilingContainer
+        root.changeOrientation(.v)
+        TestWindow.new(id: 1, parent: root)
+        TestWindow.new(id: 2, parent: root)
+        let third = TestWindow.new(id: 3, parent: source.rootTilingContainer)
+        WindowDrag(window: third, source: source, start: .zero, frame: frame).drop(on: target, modifiers: .shift)
+        XCTAssertEqual(root.orientation, .v)
+        XCTAssertTrue(focus.workspace === source)
     }
 
     func testDropFollowsAndShiftReturnsToSource() {

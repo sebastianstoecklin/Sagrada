@@ -10,8 +10,7 @@ public final class VolumePanel: NSPanelHud {
         if contentView !== host { contentView = host }
         host.rootView = VolumeView(volume: volume)
         let size = host.fittingSize
-        present(at: CGRect(x: screen.maxX - size.width - 24, y: screen.midY - size.height / 2,
-                           width: size.width, height: size.height), for: 2)
+        present(at: topFrame(size: size, screen: screen, trailing: true), for: 2)
     }
 }
 

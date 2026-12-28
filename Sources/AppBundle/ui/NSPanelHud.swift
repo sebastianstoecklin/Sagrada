@@ -66,6 +66,25 @@ open class NSPanelHud: NSPanel {
         panel.hasShadow = true
     }
 
+    // AppKit coordinates grow upwards. Stack only intersecting status panels,
+    // so the right-hand indicators don't displace a centered HUD on wide screens.
+    static func topFrame(size: CGSize, screen: CGRect, trailing: Bool, avoiding others: [CGRect]) -> CGRect {
+        let x = trailing ? screen.maxX - size.width - 24 : screen.midX - size.width / 2
+        var frame = CGRect(x: x, y: screen.maxY - size.height - 24, width: size.width, height: size.height)
+        for other in others.sorted(by: { $0.maxY > $1.maxY }) where frame.intersects(other) {
+            frame.origin.y = max(screen.minY, other.minY - 12 - size.height)
+        }
+        return frame
+    }
+
+    func topFrame(size: CGSize, screen: CGRect, trailing: Bool = false) -> CGRect {
+        let others = NSApp.windows.compactMap { window -> CGRect? in
+            guard window is NSPanelHud, window !== self, window.isVisible else { return nil }
+            return window.frame
+        }
+        return Self.topFrame(size: size, screen: screen, trailing: trailing, avoiding: others)
+    }
+
     func present(at frame: CGRect, interactive: Bool = false, for duration: TimeInterval? = nil, onDismiss: (() -> Void)? = nil) {
         dismissal?.cancel()
         dismissal = nil

@@ -34,7 +34,6 @@ final class Dictation {
     private var timeout: Task<Void, Never>?
     private lazy var panel = NSPanelHud()
     private var host: NSHostingView<DictationHUD>?
-    var visibleHUDFrame: CGRect? { host != nil && panel.isVisible ? panel.frame : nil }
 
     func bind(enabled: Bool, bindings: [String: HotkeyBinding] = [:]) {
         if !enabled {
@@ -61,7 +60,7 @@ final class Dictation {
         if self.host == nil { self.host = host; panel.contentView = host }
         if host.rootView.content != content || host.rootView.availableWidth != view.availableWidth { host.rootView = view }
         let size = host.fittingSize
-        let frame = CGRect(x: screen.midX - size.width / 2, y: screen.minY + 32, width: size.width, height: size.height)
+        let frame = panel.topFrame(size: size, screen: screen)
         panel.present(at: frame, interactive: content.interactive, for: duration) { [weak self] in self?.hideHUD() }
     }
 

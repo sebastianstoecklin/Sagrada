@@ -172,15 +172,16 @@ final class WorkspaceOverlays {
 
     // Keep a stable snapshot throughout a drag. The HUD is passive: AppKit must
     // continue delivering the drag and mouse-up to the original application.
-    func trackDrag(from workspace: Workspace, at point: CGPoint) {
+    func trackDrag(from workspace: Workspace, at point: CGPoint, keyboardTarget: String?) {
         let monitor = point.withYAxisFlipped.monitorApproximation
-        if dragScreen != monitor.visibleRect.axFrame {
+        let missingTarget = keyboardTarget.map { name in hudView?.rootView.items.contains { $0.id == name } != true } ?? false
+        if dragScreen != monitor.visibleRect.axFrame || missingTarget {
             draw?.cancel()
             ring.orderOut(nil)
             dragScreen = monitor.visibleRect.axFrame
-            presentHUD(workspace, on: monitor, top: false, duration: nil)
+            presentHUD(workspace, on: monitor, top: true, duration: nil, keyboardTarget: keyboardTarget)
         }
-        let hovered = dropTarget(at: point)
+        let hovered = keyboardTarget ?? dropTarget(at: point)
         if hudView?.rootView.hovered != hovered { hudView?.rootView.hovered = hovered }
     }
 
@@ -197,24 +198,26 @@ final class WorkspaceOverlays {
         hud.dismissHUD()
     }
 
-    private func presentHUD(_ workspace: Workspace, on monitor: MonitorInfo, top: Bool, duration: Double?) {
+    private func presentHUD(_ workspace: Workspace, on monitor: MonitorInfo, top: Bool, duration: Double?, keyboardTarget: String? = nil) {
         let screen = Self.appKitFrame(monitor.visibleRect.axFrame, primaryHeight: mainMonitorInfo.height)
         let dragging = dragScreen != nil
-        let items = Workspace.all.filter {
+        var items = Workspace.all.filter {
             $0 === workspace || ((dragging || $0.workspaceMonitor.rect.topLeftCorner == monitor.rect.topLeftCorner) &&
                 (!$0.isEffectivelyEmpty || config.persistentWorkspaces.contains($0.name) || (dragging && $0.isVisible)))
         }.map { WorkspaceHUD.Item($0) }
+        // A number can address an empty, nonpersistent workspace. Preview it
+        // without creating a real workspace until the mouse is released.
+        if let keyboardTarget, !items.contains(where: { $0.id == keyboardTarget }) {
+            items.append(.init(id: keyboardTarget, occupied: false))
+        }
         let content = WorkspaceHUD(items: items, selected: workspace.name, floating: workspace.windowMode == .floating,
                                    count: workspace.allLeafWindowsRecursive.count, dragging: dragging, maxWidth: screen.width - 32)
         let host = hudView ?? NSHostingView(rootView: content)
         if hudView == nil { hudView = host; hud.contentView = host }
         host.rootView = content
         let size = host.fittingSize
-        let y = top ? screen.maxY - size.height - 24 : screen.minY + 32
-        var frame = CGRect(x: screen.midX - size.width / 2, y: y, width: size.width, height: size.height)
-        if let voice = Dictation.shared.visibleHUDFrame, frame.intersects(voice) {
-            frame.origin.y = min(voice.maxY + 12, screen.maxY - size.height)
-        }
+        let frame = top ? hud.topFrame(size: size, screen: screen)
+            : CGRect(x: screen.midX - size.width / 2, y: screen.minY + 32, width: size.width, height: size.height)
         hud.level = dragging ? .statusBar : .floating
         hud.present(at: frame, for: duration)
     }

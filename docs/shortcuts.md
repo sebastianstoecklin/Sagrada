@@ -13,6 +13,7 @@ Press **⌘⌥K** or choose **Keyboard Shortcuts…** in the menu bar to search 
 | `⌘⌥` + arrow | Join with the nearest node in that direction |
 | `⌘1`–`⌘9` | Switch workspace |
 | `⌘⇧1`–`⌘⇧9` | Move the focused window and follow it |
+| Hold the title bar + `1`–`9` | Choose a destination. Release the mouse to move and follow, or hold `⇧` on release to stay. |
 | `⌥Tab` | Return to the previous workspace |
 | `⌥⇧Tab` | Send the workspace to the next display |
 | `⌘⌥F` | Toggle floating for one window |

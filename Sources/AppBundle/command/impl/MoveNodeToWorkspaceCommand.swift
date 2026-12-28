@@ -28,6 +28,21 @@ struct MoveNodeToWorkspaceCommand: Command {
     }
 }
 
+extension Workspace {
+    /// A workspace can inherit a vertical root when a previous split collapses.
+    /// Rotate just the split joining the first two tiles, never a larger layout.
+    @MainActor func alignIncomingPair(_ window: Window) {
+        guard windowMode == .tiling, window.nodeWorkspace === self, !window.isFloating,
+              rootTilingContainer.allLeafWindowsRecursive.count == 2 else { return }
+        for case let split as TilingContainer in window.parents {
+            if split.children.filter({ $0.anyLeafWindowRecursive != nil }).count == 2 {
+                split.changeOrientation(.h)
+                return
+            }
+        }
+    }
+}
+
 @MainActor
 func moveWindowToWorkspace(_ window: Window, _ targetWorkspace: Workspace, _ io: CmdIo, focusFollowsWindow: Bool, failIfNoop: Bool, index: Int = INDEX_BIND_LAST) -> BinaryExitCode {
     if window.nodeWorkspace == targetWorkspace {
@@ -47,5 +62,6 @@ func moveWindowToWorkspace(_ window: Window, _ targetWorkspace: Workspace, _ io:
             : targetWorkspace.rootTilingContainer
         window.bind(to: targetContainer, adaptiveWeight: WEIGHT_AUTO, index: index)
     }
+    targetWorkspace.alignIncomingPair(window)
     return .from(bool: focusFollowsWindow ? window.focusWindow() : true)
 }
