@@ -12,7 +12,18 @@ Hyprland-style tiling for macOS, with numbered workspaces, keyboard navigation a
 
 </div>
 
-![A Mac desktop tiled with Sagrada](docs/assets/screenshots/sagrada-desktop.png)
+![Dwindle on macOS: Zen on the left, with Ghostty above VS Code on the right](docs/assets/screenshots/dwindle.png)
+
+<details>
+<summary>More screenshots: Scrolling, layout settings and configuration</summary>
+
+| Scrolling | After moving right |
+| --- | --- |
+| [![Zen and Ghostty in two columns](docs/assets/screenshots/scrolling.png)](docs/assets/screenshots/scrolling.png) | [![Ghostty and VS Code with a sliver of Zen at the left edge](docs/assets/screenshots/scrolling-detail.png)](docs/assets/screenshots/scrolling-detail.png) |
+| **Layout settings** | **Configuration** |
+| [![Default layout and gap preview in dark mode](docs/assets/screenshots/settings.png)](docs/assets/screenshots/settings.png) | [![Configuration file and validation controls in light mode](docs/assets/screenshots/configuration.png)](docs/assets/screenshots/configuration.png) |
+
+</details>
 
 ## One Mac. Many workspaces.
 

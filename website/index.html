@@ -15,7 +15,7 @@
   <header class="wrap">
     <a class="brand" href="./"><img src="assets/icon.png" alt="" width="44" height="44">Sagrada</a>
     <nav aria-label="Main">
-      <a href="#features">Features</a><a href="#shortcuts">Shortcuts</a>
+      <a href="#features">Features</a><a href="#screenshots">Screenshots</a><a href="#shortcuts">Shortcuts</a>
       <a href="https://github.com/sebastianstoecklin/Sagrada/blob/main/docs/README.md">Guide</a>
       <a class="external" href="https://github.com/sebastianstoecklin/Sagrada">GitHub <span aria-hidden="true">↗</span></a>
     </nav>
@@ -75,10 +75,42 @@
       </div>
     </section>
 
+    <section class="wrap screenshots" id="screenshots" aria-labelledby="screenshots-title">
+      <h2 id="screenshots-title" class="eyebrow">02 / Screenshots</h2>
+      <div class="gallery" role="radiogroup" aria-label="Choose a screenshot">
+        <input class="sr" type="radio" name="view" id="dwindle" checked>
+        <label for="dwindle">Dwindle</label>
+        <a href="assets/screenshots/dwindle.webp">
+          <img src="assets/screenshots/dwindle.webp" width="2560" height="1707" alt="Dwindle places Zen on the left and splits Ghostty and VS Code vertically on the right.">
+        </a>
+        <input class="sr" type="radio" name="view" id="scrolling">
+        <label for="scrolling">Scrolling</label>
+        <a href="assets/screenshots/scrolling.webp">
+          <img src="assets/screenshots/scrolling.webp" width="2560" height="1707" loading="lazy" alt="Scrolling shows Zen and Ghostty side by side with wider margins.">
+        </a>
+        <input class="sr" type="radio" name="view" id="scrolling-detail">
+        <label for="scrolling-detail">After scrolling</label>
+        <a href="assets/screenshots/scrolling-detail.webp">
+          <img src="assets/screenshots/scrolling-detail.webp" width="2560" height="1707" loading="lazy" alt="Moving right brings VS Code into view beside Ghostty, with a slice of Zen at the left edge.">
+        </a>
+        <input class="sr" type="radio" name="view" id="settings">
+        <label for="settings">Layout settings</label>
+        <a href="assets/screenshots/settings.webp">
+          <img src="assets/screenshots/settings.webp" width="1940" height="1552" loading="lazy" alt="Layout settings in dark mode with a preview of the gaps between tiles.">
+        </a>
+        <input class="sr" type="radio" name="view" id="configuration">
+        <label for="configuration">Configuration</label>
+        <a href="assets/screenshots/configuration.webp">
+          <img src="assets/screenshots/configuration.webp" width="1940" height="1552" loading="lazy" alt="Configuration settings in light mode with controls to open, validate and reload the TOML file.">
+        </a>
+      </div>
+      <p>Open the image for a closer look.</p>
+    </section>
+
     <section id="shortcuts" class="keys">
       <div class="wrap split">
         <div>
-          <p class="eyebrow">02 / Keyboard shortcuts</p>
+          <p class="eyebrow">03 / Keyboard shortcuts</p>
           <h2>Hands on<br><em>the keyboard.</em></h2>
           <p>Press <strong>⌘⌥K</strong> to search your bindings. Record a new combination in Settings or edit the same configuration in <code>~/.sagrada.toml</code>.</p>
           <a class="under" href="https://github.com/sebastianstoecklin/Sagrada/blob/main/docs/shortcuts.md">All default shortcuts <span aria-hidden="true">↗</span></a>
@@ -88,14 +120,15 @@
           <div><dt>Switch workspace</dt><dd><kbd>⌘</kbd><kbd>1–9</kbd></dd></div>
           <div><dt>Move a window and follow</dt><dd><kbd>⌘</kbd><kbd>⇧</kbd><kbd>1–9</kbd></dd></div>
           <div><dt>Float a window</dt><dd><kbd>⌘</kbd><kbd>⌥</kbd><kbd>F</kbd></dd></div>
-          <div><dt>Toggle workspace layout</dt><dd><kbd>⌘</kbd><kbd>⌥</kbd><kbd>T</kbd></dd></div>
+          <div><dt>Dwindle / Scrolling</dt><dd><kbd>⌘</kbd><kbd>⇧</kbd><kbd>,</kbd></dd></div>
+          <div><dt>Tile / float workspace</dt><dd><kbd>⌘</kbd><kbd>⌥</kbd><kbd>T</kbd></dd></div>
           <div><dt>Show all shortcuts</dt><dd><kbd>⌘</kbd><kbd>⌥</kbd><kbd>K</kbd></dd></div>
         </dl>
       </div>
     </section>
 
     <section class="wrap extras" aria-labelledby="utilities-title">
-      <p class="eyebrow">03 / System utilities</p>
+      <p class="eyebrow">04 / System utilities</p>
       <h2 id="utilities-title">Within <em>easy reach.</em></h2>
       <div class="utilities">
         <article><h3>Dictation</h3><p>Hold ⌥Space to dictate. Double-tap for continuous local input on macOS 26+ with a supported speech model. Text follows focus, even in a terminal.</p></article>
@@ -109,7 +142,7 @@
 
     <section id="install" class="wrap split install">
       <div>
-        <p class="eyebrow">04 / Installation</p>
+        <p class="eyebrow">05 / Installation</p>
         <h2>Ready to <em>tile?</em></h2>
         <p>Free and open source. macOS 13 or later.<br>English, German, French and Spanish.</p>
         <a class="button" href="https://github.com/sebastianstoecklin/Sagrada/releases/tag/v0.9.0">Release &amp; checksum <span aria-hidden="true">↗</span></a>

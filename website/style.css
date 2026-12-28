@@ -78,6 +78,17 @@ h2 { font-size: clamp(45px, 5vw, 72px); letter-spacing: -.06em; margin: 19px 0 0
 .feature-icon .fill { fill: #d9e1ff; }
 h3 { font-size: 1.28rem; line-height: 1.25; letter-spacing: -.03em; margin-bottom: 12px; font-weight: 610; }
 article p, .install p, li { color: var(--muted); }
+.screenshots { border-top: 1px solid var(--rule); padding-block: clamp(42px, 5vw, 72px); }
+.screenshots h2 { margin: 0 0 24px; font-family: inherit; }
+.gallery { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.gallery label { cursor: pointer; border: 1px solid var(--rule); border-radius: 30px; padding: 9px 18px; font-weight: 500; font-size: .94rem; }
+.gallery label:hover { background: #e6e9fa; }
+.gallery input:focus-visible + label { outline: 3px solid #e57e2f; outline-offset: 3px; }
+.gallery input:checked + label { background: var(--ink); border-color: var(--ink); color: white; }
+.gallery a { display: none; position: relative; order: 1; width: 100%; aspect-ratio: 2560 / 1707; margin-top: 20px; cursor: zoom-in; }
+.gallery input:checked + label + a { display: block; }
+.gallery img { position: absolute; inset: 0; margin: auto; width: auto; height: auto; max-width: 100%; max-height: 100%; border-radius: clamp(5px, 1vw, 14px); box-shadow: 0 16px 38px -14px #19234a55; }
+.screenshots p { margin-top: 24px; text-align: center; color: var(--muted); font-size: .9rem; }
 .keys { background: #131931; color: #fff; }
 .split { display: grid; grid-template-columns: 1fr 1.15fr; align-items: center; gap: 10%; }
 .split p:not(.eyebrow) { margin: 22px 0 28px; max-width: 395px; font-size: 1.06rem; }
@@ -131,7 +142,10 @@ footer .brand { font-size: 23px; color: var(--ink); }
   .demo::before { inset-inline: 5%; }
 }
 @media (max-width: 575px) {
-  nav a:nth-child(-n+2) { display: none; }
+  nav a[href^='#'] { display: none; }
+  .gallery { gap: 6px; }
+  .gallery label { font-size: .84rem; padding: 9px 12px; }
+  .gallery a { margin-top: 12px; }
   .external { padding: .35rem .7rem; }
   .columns, .utilities { grid-template-columns: 1fr; }
   .feature-icon { margin-bottom: 12px; }

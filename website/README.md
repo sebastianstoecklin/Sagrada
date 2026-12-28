@@ -12,4 +12,6 @@ After Pages is enabled, pushes to `main` that change `website/` or the workflow 
 
 ## Updating the site
 
+The screenshot gallery uses WebP copies in `assets/screenshots/` (up to 2560 px wide). Keep the matching PNGs in `docs/assets/screenshots/` for the repository and release archive. Check all five views, keyboard navigation and the full-size image links when updating the gallery.
+
 Keep asset URLs relative so the site works under `/Sagrada/`. For a release, update the version label and both release URLs in `index.html`. Test Tile, Float and Swap using a keyboard and a pointer. Check narrow layouts and Reduce Motion. The panes reuse `resources/AppIcon.icon/Assets/stained-glass.png` as `assets/glass.png`; `assets/icon.png` is the 256 px AppIcon from the asset catalog.
