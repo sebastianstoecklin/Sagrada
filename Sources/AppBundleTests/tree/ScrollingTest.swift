@@ -13,12 +13,25 @@ final class ScrollingTest: XCTestCase {
             ScrollingStrip(width: 1010, height: 800, gap: 10, widths: Array(repeating: nil, count: count), focus: focus, previous: previous)
         }
         let right = strip(4, 3, 0)
-        XCTAssertEqual(right.columns.map(\.minX), [-1020, -510, 0, 510])
-        XCTAssertEqual(right.columns.map(\.width), [500, 500, 500, 500])
+        XCTAssertEqual(right.columns.map(\.minX), [-912, -438, 36, 510])
+        XCTAssertEqual(right.columns.map(\.width), [464, 464, 464, 464])
         XCTAssertEqual(strip(4, 2, right.offset).offset, right.offset)
-        XCTAssertEqual(strip(4, 1, right.offset).offset, 510)
+        let middle = strip(4, 1, right.offset)
+        XCTAssertEqual(middle.offset, 474)
+        XCTAssertEqual(middle.columns[0].maxX, 26)
+        XCTAssertEqual(middle.columns[3].minX, 984)
+        XCTAssertEqual(strip(1, 0, right.offset).columns[0].midX, 505)
         XCTAssertEqual(strip(2, 1, right.offset).offset, 0)
         XCTAssertEqual(strip(0, 0, right.offset).offset, 0)
+    }
+
+    func testPreviewOnlyAtFreeEdges() {
+        let screen = CGRect(x: 0, y: 0, width: 1000, height: 800)
+        let adjacent = screen.offsetBy(dx: 1000, dy: 0)
+        let preview = CGRect(x: 970, y: 10, width: 460, height: 780)
+        XCTAssertTrue(ScrollingStrip.canShow(preview, on: screen, among: [screen]))
+        XCTAssertFalse(ScrollingStrip.canShow(preview, on: screen, among: [screen, adjacent]))
+        XCTAssertFalse(ScrollingStrip.canShow(preview.offsetBy(dx: 470, dy: 0), on: screen, among: [screen]))
     }
 
     func testWideColumnFitsDisplay() {
@@ -40,11 +53,15 @@ final class ScrollingTest: XCTestCase {
         XCTAssertEqual(workspace.tilingStyle, .scrolling)
         XCTAssertEqual(Workspace.get(byName: "other").tilingStyle, .dwindle)
         try await workspace.layoutWorkspace()
-        XCTAssertNil(third.lastAppliedLayoutPhysicalRect)
+        let preview = try XCTUnwrap(third.lastAppliedLayoutVirtualRect)
+        XCTAssertGreaterThan(preview.maxX, workspace.workspaceMonitor.rect.maxX)
+        XCTAssertLessThan(preview.minX, workspace.workspaceMonitor.rect.maxX)
         await parseCommand("focus right").cmdOrDie.run(.defaultEnv, .emptyStdin)
         XCTAssertEqual(focus.windowOrNil, third)
         try await workspace.layoutWorkspace()
-        XCTAssertNotNil(third.lastAppliedLayoutPhysicalRect)
+        let visible = try XCTUnwrap(third.lastAppliedLayoutPhysicalRect)
+        XCTAssertLessThan(visible.maxX, workspace.workspaceMonitor.rect.maxX)
+        XCTAssertEqual(visible.width, preview.width)
         await parseCommand("resize smart -50").cmdOrDie.run(.defaultEnv, .emptyStdin)
         XCTAssertNotNil(third.scrollingWidth)
         await toggle.run(.defaultEnv, .emptyStdin)

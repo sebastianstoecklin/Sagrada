@@ -63,6 +63,7 @@ struct WorkspaceIndicatorStrip {
         let image = NSImage(size: NSSize(width: cells.last?.maxX ?? 0, height: Self.height), flipped: false) { _ in
             guard let context = NSGraphicsContext.current?.cgContext else { return false }
             for (workspace, cell) in zip(workspaces, cells) {
+                context.saveGState()
                 if workspace.isFocused {
                     let frame = Self.outlineRect(in: cell)
                     let path = workspace.windowMode == .floating
@@ -71,6 +72,12 @@ struct WorkspaceIndicatorStrip {
                     NSColor.black.setStroke()
                     path.lineWidth = Self.outlineWidth
                     path.stroke()
+                    if workspace.windowMode == .tiling && workspace.tilingStyle == .dwindle {
+                        NSColor.black.setFill()
+                        path.fill()
+                        // Punch the digit and mixed-mode dot through the template mask.
+                        context.setBlendMode(.destinationOut)
+                    }
                 }
                 if workspace.mixed {
                     NSColor.black.setFill()
@@ -82,6 +89,7 @@ struct WorkspaceIndicatorStrip {
                 let ink = CTLineGetImageBounds(line, context)
                 context.textPosition = Self.textOrigin(inkBounds: ink, cell: cell)
                 CTLineDraw(line, context)
+                context.restoreGState()
             }
             return true
         }

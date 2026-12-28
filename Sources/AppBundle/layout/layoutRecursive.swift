@@ -40,12 +40,13 @@ extension TreeNode {
                         previous: workspace.scrollOffset,
                     )
                     workspace.scrollOffset = strip.offset
+                    let screen = workspace.workspaceMonitor.rect.axFrame
+                    let screens = monitorInfos.map { $0.rect.axFrame }
                     for (window, column) in zip(windows, strip.columns) {
                         if window.windowId == currentlyManipulatedWithMouseWindowId { continue }
                         let origin = point.addingXOffset(column.minX)
                         let frame = Rect(topLeftX: origin.x, topLeftY: origin.y, width: column.width, height: height)
-                        // AX cannot clip a partial window at a display edge. Park it like a hidden workspace.
-                        if column.minX < -0.01 || column.maxX > width + 0.01 {
+                        if !ScrollingStrip.canShow(frame.axFrame, on: screen, among: screens) {
                             window.lastAppliedLayoutVirtualRect = frame
                             window.lastAppliedLayoutPhysicalRect = nil
                             window.isFullscreen = false

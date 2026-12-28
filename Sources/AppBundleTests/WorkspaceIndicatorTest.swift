@@ -169,6 +169,27 @@ final class WorkspaceIndicatorTest: XCTestCase {
         XCTAssertEqual(second.windowMode, .tiling)
     }
 
+    func testDwindleInvertsOnlyTheFocusedTile() throws {
+        func mask(_ style: TilingStyle, active: Bool = true) throws -> NSBitmapImageRep {
+            let row = WorkspaceViewModel(name: "1", suffix: "", isFocused: active, isEffectivelyEmpty: false,
+                isPersistent: true, isVisible: active, hasFullscreenWindows: false,
+                windowMode: .tiling, tilingStyle: style, hasWindows: true)
+            let strip = WorkspaceIndicatorStrip(workspaces: [row])
+            let cg = try XCTUnwrap(unsafe strip.image.cgImage(forProposedRect: nil, context: nil, hints: nil))
+            return NSBitmapImageRep(cgImage: cg)
+        }
+        let filled = try mask(.dwindle)
+        let outline = try mask(.scrolling)
+        let inactive = try mask(.dwindle, active: false)
+        let y = filled.pixelsHigh / 2
+        let x = filled.pixelsWide / 4
+        XCTAssertEqual(filled.colorAt(x: x, y: y)?.alphaComponent, 1)
+        XCTAssertEqual(outline.colorAt(x: x, y: y)?.alphaComponent, 0)
+        XCTAssertEqual(inactive.colorAt(x: x, y: y)?.alphaComponent, 0)
+        let digit = try XCTUnwrap((x ..< 3 * x).first { (outline.colorAt(x: $0, y: y)?.alphaComponent ?? 0) > 0.9 })
+        XCTAssertLessThan(try XCTUnwrap(filled.colorAt(x: digit, y: y)).alphaComponent, 0.1)
+    }
+
     func testVisibleDigitInkIsCenteredForBothFontWeights() throws {
         for occupied in [false, true] {
             for digit in 1...9 {
