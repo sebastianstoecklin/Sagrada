@@ -79,6 +79,7 @@ final class WorkspaceOverlays {
     }()
     private lazy var hud = NSPanelHud()
     private var hudView: NSHostingView<WorkspaceHUD>?
+    private var dragScreen: CGRect?
 
     private func overlay() -> NSPanel {
         let panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
@@ -109,6 +110,7 @@ final class WorkspaceOverlays {
         guard !isUnitTest, !serverArgs.isReadOnly else { return }
         draw?.cancel()
         guard TrayMenuModel.shared.isEnabled else { hide(); return }
+        guard dragScreen == nil else { return }
         let prefs = WorkspacePreferences.shared
         let workspace = focus.workspace
         if lastWorkspace != nil && lastWorkspace != workspace.name && prefs.hud { showHUD(workspace) }
@@ -116,7 +118,7 @@ final class WorkspaceOverlays {
         if !prefs.hud { hud.dismissHUD() }
         let settings = config.borders
         let width = CGFloat(settings.width)
-        guard settings.enabled, width > 0, workspace.windowMode == .tiling,
+        guard currentlyManipulatedWithMouseWindowId == nil, settings.enabled, width > 0, workspace.windowMode == .tiling,
               let window = focus.windowOrNil as? MacWindow, case .tilingContainer = window.windowParentCases,
               window.layoutReason == .standard,
               !window.isFullscreen, !window.isHiddenInCorner, Self.allowed(window.macApp.name ?? "", by: settings) else {
@@ -163,31 +165,62 @@ final class WorkspaceOverlays {
     }
 
     func showHUD(_ workspace: Workspace, top: Bool? = nil, duration: Double? = nil) {
-        let monitor = workspace.workspaceMonitor
-        let screen = Self.appKitFrame(monitor.visibleRect.axFrame, primaryHeight: mainMonitorInfo.height)
+        guard dragScreen == nil else { return }
         let prefs = WorkspacePreferences.shared
-        let local = Workspace.all.filter {
-            $0 === workspace || ($0.workspaceMonitor.rect.topLeftCorner == monitor.rect.topLeftCorner &&
-                (!$0.isEffectivelyEmpty || config.persistentWorkspaces.contains($0.name)))
+        presentHUD(workspace, on: workspace.workspaceMonitor, top: top ?? prefs.hudTop, duration: duration ?? prefs.hudDuration)
+    }
+
+    // Keep a stable snapshot throughout a drag. The HUD is passive: AppKit must
+    // continue delivering the drag and mouse-up to the original application.
+    func trackDrag(from workspace: Workspace, at point: CGPoint) {
+        let monitor = point.withYAxisFlipped.monitorApproximation
+        if dragScreen != monitor.visibleRect.axFrame {
+            draw?.cancel()
+            ring.orderOut(nil)
+            dragScreen = monitor.visibleRect.axFrame
+            presentHUD(workspace, on: monitor, top: false, duration: nil)
         }
-        let limit = max(1, min(9, Int((screen.width - 110) / 98)))
-        let start = max(0, min((local.firstIndex(of: workspace) ?? 0) - limit / 2, local.count - limit))
-        let items = local.dropFirst(start).prefix(limit).map { WorkspaceHUD.Item($0) }
+        let hovered = dropTarget(at: point)
+        if hudView?.rootView.hovered != hovered { hudView?.rootView.hovered = hovered }
+    }
+
+    func dropTarget(at point: CGPoint) -> String? {
+        guard dragScreen != nil, let content = hudView?.rootView else { return nil }
+        if let index = content.grid.index(at: point, in: hud.frame) { return content.items[index].id }
+        if #available(macOS 14.4, *) { return WorkspaceStatusItem.shared.workspaceName(at: point) }
+        return nil
+    }
+
+    func endDrag() {
+        guard dragScreen != nil else { return }
+        dragScreen = nil
+        hud.dismissHUD()
+    }
+
+    private func presentHUD(_ workspace: Workspace, on monitor: MonitorInfo, top: Bool, duration: Double?) {
+        let screen = Self.appKitFrame(monitor.visibleRect.axFrame, primaryHeight: mainMonitorInfo.height)
+        let dragging = dragScreen != nil
+        let items = Workspace.all.filter {
+            $0 === workspace || ((dragging || $0.workspaceMonitor.rect.topLeftCorner == monitor.rect.topLeftCorner) &&
+                (!$0.isEffectivelyEmpty || config.persistentWorkspaces.contains($0.name) || (dragging && $0.isVisible)))
+        }.map { WorkspaceHUD.Item($0) }
         let content = WorkspaceHUD(items: items, selected: workspace.name, floating: workspace.windowMode == .floating,
-                                   count: workspace.allLeafWindowsRecursive.count)
+                                   count: workspace.allLeafWindowsRecursive.count, dragging: dragging, maxWidth: screen.width - 32)
         let host = hudView ?? NSHostingView(rootView: content)
         if hudView == nil { hudView = host; hud.contentView = host }
         host.rootView = content
         let size = host.fittingSize
-        let y = (top ?? prefs.hudTop) ? screen.maxY - size.height - 24 : screen.minY + 32
+        let y = top ? screen.maxY - size.height - 24 : screen.minY + 32
         var frame = CGRect(x: screen.midX - size.width / 2, y: y, width: size.width, height: size.height)
         if let voice = Dictation.shared.visibleHUDFrame, frame.intersects(voice) {
             frame.origin.y = min(voice.maxY + 12, screen.maxY - size.height)
         }
-        hud.present(at: frame, for: duration ?? prefs.hudDuration)
+        hud.level = dragging ? .statusBar : .floating
+        hud.present(at: frame, for: duration)
     }
 
     func hide() {
+        WindowDrag.cancel()
         draw?.cancel()
         ring.orderOut(nil)
         hud.dismissHUD()

@@ -17,6 +17,7 @@ func resizedObs(_: AXObserver, ax: AXUIElement, notif: CFString, _: UnsafeMutabl
         resizeWithMouseTask = Task.startUnstructured {
             try checkCancellation()
             try await runLightSession(.ax(notif), token) {
+                guard isLeftMouseButtonDown else { return }
                 try await resizeWithMouse(window)
             }
         }
@@ -45,7 +46,7 @@ private func resizeWithMouse(_ window: Window) async throws { // todo cover with
              .macosPopupWindowsContainer, .macosHiddenAppsWindowsContainer:
             return // Nothing to do for floating, or unconventional windows
         case .tilingContainer:
-            guard let rect = try await window.getAxRect(.cancellable) else { return }
+            guard let rect = try await window.getAxRect(.cancellable), isLeftMouseButtonDown else { return }
             guard let lastAppliedLayoutRect = window.lastAppliedLayoutPhysicalRect else { return }
             if window.nodeWorkspace?.tilingStyle == .scrolling {
                 window.scrollingWidth = rect.width

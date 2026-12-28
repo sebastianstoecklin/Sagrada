@@ -9,6 +9,9 @@ func movedObs(_: AXObserver, ax: AXUIElement, notif: CFString, _: UnsafeMutableR
     let notif = notif as String
     Task.startUnstructured { @MainActor in
         guard let token: RunSessionGuard = .isServerEnabled else { return }
+        // A tracked title-bar drag commits once on mouse-up. Never swap the
+        // intervening tiles while the user is heading for a workspace target.
+        if let windowId, WindowDrag.observesMove(of: windowId) { return }
         guard let windowId, let window = Window.get(byId: windowId), try await isManipulatedWithMouse(window) else {
             scheduleCancellableCompleteRefreshSession(.ax(notif))
             return
@@ -17,14 +20,16 @@ func movedObs(_: AXObserver, ax: AXUIElement, notif: CFString, _: UnsafeMutableR
         moveWithMouseTask = Task.startUnstructured {
             try checkCancellation()
             try await runLightSession(.ax(notif), token) {
-                try await moveWithMouse(window)
+                guard isLeftMouseButtonDown, !WindowDrag.observesMove(of: windowId) else { return }
+                currentlyManipulatedWithMouseWindowId = windowId
+                try await moveWithMouse(window, at: mouseLocation)
             }
         }
     }
 }
 
 @MainActor
-private func moveWithMouse(_ window: Window) async throws { // todo cover with tests
+func moveWithMouse(_ window: Window, at point: CGPoint) async throws {
     resetClosedWindowsCache()
     switch window.windowParentCases {
         case .floatingWindowsContainer:
@@ -32,7 +37,7 @@ private func moveWithMouse(_ window: Window) async throws { // todo cover with t
         case .macosFullscreenWindowsContainer, .macosMinimizedWindowsContainer, .macosPopupWindowsContainer, .macosHiddenAppsWindowsContainer:
             return // Unconventional windows can't be moved with mouse
         case .tilingContainer:
-            moveTilingWindow(window)
+            moveTilingWindow(window, at: point)
         case .unbound: return
     }
 }
@@ -41,17 +46,12 @@ private func moveWithMouse(_ window: Window) async throws { // todo cover with t
 private func moveFloatingWindow(_ window: Window) async throws {
     guard let targetWorkspace = try await window.getCenter(.cancellable)?.monitorApproximation.activeWorkspace else { return }
     guard let source = window.nodeWorkspace, source != targetWorkspace else { return }
-    if source.windowMode == .floating && targetWorkspace.windowMode == .tiling {
-        currentlyManipulatedWithMouseWindowId = window.windowId
-    }
     _ = moveWindowToWorkspace(window, targetWorkspace, CmdIoImpl.emptyStdinIgnoringOut, focusFollowsWindow: false, failIfNoop: false)
 }
 
 @MainActor
-private func moveTilingWindow(_ window: Window) {
-    currentlyManipulatedWithMouseWindowId = window.windowId
+private func moveTilingWindow(_ window: Window, at mouseLocation: CGPoint) {
     window.lastAppliedLayoutPhysicalRect = nil
-    let mouseLocation = mouseLocation
     let targetWorkspace = mouseLocation.monitorApproximation.activeWorkspace
     let swapTarget = mouseLocation
         .findWindowRecursively(in: targetWorkspace.rootTilingContainer, virtual: false, fullscreenCoversAll: false)?

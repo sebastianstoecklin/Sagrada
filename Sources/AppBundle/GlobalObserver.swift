@@ -55,9 +55,14 @@ enum GlobalObserver {
 
         NSEvent.addGlobalMonitorForEvents(matching: .leftMouseDown) { @MainActor event in
             RedClose.mouseDown(at: event.locationInWindow.withYAxisFlipped)
+            WindowDrag.mouseDown(event)
+        }
+        NSEvent.addGlobalMonitorForEvents(matching: .leftMouseDragged) { @MainActor event in
+            WindowDrag.dragged(to: event.locationInWindow, timestamp: event.timestamp)
         }
         NSEvent.addGlobalMonitorForEvents(matching: .leftMouseUp) { @MainActor event in
             RedClose.mouseUp(at: event.locationInWindow.withYAxisFlipped)
+            if WindowDrag.mouseUp(at: event.locationInWindow, modifiers: event.modifierFlags) { return }
             // todo reduce number of refreshSession in the callback
             //  resetManipulatedWithMouseIfPossible might call its own refreshSession
             //  The end of the callback calls refreshSession

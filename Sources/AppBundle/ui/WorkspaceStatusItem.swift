@@ -192,6 +192,13 @@ final class WorkspaceStatusItem: NSObject, NSMenuDelegate {
         host.setAccessibilityLabel(workspaces.map { "Workspace \($0.name), \($0.windowMode.title)\($0.mixed ? ", mixed" : "")\($0.isFocused ? ", active" : "")" }.joined(separator: ". "))
     }
 
+    func workspaceName(at screenPoint: CGPoint) -> String? {
+        guard !menuIsOpen, stripItem.isVisible, !strip.workspaces.isEmpty,
+              let sender = stripItem.button, let window = unsafe sender.window, let cell = sender.cell else { return nil }
+        let localPoint = sender.convert(window.convertPoint(fromScreen: screenPoint), from: nil)
+        return strip.workspace(at: localPoint, imageRect: cell.imageRect(forBounds: sender.bounds))?.name
+    }
+
     @objc private func stripClicked(_ sender: NSStatusBarButton) {
         guard !menuIsOpen else { return }
         let event = NSApp.currentEvent
@@ -199,12 +206,7 @@ final class WorkspaceStatusItem: NSObject, NSMenuDelegate {
             openMenu()
             return
         }
-        guard let window = unsafe sender.window, let cell = sender.cell else { return }
-        let screenPoint = NSEvent.mouseLocation
-        let localPoint = sender.convert(window.convertPoint(fromScreen: screenPoint), from: nil)
-        let imageRect = cell.imageRect(forBounds: sender.bounds)
-        let name = strip.workspace(at: localPoint, imageRect: imageRect)?.name
-        clicked(name: name, event: event)
+        clicked(name: workspaceName(at: NSEvent.mouseLocation), event: event)
     }
 
     private func clicked(name: String?, event: NSEvent?) {
