@@ -8,7 +8,7 @@
 
 Hyprland-style tiling for macOS, with numbered workspaces, keyboard navigation and built-in system utilities.
 
-[Download for Mac](https://github.com/sebastianstoecklin/Sagrada/releases/latest) · [User guide](docs/README.md) · [Shortcuts](docs/shortcuts.md) · [Release notes](docs/release-notes/0.8.0.md)
+[Download for Mac](https://github.com/sebastianstoecklin/Sagrada/releases/latest) · [User guide](docs/README.md) · [Shortcuts](docs/shortcuts.md) · [Release notes](docs/release-notes/0.9.0.md)
 
 </div>
 
@@ -16,7 +16,7 @@ Hyprland-style tiling for macOS, with numbered workspaces, keyboard navigation a
 
 ## One Mac. Many workspaces.
 
-- **Dynamic tiling.** Open an app and Sagrada makes room for it. Navigate and swap windows from the keyboard, float a single window or switch an entire workspace to free placement.
+- **Dynamic tiling.** Choose Dwindle to split the focused tile or Scrolling to move through a horizontal row of windows. Each workspace remembers your choice. Navigate and swap windows from the keyboard, float a single window or switch an entire workspace to free placement.
 - **Numbered workspaces.** Keep code on 1, research on 2 and messages on 3. Switch with `⌘` and a number, the menu bar or a three-finger swipe. The workspace overlay shows which apps are open on each display.
 - **Window memory.** Restore matching layouts after a restart and summon a scratchpad window wherever you’re working.
 - **System utilities.** Dictate with `⌥Space`, capture the screen, keep the Mac awake, reverse mouse-wheel scrolling or schedule scripts. Check permissions and resource use in System Status.
@@ -38,6 +38,7 @@ The release is self-signed, not notarized by Apple. [Verify the download](docs/R
 | `⌘⇧` + arrow | Swap two windows |
 | `⌘` + `1`–`9` | Switch workspace |
 | `⌘⌥F` | Float or tile one window |
+| `⌘⇧,` | Switch this workspace between Dwindle and Scrolling |
 | `⌘⌥T` | Switch the whole workspace between tiling and floating |
 | `⌘⌥K` | Search your active shortcuts |
 

@@ -7,10 +7,10 @@
 Download the ZIP and its matching `.sha256` from [GitHub Releases](https://github.com/sebastianstoecklin/Sagrada/releases/latest). In the download folder, verify the archive before extracting it:
 
 ```sh
-shasum -a 256 -c Sagrada-v0.8.0.zip.sha256
+shasum -a 256 -c Sagrada-v0.9.0.zip.sha256
 ```
 
-Expect `Sagrada-v0.8.0.zip: OK`. Stop if it fails. The checksum checks the download against the published file; it is not Apple notarization.
+Expect `Sagrada-v0.9.0.zip: OK`. Stop if it fails. The checksum checks the download against the published file; it is not Apple notarization.
 
 1. Quit Sagrada and any other tiling window manager. Move **Sagrada.app** into **Applications** and open it. macOS 13+ on Apple Silicon or Intel is required.
 2. If macOS blocks this self-signed app, review the source and release. Only if you trust the download, choose **System Settings → Privacy & Security → Open Anyway** after the first launch attempt. Do not disable Gatekeeper or install a root certificate.
@@ -21,9 +21,9 @@ Updates preserve your configuration. Back it up before migrating; new example bi
 
 ## Your first workspace
 
-Open two windows side by side. Focus one and open a third: only that tile splits. Sagrada alternates the split direction by default. Turn off **Layout → Split the focused tile** to use sibling insertion instead. Swap windows to preserve the split tree; the CLI `move` command changes the tree itself.
+**Dwindle** splits the focused tile, alternating the split direction. Press `⌘⇧,` to switch to **Scrolling**. A single tile fills the space between the side margins. More windows form a horizontal strip with previews at free display edges. Navigate with `⌘←` and `⌘→`. Switch back to restore the split tree. Choose the default in **Layout** and override it per workspace in **Workspaces**.
 
-- **Menu bar:** on macOS 14.4+, click a number to switch workspaces, click the active number to change its mode, or right-click for the menu. A rounded square marks tiling, a circle marks floating, bold numbers mean occupied, and a dot means mixed. Older systems use a menu-only fallback.
+- **Menu bar:** on macOS 14.4+, click a number to switch workspaces, click the active number to change its mode, or right-click for the menu. A filled square marks Dwindle, an outlined square marks Scrolling, a circle marks floating, bold numbers mean occupied, and a dot means mixed. Older systems use a menu-only fallback.
 - **Modes:** `⌘⌥T` changes the whole workspace. `⌘⌥F` floats or tiles a single window. When no distinct floating size is known, the window opens centered at 80% of the display. Only focused tiles receive a border. Each workspace remembers its mode independently of the TOML file.
 - **Displays:** the example keeps workspaces 1–5 visible and prefers a secondary display for workspace 5. Adjust this under **Workspaces**. Moving a window from a floating workspace to a tiled one inserts it into the layout.
 - **Trackpad:** enable horizontal swipes under **Mouse & Trackpad**. Swipe with three fingers and lift, or hold Control and scroll sideways with two. The pointer selects the display. Empty workspaces are skipped by default; there is no wraparound. To avoid switching macOS Spaces at the same time, set **Trackpad → More Gestures → Swipe between full-screen applications** to four fingers. Direct detection uses the optional MultitouchSupport framework and falls back to AppKit swipe events. No touch data is logged.
@@ -41,7 +41,7 @@ Use **Configuration → Open in external editor…** to edit the TOML source. Ap
 ```toml
 # Example changes. Merge into existing sections; do not duplicate table headers.
 config-version = 2
-enable-dwindle = true
+default-tiling-style = 'dwindle' # dwindle or scrolling
 auto-reload-config = true
 
 [desktop]
