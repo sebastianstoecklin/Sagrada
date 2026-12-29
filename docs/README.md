@@ -19,6 +19,8 @@ Expect `Sagrada-v0.9.0.zip: OK`. Stop if it fails. The checksum checks the downl
 
 Updates preserve your configuration. Back it up before migrating; new example bindings are not automatically added to existing files.
 
+**Local access:** The app and CLI now use a Unix socket in the private macOS temporary directory for your user account. Update both together; older clients use a different path. Other processes running as your user are not isolated from this interface. The socket does not require a TCP port.
+
 ## Your first workspace
 
 **Dwindle** splits the focused tile, alternating the split direction. Press `⌘⇧,` to switch to **Scrolling**. A single tile fills the space between the side margins. More windows form a horizontal strip with previews at free display edges. Navigate with `⌘←` and `⌘→`. Switch back to restore the split tree. Choose the default in **Layout** and override it per workspace in **Workspaces**.
@@ -37,7 +39,7 @@ Updates preserve your configuration. Back it up before migrating; new example bi
 
 Use **one** configuration file: `~/.sagrada.toml` or `$XDG_CONFIG_HOME/sagrada/sagrada.toml` (normally `~/.config/sagrada/sagrada.toml`). Without either, Sagrada also looks for older SagradaSpace and AeroSpace paths. Multiple matches at the same priority are ambiguous. Check `sagrada config --config-path` before editing, especially if you also use AeroSpace. An explicit `--config-path` takes precedence.
 
-Use **Configuration → Open in external editor…** to edit the TOML source. Apply or revert any pending graphical edits first. If you have no custom file, Sagrada creates it from the bundled defaults. External changes refresh a clean draft when reloading or returning to Settings. If the file changed during an edit, note your unsaved changes before reloading. The [bundled defaults](config-examples/default-config.toml) include global app launchers; review them before copying. Only load trusted files: actions can run programs.
+Use **Configuration → Open in external editor…** to edit the TOML source. Apply or revert any pending graphical edits first. If you have no custom file, Sagrada creates it from the bundled defaults. External changes refresh a clean draft when reloading or returning to Settings. If the file changed during an edit, note your unsaved changes before reloading. The [bundled defaults](config-examples/default-config.toml) include global app launchers; review them before copying. Only load trusted files: actions can run programs. Sagrada writes configuration files, backups, task logs and window records with owner-only permissions (`0600`). Check permissions separately for files created by another editor or an older version.
 
 ```toml
 # Example changes. Merge into existing sections; do not duplicate table headers.

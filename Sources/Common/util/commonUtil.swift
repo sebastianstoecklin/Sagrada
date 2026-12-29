@@ -2,8 +2,27 @@ import AppKit
 import Darwin
 import Foundation
 
-public let socketPath = "/tmp/\(aeroSpaceAppId)-\(unixUserName).sock"
-public let unixUserName = NSUserName()
+// Use macOS's per-user directory, not the process-specific TMPDIR environment.
+// A shell-launched client and a login item must resolve the same private path.
+public func localSocketPath(release: Bool = false) throws -> String {
+    let appID = release ? stableAeroSpaceAppId : aeroSpaceAppId
+    var buffer = [CChar](repeating: 0, count: Int(PATH_MAX))
+    let length = unsafe confstr(_CS_DARWIN_USER_TEMP_DIR, &buffer, buffer.count)
+    guard length > 1, length <= buffer.count else { throw CocoaError(.fileReadUnknown) }
+    let root = String(decoding: buffer.prefix(length - 1).map { UInt8(bitPattern: $0) }, as: UTF8.self)
+    let directory = URL(fileURLWithPath: root, isDirectory: true)
+    let info = try FileManager.default.attributesOfItem(atPath: directory.path)
+    guard info[.type] as? FileAttributeType == .typeDirectory,
+          info[.ownerAccountID] as? UInt32 == geteuid(),
+          let mode = info[.posixPermissions] as? Int, mode & 0o077 == 0 else {
+        throw CocoaError(.fileReadNoPermission)
+    }
+    let path = directory.appendingPathComponent(appID + ".sock").path
+    guard path.utf8.count < MemoryLayout.size(ofValue: sockaddr_un().sun_path) else {
+        throw POSIXError(.ENAMETOOLONG)
+    }
+    return path
+}
 public let mainModeId = "main"
 
 @TaskLocal

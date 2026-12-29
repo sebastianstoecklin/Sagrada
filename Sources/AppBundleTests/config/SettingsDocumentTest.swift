@@ -148,6 +148,7 @@ import XCTest
         draft.load(from: file)
         XCTAssertTrue(draft.canOpenExternally)
         XCTAssertEqual(try draft.prepareForExternalEditing(), file)
+        XCTAssertEqual(try FileManager.default.attributesOfItem(atPath: file.path)[.posixPermissions] as? Int, 0o600)
         XCTAssertEqual(try Data(contentsOf: file), try Data(contentsOf: defaultConfigUrl))
         let external = "config-version = 2\n# external"
         try Data(external.utf8).write(to: file, options: .atomic)
@@ -169,7 +170,13 @@ import XCTest
         defer { try? FileManager.default.removeItem(at: dir) }
         let file = dir.appending(path: "test.toml")
         try SettingsDraft.write("first", to: file, expected: nil)
+        XCTAssertThrowsError(try PrivateFile.write(Data("other".utf8), to: file, replace: false))
+        try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: file.path)
         try SettingsDraft.write("second", to: file, expected: Data("first".utf8))
+        for path in [file, file.appendingPathExtension("sagrada-backup")] {
+            XCTAssertEqual(try FileManager.default.attributesOfItem(atPath: path.path)[.posixPermissions] as? Int, 0o600)
+        }
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: dir.path).count, 2)
         XCTAssertThrowsError(try SettingsDraft.write("lost", to: file, expected: Data("first".utf8)))
         XCTAssertEqual(try String(contentsOf: file, encoding: .utf8), "second")
         XCTAssertEqual(try String(contentsOf: file.appendingPathExtension("sagrada-backup"), encoding: .utf8), "first")

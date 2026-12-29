@@ -103,8 +103,7 @@ final class WindowJournal {
     private func write<T: Encodable>(_ value: T, to file: URL) -> Bool {
         do {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
-            try JSONEncoder().encode(value).write(to: file, options: .atomic)
-            try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: file.path)
+            try PrivateFile.write(JSONEncoder().encode(value), to: file)
             return true
         } catch {
             self.error = "Window state: \(error.localizedDescription)"

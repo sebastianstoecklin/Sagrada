@@ -72,7 +72,9 @@ final class AutomationTest: XCTestCase {
         manager.start()
         let files = try FileManager.default.contentsOfDirectory(at: logs, includingPropertiesForKeys: nil)
         XCTAssertEqual(files.count, 1)
-        let output = try String(contentsOf: XCTUnwrap(files.first), encoding: .utf8)
+        let log = try XCTUnwrap(files.first)
+        XCTAssertEqual(try FileManager.default.attributesOfItem(atPath: log.path)[.posixPermissions] as? Int, 0o600)
+        let output = try String(contentsOf: log, encoding: .utf8)
         XCTAssertTrue(output.contains(NSHomeDirectory()))
         XCTAssertTrue(output.contains("Exit 0"))
     }

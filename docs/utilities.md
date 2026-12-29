@@ -6,7 +6,7 @@
 
 On first use, grant microphone and speech recognition access to **Sagrada.app**, then press the shortcut again. The default uses local Apple Speech. The interface language does not change the selected speech model.
 
-- **Short:** hold `⌥Space`, speak when the microphone appears, then release. Recording stops after 55 seconds. A change of app or detected input field discards the result.
+- **Short:** hold `⌥Space`, speak when the microphone appears, then release. Recording stops after 55 seconds. Sagrada inserts text only if it can identify the same eligible field at the start and end. Missing or protected input fields, Secure Input and focus changes prevent insertion.
 - **Continuous:** double-tap `⌥Space` to start and press once to finish. Requires macOS 26+ with the selected local SpeechTranscriber model installed. There is no app-imposed duration limit. Use Pause and Resume in the overlay.
 
 The overlay shows the active microphone’s name and input level, elapsed time, language, frontmost app and provisional text. Only confirmed segments are typed automatically. After a timeout, **Insert draft** may be available for 30 seconds; it checks the original field again. A stalled recognizer can stop the recording to keep memory bounded.

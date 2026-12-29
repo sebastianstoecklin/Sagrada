@@ -201,7 +201,7 @@ struct SettingsDocument {
             guard previous == nil else { throw SettingsFailure.changed }
             let data = Data(original.utf8)
             try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try data.write(to: file, options: .withoutOverwriting)
+            try PrivateFile.write(data, to: file, replace: false)
             previous = data
         }
         refreshFromDisk()
@@ -225,15 +225,12 @@ struct SettingsDocument {
     static func write(_ source: String, to url: URL, expected: Data?) throws {
         let manager = FileManager.default
         let current = manager.fileExists(atPath: url.path) ? try Data(contentsOf: url) : nil
-        let mode = (try? manager.attributesOfItem(atPath: url.path)[.posixPermissions] as? Int) ?? 0o600
         guard current == expected else { throw SettingsFailure.changed }
         if let current {
             let backup = url.appendingPathExtension("sagrada-backup")
-            try current.write(to: backup, options: .atomic)
-            try manager.setAttributes([.posixPermissions: 0o600], ofItemAtPath: backup.path)
+            try PrivateFile.write(current, to: backup)
         }
-        try Data(source.utf8).write(to: url, options: .atomic)
-        try manager.setAttributes([.posixPermissions: mode], ofItemAtPath: url.path)
+        try PrivateFile.write(Data(source.utf8), to: url, replace: current != nil)
     }
     enum SettingsFailure: LocalizedError {
         case changed

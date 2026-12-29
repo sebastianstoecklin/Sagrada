@@ -97,9 +97,8 @@ final class ScriptManager: NSObject, ObservableObject {
         do {
             try prepareLogs()
             let file = logs.appending(path: "\(UUID().uuidString).log")
-            try Data("\(Date()) \(job.name): \(job.script)\n".utf8).write(to: file, options: .withoutOverwriting)
-            let log = try FileHandle(forWritingTo: file)
-            try log.seekToEnd()
+            let log = try PrivateFile.create(at: file)
+            try log.write(contentsOf: Data("\(Date()) \(job.name): \(job.script)\n".utf8))
             let process = Process()
             process.executableURL = URL(filePath: job.script)
             process.currentDirectoryURL = FileManager.default.homeDirectoryForCurrentUser

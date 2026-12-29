@@ -10,7 +10,15 @@ final class DictationTest: XCTestCase {
         XCTAssertEqual(Dictation.segmentText(" \n", afterText: true), "")
     }
 
-    func testContinuousDestinations() {
+    func testDictationRequiresKnownUnchangedField() {
+        XCTAssertFalse(Dictation.sameField(nil as Int?, nil))
+        XCTAssertFalse(Dictation.sameField(nil, 1))
+        XCTAssertFalse(Dictation.sameField(1, nil))
+        XCTAssertFalse(Dictation.sameField(1, 2))
+        XCTAssertTrue(Dictation.sameField(1, 1))
+    }
+
+    func testDictationDestinations() {
         func accepts(_ role: String, _ subrole: String? = nil, editable: Bool? = nil,
                      protected: Bool = false, secure: Bool = false, bundle: String? = nil) -> Bool {
             Dictation.acceptsText(role: role, subrole: subrole, editable: editable, protected: protected,

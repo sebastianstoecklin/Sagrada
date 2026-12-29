@@ -23,6 +23,10 @@ struct Main {
             exit(EXIT_CODE_ZERO, out: usage)
         }
 
+        let socketPath: String
+        do { socketPath = try localSocketPath() }
+        catch { exit(EXIT_CODE_TWO, err: "Cannot resolve private Sagrada socket: \(error.localizedDescription)") }
+
         if args.first == "--version" || args.first == "-v" {
             let connection = NWConnection(to: NWEndpoint.unix(path: socketPath), using: .tcp)
             let serverVersionAndHash: String?

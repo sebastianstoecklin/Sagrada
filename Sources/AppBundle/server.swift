@@ -2,11 +2,37 @@ import AppKit
 import Common
 import Network
 
+// Only replace a socket owned by this user. Never recursively remove a path.
+func clearPreviousSocket(at path: String) throws {
+    var info = stat()
+    guard unsafe lstat(path, &info) == 0 else {
+        if errno == ENOENT { return }
+        throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+    }
+    guard (info.st_mode & S_IFMT) == S_IFSOCK, info.st_uid == geteuid() else { throw POSIXError(.EPERM) }
+    guard unsafe unlink(path) == 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+}
+
 func startUnixSocketServer() {
-    try? FileManager.default.removeItem(atPath: socketPath)
+    let socketPath: String
+    do {
+        socketPath = try localSocketPath()
+        try clearPreviousSocket(at: socketPath)
+    } catch {
+        NSLog("Sagrada: local CLI unavailable: %@", error.localizedDescription)
+        return
+    }
     let params = NWParameters.tcp
     params.requiredLocalEndpoint = .unix(path: socketPath)
-    let listener = Result { try NWListener(using: params) }.getOrDie()
+    let listener: NWListener
+    do { listener = try NWListener(using: params) }
+    catch {
+        NSLog("Sagrada: local CLI unavailable: %@", error.localizedDescription)
+        return
+    }
+    listener.stateUpdateHandler = { state in
+        if case .failed(let error) = state { NSLog("Sagrada: local CLI unavailable: %@", error.localizedDescription) }
+    }
     listener.newConnectionHandler = { connection in
         Task.startUnstructured {
             defer { connection.cancel() }
@@ -20,7 +46,7 @@ func startUnixSocketServer() {
 func toggleReleaseServerIfDebug(_ state: EnableCmdArgs.State) async {
     if serverArgs.isReadOnly { return }
     if !isDebug { return }
-    let socketFile = "/tmp/\(stableAeroSpaceAppId)-\(unixUserName).sock"
+    guard let socketFile = try? localSocketPath(release: true) else { return }
     let connection = NWConnection(to: NWEndpoint.unix(path: socketFile), using: .tcp)
     defer { connection.cancel() }
     if await connection.initConnection().error != nil { // Can't connect, Sagrada.app is not running

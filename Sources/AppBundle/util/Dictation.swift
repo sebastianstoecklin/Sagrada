@@ -120,7 +120,7 @@ final class Dictation {
         let id = UUID()
         session = id
         continuous = doubleTap
-        initialField = continuous ? nil : Self.focusedField(target.processIdentifier)
+        initialField = continuous ? nil : Self.destination()?.1
         if continuous { show("Starting continuous dictation…") }
         transcription = Task {
             do {
@@ -196,7 +196,10 @@ final class Dictation {
             show(failure ?? "No speech detected.", briefly: true)
             return
         }
-        guard target.isActive, field == Self.focusedField(target.processIdentifier) else {
+        // Short dictation must pass the same secure-input and editability
+        // checks as continuous dictation, both before and after recognition.
+        guard target.isActive, let (pid, current) = Self.destination(), pid == target.processIdentifier,
+              Self.sameField(field, current) else {
             show("Focus changed — dictation discarded.", briefly: true)
             return
         }
@@ -275,7 +278,8 @@ final class Dictation {
         let time = unsafe String(format: "%02lld:%02lld:%02lld", seconds / 3600, seconds / 60 % 60, seconds % 60)
         let paused = runningSince == nil
         let app = NSWorkspace.shared.frontmostApplication?.localizedName ?? "—"
-        let text = paused || preview.isEmpty || IsSecureEventInputEnabled() ? "" : Self.singleLine(String(preview.suffix(80)))
+        let canPreview = !paused && !preview.isEmpty && Self.sameField(previewField, Self.destination()?.1)
+        let text = canPreview ? Self.singleLine(String(preview.suffix(80))) : ""
         present(.recording(time: time, language: language, app: app, microphone: microphoneName(), preview: text, level: paused ? 0 : meter.read(),
                            paused: paused, skipped: skipped, continuous: continuous))
     }
@@ -316,6 +320,11 @@ final class Dictation {
             runningSince = .now
         }
         showElapsed()
+    }
+
+    nonisolated static func sameField<Field: Equatable>(_ original: Field?, _ current: Field?) -> Bool {
+        guard let original, let current else { return false }
+        return original == current
     }
 
     nonisolated static func acceptsText(role: String, subrole: String?, editable: Bool?, protected: Bool,
@@ -441,6 +450,7 @@ final class Dictation {
     // Send Unicode keystrokes to the selected app without touching the pasteboard.
     private static func insert(_ text: String, pid: pid_t) {
         for scalar in singleLine(text).unicodeScalars {
+            guard !IsSecureEventInputEnabled() else { return }
             let units = Array(scalar.utf16)
             for down in [true, false] {
                 guard let event = CGEvent(keyboardEventSource: nil, virtualKey: 0, keyDown: down) else { continue }
