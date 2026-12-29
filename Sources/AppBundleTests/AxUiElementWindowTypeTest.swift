@@ -53,10 +53,25 @@ func checkAxDumpsRecursive(_ dir: URL) throws {
         let appBundleId = (rawJson["Aero.App.appBundleId"] as? String).flatMap { KnownBundleId.init(rawValue: $0) }
         let windowLevel = json["Aero.windowLevel"].map { MacOsWindowLevel.fromJson($0) ?? dieT() }
         let activationPolicy: NSApplication.ActivationPolicy = .from(string: rawJson["Aero.App.nsApp.activationPolicy"] as! String)
-        // Preserve the original upstream captures. Identified browser PiP
-        // panels are now floating rather than unmanaged auxiliary windows.
-        let expected = file.lastPathComponent.hasSuffix("_pip.json5") ? AxUiElementWindowType.dialog :
-            AxUiElementWindowType(rawValue: rawJson["Aero.AxUiElementWindowType"] as? String ?? dieT())
+        // Keep upstream captures intact. These snapshots lack AXSize writability,
+        // so standard windows now use the fullscreen button, not an app whitelist.
+        let name = file.deletingPathExtension().lastPathComponent
+        var expected = AxUiElementWindowType(rawValue: rawJson["Aero.AxUiElementWindowType"] as? String ?? dieT())
+        var dialogHeuristic = rawJson["Aero.AxUiElementWindowType_isDialogHeuristic"] as? Bool ?? dieT()
+        switch name {
+            case "ghostty_check_for_updates_1_dialog", "ghostty_window_decorations_false", "steam_1",
+                 "vs_codium_nativeFullScreen_false", "vs_code_nativeFullScreen_false":
+                expected = .dialog
+                dialogHeuristic = true
+            case "iphonesimulator", "firefox_normal_window_when_non_native_fullscreen_in_background":
+                expected = .window
+                dialogHeuristic = false
+            case "iterm2_hotkey_window": dialogHeuristic = true // Still excluded as a popup.
+            case "chrome_pip": dialogHeuristic = true
+            case "firefox_pip", "zen_browser_pip": dialogHeuristic = false
+            default: break
+        }
+        if name.hasSuffix("_pip") { expected = .dialog }
         assertEquals(
             json.assessWindow(axApp: app, bundleID: rawJson["Aero.App.appBundleId"] as? String,
                               policy: activationPolicy, level: windowLevel, resizable: nil).automatic.behavior.type,
@@ -65,7 +80,7 @@ func checkAxDumpsRecursive(_ dir: URL) throws {
         )
         assertEquals(
             json.isDialogHeuristic(appBundleId, windowLevel),
-            rawJson["Aero.AxUiElementWindowType_isDialogHeuristic"] as? Bool ?? dieT(),
+            dialogHeuristic,
             additionalMsg: "\(file.path()):0:0: AxUiElementWindowType_isDialogHeuristic doesn't match",
         )
     }

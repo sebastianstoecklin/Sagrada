@@ -337,6 +337,11 @@ func runOnWindowDetected(ifConventional window: Window) async {
                 await LayoutCommand(args: LayoutCmdArgs(rawArgs: [], toggleBetween: [layout]))
                     .run(.defaultEnv.withWindowId(window.windowId), .emptyStdin)
             }
+            if let facts = (window as? MacWindow)?.assessment, !facts.automatic.reason.protected,
+               let rule = config.windowRules.first(where: { $0.matches(appID: window.app.rawAppBundleId, kind: facts.kind, title: facts.title) }),
+               let actions = rule.actions {
+                _ = await actions.shell.run(CmdEnv.defaultEnv.withWindowId(window.windowId), CmdIoImpl.emptyStdinIgnoringOut)
+            }
             _ = await onWindowDetected(.defaultEnv, CmdIoImpl.emptyStdinIgnoringOut, window)
         case .macosPopupWindowsContainer, .unbound:
             break

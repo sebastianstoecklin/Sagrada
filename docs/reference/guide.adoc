@@ -785,7 +785,7 @@ Even some Apple dialogs don't implement the API properly.
 
 Sagrada uses accessibility roles, modality and the writability of AXSize. When resize support is unknown it falls back to fullscreen controls and application-specific compatibility rules.
 
-Inspect a window in Settings → Window Rules to see its current behavior and detection result. Personal `[[window-rules]]` select `tiling`, `floating` or `ignore` by bundle ID and window kind. Protected system elements cannot be overridden by these placement rules.
+In Settings → Window Rules → Add rule, choose an application or inspect an open window. Personal `[[window-rules]]` select `automatic`, `tiling`, `floating` or `ignore` by bundle ID (`*` for all applications), window kind and optional `title-regex`. The first match wins. Managed windows can also execute a `run` command or list of commands on detection. Protected system elements cannot be overridden by these placement rules.
 
 You can also use `on-window-detected` to force tile or force float all windows of a particular application:
 

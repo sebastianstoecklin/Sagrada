@@ -90,6 +90,13 @@ final class WorkspacePreferences: NSObject, ObservableObject, NSWindowDelegate {
         return panel
     }
 
+    @Published var ruleWindow: UInt32?
+    func createWindowRule() {
+        guard !draft.editingSheet, let focused = focus.windowOrNil as? MacWindow else { return }
+        ruleWindow = focused.windowId
+        open()
+    }
+
     func open() {
         if !draft.dirty { draft.load() } else { draft.refreshFromDisk() }
         let window = prepareWindow()
@@ -235,6 +242,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
                 }
         }
         .frame(minWidth: 460, idealWidth: 940, minHeight: 300, idealHeight: 660)
+        .onReceive(settings.$ruleWindow.compactMap { $0 }) { _ in query = ""; page = .rules }
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in draft.refreshFromDisk() }
         .confirmationDialog("Discard unsaved changes?", isPresented: $discard) {
             Button("Reload from disk", role: .destructive) { draft.load() }

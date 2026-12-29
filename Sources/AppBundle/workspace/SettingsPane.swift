@@ -27,7 +27,9 @@ import SwiftUI
                 case .input: input
                 case .speech: dictation
                 case .tools: utilities
-                case .tasks: tasks
+                case .tasks:
+                    tasks
+                    eventActions
                 case .rules: rules
                 default: EmptyView()
             }
@@ -289,12 +291,11 @@ import SwiftUI
     }
     @ViewBuilder private var rules: some View {
         WindowRuleSettings(draft: draft)
-        Section("Window detection") {
-            Button("Add rule") { draft.text += "\n[[on-window-detected]]\nif.app-id = 'com.apple.finder'\nrun = 'layout floating'\n" }
-            Text("Rules run from top to bottom. Match an app, window title or workspace, then choose what happens.").font(.caption).foregroundStyle(.secondary)
+        if doc.value("", "automatic-window-detection", "true") == "false" {
+            Section { bool("Automatic window detection", "automatic-window-detection", fallback: true) }
         }
-        ForEach(doc.order.filter { $0.hasPrefix("on-window-detected#") }, id: \.self) { section in
-            Section("Rule " + String(section.split(separator: "#").last ?? "")) {
+        ForEach(doc.order.filter { $0.hasPrefix("on-window-detected#") && $0 != doc.simpleLayoutCallback },  id: \.self) { section in
+            DisclosureGroup(InterfaceStrings.text("Legacy actions") + " #" + String(section.split(separator: "#").last ?? "")) {
                 ForEach(doc.fields.filter { $0.section == section && $0.key != "check-further-callbacks" }) { row in field(ValueEdit.labels[row.key] ?? row.key, section, row.key) }
                 bool("Continue matching", "check-further-callbacks", section)
                 HStack {
@@ -305,6 +306,8 @@ import SwiftUI
                 }
             }
         }
+    }
+    @ViewBuilder private var eventActions: some View {
         Section("Event actions") {
             ForEach(["on-focus-changed", "on-mode-changed", "on-focused-monitor-changed", "exec-on-workspace-change"], id: \.self) { field(ValueEdit.labels[$0] ?? $0, "", $0) }
         }

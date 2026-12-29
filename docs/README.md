@@ -69,7 +69,9 @@ By default, the red close button requests a normal quit after the last standard 
 
 ## Window rules
 
-In **Settings → Window Rules**, select a window in the inspector. It shows the app ID, AX role, resize and fullscreen support, current behavior and detection result. **Tile now** and **Float now** change a visible window on a tiled workspace immediately. **Create or update rule** edits your draft for the selected app and window type. Choose **Apply** to save. Rules are evaluated for newly detected windows, not retroactively across your desktop.
+In **Settings → Window Rules → Add rule**, choose an application or search open windows by app, title or workspace. Selecting a window fills in its app and type and shows the current behavior and reason. Its title is not a condition unless you explicitly add one. To open this editor for the focused window, assign **Create rule for focused window** under **Shortcuts** (`shortcuts.window-rule` in TOML; off by default).
+
+Choose how to arrange the window and optionally move it to a workspace or display. **Additional actions** run on detection, not on each layout refresh. Drag rules to change their priority. Choose **Done**, then **Apply** to save. Changes apply to newly detected windows, not retroactively across your desktop.
 
 Sagrada leaves sheets, transient popups and protected app panels alone. Modal dialogs float. For other windows the first matching personal rule wins, followed by app compatibility rules and automatic classification. Resizable standard windows tile, fixed-size windows float, and the fullscreen button is a fallback when resize support is unknown. Recognized browser Picture in Picture windows float. Turning off automatic detection skips optional heuristics, not system protections or personal rules. The workspace’s Floating mode still takes precedence over tiling.
 
@@ -80,10 +82,13 @@ automatic-window-detection = true
 [[window-rules]]
 app-id = 'com.example.Editor'
 kind = 'dialog'  # all (default), standard, dialog, picture-in-picture
-behavior = 'floating'  # tiling, floating, ignore
+behavior = 'floating'  # automatic, tiling, floating, ignore
+# Optional case-insensitive title filter and actions:
+# title-regex = '^Search'
+# run = ['move-node-to-workspace 2']
 ```
 
-Place specific rules before `kind = 'all'` for the same app. Ignored windows are excluded from workspace management and detection callbacks. Existing `[[on-window-detected]]` actions still run after initial placement for managed windows and can change it. Use `sagrada debug-windows --window-id ID` for diagnostics; review the output for private information before sharing it.
+`app-id = '*'` matches all apps. Place specific rules before general ones. Nonmodal dialogs and recognized Picture in Picture windows float by default; personal rules can override both. A floating window belongs to a workspace but can be positioned freely. Ignored windows are excluded from workspace management and detection callbacks. Existing `[[on-window-detected]]` actions still run after initial placement for managed windows and can change it. Use `sagrada debug-windows --window-id ID` for diagnostics; review the output for private information before sharing it.
 
 ## Recovery and troubleshooting
 

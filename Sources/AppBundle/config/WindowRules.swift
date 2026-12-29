@@ -16,10 +16,11 @@ struct WindowRule: Equatable, Sendable {
     }
 
     enum Behavior: String, CaseIterable, Sendable {
-        case tiling, floating, ignore
+        case automatic, tiling, floating, ignore
 
         var type: AxUiElementWindowType {
             switch self {
+                case .automatic: preconditionFailure("Resolve automatic placement before binding a window")
                 case .tiling: .window
                 case .floating: .dialog
                 case .ignore: .popup
@@ -31,8 +32,22 @@ struct WindowRule: Equatable, Sendable {
     let kind: Kind
     let behavior: Behavior
 
-    func matches(appID: String?, kind: Kind) -> Bool {
-        self.appID == appID && (self.kind == .all || self.kind == kind)
+    var titlePattern: CaseInsensitiveRegex?
+    var actions: Actions?
+
+    struct Actions: Equatable, Sendable {
+        let shell: Shell<any Command>
+        static func == (lhs: Self, rhs: Self) -> Bool { lhs.shell.strictEquals(rhs.shell) }
+    }
+
+    static let defaults = [Kind.dialog, .pictureInPicture].map { WindowRule(appID: "*", kind: $0, behavior: .floating) }
+
+    func covers(appID: String?, kind: Kind) -> Bool {
+        (self.appID == "*" || self.appID == appID) && (self.kind == .all || self.kind == kind)
+    }
+
+    @MainActor func matches(appID: String?, kind: Kind, title: String) -> Bool {
+        covers(appID: appID, kind: kind) && (titlePattern.map { title.contains(caseInsensitiveRegex: $0) } ?? true)
     }
 }
 
@@ -40,12 +55,16 @@ private struct RuleFields: ConvenienceMutable {
     var appID = ""
     var kind = "all"
     var behavior = ""
+    var titlePattern: CaseInsensitiveRegex?
+    var run: Shell<any Command>?
 }
 
 private let fields: [String: any ParserProtocol<RuleFields>] = [
     "app-id": Parser(\.appID, parseString),
     "kind": Parser(\.kind, parseString),
     "behavior": Parser(\.behavior, parseString),
+    "title-regex": Parser(\.titlePattern, upcast(parseCasInsensitiveRegex)),
+    "run": Parser(\.run, parseShellOfCommandsForConfig),
 ]
 
 func parseWindowRules(_ raw: OrderedJson, _ trace: ConfigBacktrace, _ context: inout ConfigParserContext) -> [WindowRule] {
@@ -60,14 +79,19 @@ func parseWindowRules(_ raw: OrderedJson, _ trace: ConfigBacktrace, _ context: i
         let rule = parseTable(item, RuleFields(), fields, path, &context)
         guard before == context.errors.count, !rule.appID.isEmpty, !rule.appID.contains(where: \.isWhitespace),
               let kind = WindowRule.Kind(rawValue: rule.kind), let behavior = WindowRule.Behavior(rawValue: rule.behavior) else {
-            context.errors.append(.init(path, "Expected app-id, optional kind (all, standard, dialog, picture-in-picture) and behavior (tiling, floating, ignore)", preventConfigReload: true))
+            context.errors.append(.init(path, "Expected app-id, optional kind (all, standard, dialog, picture-in-picture) and behavior (automatic, tiling, floating, ignore)", preventConfigReload: true))
             continue
         }
-        if rules.contains(where: { $0.matches(appID: rule.appID, kind: kind) }) {
+        if behavior == .ignore && rule.run != nil {
+            context.errors.append(.init(path, "Ignored windows cannot run actions", preventConfigReload: true))
+            continue
+        }
+        if rules.contains(where: { $0.covers(appID: rule.appID, kind: kind) && ($0.titlePattern == nil || $0.titlePattern == rule.titlePattern) }) {
             context.errors.append(.init(path, "An earlier window rule already matches this app and kind. Place specific rules before 'all'.", preventConfigReload: true))
             continue
         }
-        rules.append(WindowRule(appID: rule.appID, kind: kind, behavior: behavior))
+        rules.append(WindowRule(appID: rule.appID, kind: kind, behavior: behavior, titlePattern: rule.titlePattern,
+                                actions: rule.run.map(WindowRule.Actions.init)))
     }
     return rules
 }

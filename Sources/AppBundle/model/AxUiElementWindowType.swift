@@ -5,7 +5,7 @@ enum AxUiElementWindowType: String, Sendable {
     case window, dialog, popup
 }
 
-/// The same reason codes drive the inspector, the compatibility list and diagnostics.
+/// The same reason codes drive the inspector and diagnostics.
 enum WindowReason: String, CaseIterable, Sendable {
     case sheet = "Attached sheet managed by macOS"
     case popup = "Not an independent window"
@@ -23,21 +23,8 @@ enum WindowReason: String, CaseIterable, Sendable {
     case iterm = "iTerm2 auxiliary window"
     case emacs = "Emacs child frame"
     case password = "1Password auxiliary window"
-    case simulator = "iPhone Simulator"
-    case photoBooth = "Photo Booth"
-    case firefox = "Firefox or Zen without an enabled minimize button"
     case ghostty = "Ghostty dialog without fullscreen"
-    case buttonless = "App supports tiling without a fullscreen button"
     case qute = "qutebrowser without window decorations"
-
-    var listedBehavior: WindowRule.Behavior? {
-        switch self {
-            case .sheet, .popup, .level, .quickTerminal, .quickOpen, .iterm, .emacs: .ignore
-            case .modal, .fixed, .dialog, .picture, .password, .simulator, .photoBooth, .firefox, .ghostty: .floating
-            case .resizable, .buttonless, .qute: .tiling
-            case .disabled, .personal, .fullscreenFallback: nil
-        }
-    }
 
     var protected: Bool {
         switch self {
@@ -69,18 +56,18 @@ struct WindowAssessment: Sendable {
     let fullscreen: Bool?
     let automatic: WindowDecision
 
-    func resolve(appID: String?, rules: [WindowRule], detection: Bool) -> WindowDecision {
+    let title: String
+
+    @MainActor func resolve(appID: String?, rules: [WindowRule], detection: Bool) -> WindowDecision {
         if automatic.reason.protected { return automatic }
-        if let index = rules.firstIndex(where: { $0.matches(appID: appID, kind: kind) }) {
-            return WindowDecision(rules[index].behavior, .personal, ruleNumber: index + 1)
-        }
-        return detection ? automatic : WindowDecision(.tiling, .disabled)
+        let fallback = detection ? automatic : WindowDecision(.tiling, .disabled)
+        guard let index = rules.firstIndex(where: { $0.matches(appID: appID, kind: kind, title: title) }) else { return fallback }
+        let rule = rules[index]
+        return WindowDecision(rule.behavior == .automatic ? fallback.behavior : rule.behavior, .personal, ruleNumber: index + 1)
     }
 }
 
 extension KnownBundleId {
-    static let buttonlessApps: Set<Self> = [.gimp, .chrome, .activityMonitor, .alacritty, .kitty, .wezterm,
-                                            .qutebrowser, .iterm2, .emacs, .vscode, .vscodium, .steam]
     static let levelSensitiveApps: Set<Self> = [.slack, .chrome, .braveBrowser, .screenstudio, .cleanshotx,
                                                 .iterm2, .outlook, .codex, .wisprFlow]
 }
@@ -92,10 +79,11 @@ extension AxUiElementMock {
         let role = get(Ax.roleAttr)
         let subrole = get(Ax.subroleAttr)
         let modal = get(Ax.modalAttr) == true
+        let title = get(Ax.titleAttr) ?? ""
         let pip = role == kAXWindowRole && subrole == kAXStandardWindowSubrole && level == .alwaysOnTopWindow &&
             (id?.isFirefox == true || id == .chrome || id == .braveBrowser || bundleID == "com.microsoft.edgemac" || bundleID == "com.apple.Safari") &&
             ["picture-in-picture", "picture in picture", "bild-in-bild", "bild im bild", "image dans l’image", "imagen en imagen", "imagen dentro de imagen"]
-                .contains(get(Ax.titleAttr)?.lowercased() ?? "")
+                .contains(title.lowercased())
         let kind: WindowRule.Kind = modal ? .dialog : pip ? .pictureInPicture :
             (subrole == kAXStandardWindowSubrole || id == .qutebrowser ? .standard : .dialog)
         let fullscreen = get(Ax.fullscreenButtonAttr)?.get(Ax.enabledAttr)
@@ -104,33 +92,27 @@ extension AxUiElementMock {
             decision = WindowDecision(.ignore, reason)
         } else if modal {
             decision = WindowDecision(.floating, .modal)
-        } else if pip {
-            decision = WindowDecision(.floating, .picture)
+        } else if let rule = WindowRule.defaults.first(where: { $0.kind == kind }) {
+            decision = WindowDecision(rule.behavior, kind == .pictureInPicture ? .picture : .dialog)
         } else {
             decision = placement(id, level, subrole: subrole, fullscreen: fullscreen, resizable: resizable)
         }
         return WindowAssessment(role: role, subrole: subrole, kind: kind, modal: modal,
-                                resizable: resizable, fullscreen: fullscreen, automatic: decision)
+                                resizable: resizable, fullscreen: fullscreen, automatic: decision, title: title)
     }
 
     private func placement(_ id: KnownBundleId?, _ level: MacOsWindowLevel?, subrole: String?,
                            fullscreen: Bool?, resizable: Bool?) -> WindowDecision {
         if id == ._1password && level != .normalWindow { return .init(.floating, .password) }
-        if id == .iphonesimulator { return .init(.floating, .simulator) }
         if subrole != kAXStandardWindowSubrole {
             return id == .qutebrowser ? .init(.tiling, .qute) : .init(.floating, .dialog)
         }
-        if id?.isFirefox == true && get(Ax.minimizeButtonAttr)?.get(Ax.enabledAttr) != true { return .init(.floating, .firefox) }
-        if id == .photoBooth { return .init(.floating, .photoBooth) }
         if id == .ghostty && fullscreen != true && get(Ax.closeButtonAttr)?.get(Ax.enabledAttr) == true {
             return .init(.floating, .ghostty)
         }
         if let resizable { return resizable ? .init(.tiling, .resizable) : .init(.floating, .fixed) }
         // Missing or disabled fullscreen controls are only a last resort when
         // the accessibility server cannot tell us whether AXSize is writable.
-        if fullscreen != true, let id, id == .ghostty || KnownBundleId.buttonlessApps.contains(id) {
-            return .init(.tiling, .buttonless)
-        }
         return .init(fullscreen == true ? .tiling : .floating, .fullscreenFallback)
     }
 

@@ -6,13 +6,19 @@ import SwiftUI
 @MainActor final class ShortcutOverview {
     static let shared = ShortcutOverview()
     private var shortcut: HotKey?
+    private var windowRule: HotKey?
     private var panel: NSPanel?
 
     func bind(_ bindings: [String: HotkeyBinding]?) {
         shortcut?.isPaused = true
         shortcut = nil
-        guard let bindings, !serverArgs.isReadOnly,
-              let (flags, code) = config.shortcuts.resolved(.overview, unlessBound: bindings) else { return }
+        windowRule?.isPaused = true
+        windowRule = nil
+        guard let bindings, !serverArgs.isReadOnly else { return }
+        if let (flags, code) = config.shortcuts.resolved(.windowRule, unlessBound: bindings) {
+            windowRule = HotKey(key: code, modifiers: flags) { WorkspacePreferences.shared.createWindowRule() }
+        }
+        guard let (flags, code) = config.shortcuts.resolved(.overview, unlessBound: bindings) else { return }
         shortcut = HotKey(key: code, modifiers: flags) { ShortcutOverview.shared.toggle() }
     }
 
