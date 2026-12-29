@@ -201,16 +201,14 @@ final class MacApp: AbstractApp {
         }
     }
 
-    func isWindowHeuristic(_ windowId: UInt32, _ windowLevel: MacOsWindowLevel?, _ cm: CancellationMode) async throws -> Bool {
-        return try await withWindow(windowId, cm) { [nsApp, axApp, appId] window, job in
-            window.isWindowHeuristic(axApp: axApp.threadGuarded, appId, nsApp.activationPolicy, windowLevel)
-        } == true
-    }
-
-    func getAxUiElementWindowType(_ windowId: UInt32, _ windowLevel: MacOsWindowLevel?, _ cm: CancellationMode) async throws -> AxUiElementWindowType {
-        return try await withWindow(windowId, cm) { [nsApp, axApp, appId] window, job in
-            window.getWindowType(axApp: axApp.threadGuarded, appId, nsApp.activationPolicy, windowLevel)
-        } ?? .window
+    func assessWindow(_ windowId: UInt32, _ level: MacOsWindowLevel?, _ cm: CancellationMode) async throws -> WindowAssessment? {
+        try await withWindow(windowId, cm) { [nsApp, axApp, rawAppBundleId] window, job in
+            var writable = DarwinBoolean(false)
+            let status = unsafe AXUIElementIsAttributeSettable(window, kAXSizeAttribute as CFString, &writable)
+            try job.checkCancellation()
+            return window.assessWindow(axApp: axApp.threadGuarded, bundleID: rawAppBundleId, policy: nsApp.activationPolicy,
+                                       level: level, resizable: status == .success ? writable.boolValue : nil)
+        }
     }
 
     func isDialogHeuristic(_ windowId: UInt32, _ windowLevel: MacOsWindowLevel?, _ cm: CancellationMode) async throws -> Bool {

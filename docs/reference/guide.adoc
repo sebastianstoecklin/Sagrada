@@ -783,15 +783,9 @@ xref:commands.adoc#move-workspace-to-monitor[move-workspace-to-monitor] command 
 Even some Apple dialogs don't implement the API properly.
 (E.g. Finder "Copy" progress window doesn't let others know that it's a dialog)
 
-AeroSpace uses the API to gently ask windows whether they are dialogs, but AeroSpace also applies some heuristics.
+Sagrada uses accessibility roles, modality and the writability of AXSize. When resize support is unknown it falls back to fullscreen controls and application-specific compatibility rules.
 
-For example, windows without a fullscreen button (NB! fullscreen button and maximize button are different buttons) are generally considered dialogs, excluding terminal apps (WezTerm, Alacritty, iTerm2, etc.).
-
-Windows that are recognized as dialogs are floated by default.
-
-If you find that some windows are not handled properly, you're welcome to create a PR that improves the heuristic.
-It's fine to hardcode special handling for popular applications, AeroSpace already does it.
-Please see `isDialogHeuristic` function in AeroSpace sources.
+Inspect a window in Settings → Window Rules to see its current behavior and detection result. Personal `[[window-rules]]` select `tiling`, `floating` or `ignore` by bundle ID and window kind. Protected system elements cannot be overridden by these placement rules.
 
 You can also use `on-window-detected` to force tile or force float all windows of a particular application:
 

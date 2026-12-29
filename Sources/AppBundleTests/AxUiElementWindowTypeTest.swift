@@ -53,9 +53,14 @@ func checkAxDumpsRecursive(_ dir: URL) throws {
         let appBundleId = (rawJson["Aero.App.appBundleId"] as? String).flatMap { KnownBundleId.init(rawValue: $0) }
         let windowLevel = json["Aero.windowLevel"].map { MacOsWindowLevel.fromJson($0) ?? dieT() }
         let activationPolicy: NSApplication.ActivationPolicy = .from(string: rawJson["Aero.App.nsApp.activationPolicy"] as! String)
+        // Preserve the original upstream captures. Identified browser PiP
+        // panels are now floating rather than unmanaged auxiliary windows.
+        let expected = file.lastPathComponent.hasSuffix("_pip.json5") ? AxUiElementWindowType.dialog :
+            AxUiElementWindowType(rawValue: rawJson["Aero.AxUiElementWindowType"] as? String ?? dieT())
         assertEquals(
-            json.getWindowType(axApp: app, appBundleId, activationPolicy, windowLevel),
-            AxUiElementWindowType(rawValue: rawJson["Aero.AxUiElementWindowType"] as? String ?? dieT()),
+            json.assessWindow(axApp: app, bundleID: rawJson["Aero.App.appBundleId"] as? String,
+                              policy: activationPolicy, level: windowLevel, resizable: nil).automatic.behavior.type,
+            expected,
             additionalMsg: "\(file.path()):0:0: AxUiElementWindowType doesn't match",
         )
         assertEquals(

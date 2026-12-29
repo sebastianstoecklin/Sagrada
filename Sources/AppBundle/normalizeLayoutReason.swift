@@ -11,12 +11,18 @@ func normalizeLayoutReason() async throws {
 @MainActor
 private func validateStillPopups() async throws {
     for node in macosPopupWindowsContainer.children {
-        let popup = (node as! MacWindow)
-        let windowLevel = getWindowLevel(for: popup.windowId)
-        if try await popup.isWindowHeuristic(windowLevel, .cancellable) {
-            try await popup.relayoutWindow(on: focus.workspace, .cancellable)
-            await runOnWindowDetected(ifConventional: popup)
-        }
+        guard let popup = node as? MacWindow else { continue }
+        // Explicitly ignored windows are not transient AX popups. Do not retry
+        // their detection or invoke user callbacks on every refresh.
+        if popup.detectionDecision?.ruleNumber != nil, let facts = popup.assessment,
+           facts.resolve(appID: popup.app.rawAppBundleId, rules: config.windowRules,
+                         detection: config.automaticWindowDetection).behavior == .ignore { continue }
+        guard let decision = try await popup.reassess(.cancellable), popup.parent === macosPopupWindowsContainer else { continue }
+        popup.detectionDecision = decision
+        guard decision.behavior != .ignore else { continue }
+        let data = unbindAndGetBindingDataForNewWindow(decision.behavior.type, focus.workspace, window: popup)
+        popup.bind(to: data.parent, adaptiveWeight: data.adaptiveWeight, index: data.index)
+        await runOnWindowDetected(ifConventional: popup)
     }
 }
 

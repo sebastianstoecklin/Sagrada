@@ -19,6 +19,14 @@ start-at-login = true
 enable-normalization-flatten-containers = true
 enable-normalization-opposite-orientation-for-nested-containers = true
 
+# Window placement. Protected system windows are never overridden.
+automatic-window-detection = true
+# Add repeated tables at the END of the file, after the other settings:
+# [[window-rules]]
+# app-id = 'com.apple.finder'
+# kind = 'standard' # all | standard | dialog | picture-in-picture
+# behavior = 'tiling' # tiling | floating | ignore
+
 # Each workspace remembers its selected layout.
 default-tiling-style = 'dwindle' # dwindle | floating | scrolling
 

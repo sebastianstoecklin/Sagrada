@@ -74,7 +74,11 @@ struct ValueEdit: Identifiable {
             }
             Section("Your configuration") {
                 ForEach([("Keyboard Shortcuts", "mode."), ("Window Rules", "on-window-detected#"), ("Scheduled tasks", "tasks#")], id: \.0) { label, prefix in
-                    let count = prefix == "mode." ? draft.document.fields.filter { $0.section.hasPrefix(prefix) && $0.section.hasSuffix(".binding") }.count : draft.document.order.filter { $0.hasPrefix(prefix) }.count
+                    let count = switch prefix {
+                        case "mode.": draft.document.fields.filter { $0.section.hasPrefix(prefix) && $0.section.hasSuffix(".binding") }.count
+                        case "on-window-detected#": draft.document.order.filter { $0.hasPrefix(prefix) }.count + draft.document.placementSections.count
+                        default: draft.document.order.filter { $0.hasPrefix(prefix) }.count
+                    }
                     LabeledContent(LocalizedStringKey(label), value: String(count))
                 }
             }

@@ -49,6 +49,7 @@ extension SettingsPage {
                 .init("Reverse direction", "reverse-swipe", "desktop"),
             ]
             case .speech: [.init("Dictation", "enabled", "dictation"), .init("Language", "language", "dictation"), .init("On-device recognition only", "on-device-only", "dictation")]
+            case .rules: [.init("Automatic window detection", "automatic-window-detection")]
             case .shortcuts: UtilityShortcut.allCases.map { IndexedSetting($0.title, $0.rawValue, "shortcuts") }
             default: []
         }
@@ -59,7 +60,7 @@ extension SettingsPage {
             .general: "Dock schließen beenden fermer quitter cerrar salir Sprache language langue idioma",
             .workspaces: "display monitor zuordnung floating tiling bildschirm anordnung kacheln dwindle scrolling",
             .status: "diagnostics cpu ram resources prozessor speicher diagnose", .tools: "screenshot capture awake schlaf bildschirmfoto",
-            .rules: "app detection title environment callback regeln fenster titel", .tasks: "scripts schedule automation skripte zeitplan",
+            .rules: "app detection title environment callback regeln fenster titel inspector inspektor floating tiling ignore ignorieren kompatibilität", .tasks: "scripts schedule automation skripte zeitplan",
             .advanced: "toml file datei quelle source backup", .speech: "microphone spracheingabe mikrofon diktat",
             .shortcuts: "keyboard keys tasten belegung hotkeys kurzbefehle tastaturbedienung",
             .appearance: "rahmen farbe vorschau icons spacing abstände gaps",

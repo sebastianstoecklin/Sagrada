@@ -288,6 +288,7 @@ import SwiftUI
         }
     }
     @ViewBuilder private var rules: some View {
+        WindowRuleSettings(draft: draft)
         Section("Window detection") {
             Button("Add rule") { draft.text += "\n[[on-window-detected]]\nif.app-id = 'com.apple.finder'\nrun = 'layout floating'\n" }
             Text("Rules run from top to bottom. Match an app, window title or workspace, then choose what happens.").font(.caption).foregroundStyle(.secondary)

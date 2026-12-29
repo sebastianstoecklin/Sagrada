@@ -4,6 +4,9 @@ import Common
 final class MacWindow: Window {
     let macApp: MacApp
     @MainActor var titleDigest: Data?
+    @MainActor var assessment: WindowAssessment?
+    @MainActor var detectionDecision: WindowDecision?
+    @MainActor var placementCallback: Int?
     @MainActor var lastVisibleFrame: CGRect?
     private var prevUnhiddenProportionalPositionInsideWorkspaceRect: CGPoint?
 
@@ -21,7 +24,9 @@ final class MacWindow: Window {
     static func getOrRegister(windowId: UInt32, macApp: MacApp, focused: Bool = false) async throws -> MacWindow {
         if let existing = allWindowsMap[windowId] { return existing }
         let rect = try await macApp.getAxRect(windowId, .cancellable)
-        let type = try await macApp.getAxUiElementWindowType(windowId, getWindowLevel(for: windowId), .cancellable)
+        let assessment = try await macApp.assessWindow(windowId, getWindowLevel(for: windowId), .cancellable)
+        let decision = assessment?.resolve(appID: macApp.rawAppBundleId, rules: config.windowRules, detection: config.automaticWindowDetection)
+        let type = decision?.behavior.type ?? .popup
         let identity = WindowIdentity(app: macApp, id: windowId)
         let digest = WorkspacePreferences.shared.memory && type == .window
             ? WindowRecord.digest(try await macApp.getAxTitle(windowId, .cancellable)) : nil
@@ -32,6 +37,8 @@ final class MacWindow: Window {
             let binding = old.unbindFromParent()
             let next = MacWindow(windowId, macApp, lastFloatingSize: old.lastFloatingSize, parent: binding.parent,
                                  adaptiveWeight: binding.adaptiveWeight, index: binding.index)
+            next.assessment = assessment
+            next.detectionDecision = decision
             next.slot = old.slot
             next.titleDigest = digest
             next.isFullscreen = old.isFullscreen
@@ -47,18 +54,20 @@ final class MacWindow: Window {
             return next
         }
         let journal = WindowJournal.shared
-        let rescue = !serverArgs.isReadOnly && type != .popup ? journal.recovery(identity) : nil
+        let rescue = !serverArgs.isReadOnly && (type != .popup || decision?.ruleNumber != nil) ? journal.recovery(identity) : nil
         let saved = rescue ?? (type == .window && !serverArgs.isReadOnly ? journal.recall(identity, digest: digest) : nil)
         let workspace = saved.map { Workspace.get(byName: $0.workspace) } ?? (isStartup
             ? (rect?.center.monitorApproximation ?? mainMonitorInfo).activeWorkspace : focus.workspace)
         let data: BindingData = switch type {
             case .popup: BindingData(parent: macosPopupWindowsContainer, adaptiveWeight: WEIGHT_AUTO, index: INDEX_BIND_LAST)
             case .dialog: BindingData(parent: workspace.floatingWindowsContainer, adaptiveWeight: WEIGHT_AUTO, index: INDEX_BIND_LAST)
-            case .window where saved?.floating == true: BindingData(parent: workspace.floatingWindowsContainer, adaptiveWeight: WEIGHT_AUTO, index: INDEX_BIND_LAST)
+            case .window where saved?.floating == true && decision?.ruleNumber == nil: BindingData(parent: workspace.floatingWindowsContainer, adaptiveWeight: WEIGHT_AUTO, index: INDEX_BIND_LAST)
             case .window: unbindAndGetBindingDataForNewTilingWindow(workspace, window: nil)
         }
         let window = MacWindow(windowId, macApp, lastFloatingSize: saved?.frame.size ?? rect?.size, parent: data.parent, adaptiveWeight: data.adaptiveWeight, index: data.index)
         allWindowsMap[windowId] = window
+        window.assessment = assessment
+        window.detectionDecision = decision
         window.titleDigest = digest
         window.lastVisibleFrame = rect?.axFrame
         if let saved {
@@ -69,6 +78,7 @@ final class MacWindow: Window {
         }
 
         try await debugWindowsIfRecording(window, .cancellable)
+        if type == .popup { return window }
         if try await !restoreClosedWindowsCacheIfNeeded(newlyDetectedWindow: window) {
             await runOnWindowDetected(ifConventional: window)
         }
@@ -96,8 +106,10 @@ final class MacWindow: Window {
     //     return "Window(\(description))"
     // }
 
-    func isWindowHeuristic(_ windowLevel: MacOsWindowLevel?, _ cm: CancellationMode) async throws -> Bool { // todo cache
-        try await macApp.isWindowHeuristic(windowId, windowLevel, cm)
+    @MainActor func reassess(_ cm: CancellationMode) async throws -> WindowDecision? {
+        guard let facts = try await macApp.assessWindow(windowId, getWindowLevel(for: windowId), cm) else { return nil }
+        assessment = facts
+        return facts.resolve(appID: app.rawAppBundleId, rules: config.windowRules, detection: config.automaticWindowDetection)
     }
 
     func isDialogHeuristic(_ windowLevel: MacOsWindowLevel?, _ cm: CancellationMode) async throws -> Bool { // todo cache
@@ -250,7 +262,9 @@ extension Window {
     func relayoutWindow(on workspace: Workspace, _ cm: CancellationMode, forceTile: Bool = false) async throws {
         let data: BindingData
         if let external = self as? MacWindow, !forceTile {
-            data = try await unbindAndGetBindingDataForNewWindow(windowId, external.macApp, workspace, window: self, cm)
+            guard let decision = try await external.reassess(cm), external.isBound else { return }
+            external.detectionDecision = decision
+            data = unbindAndGetBindingDataForNewWindow(decision.behavior.type, workspace, window: self)
         } else {
             data = unbindAndGetBindingDataForNewTilingWindow(workspace, window: self)
         }
@@ -260,9 +274,8 @@ extension Window {
 
 // The function is private because it's unsafe. It leaves the window in unbound state
 @MainActor
-private func unbindAndGetBindingDataForNewWindow(_ windowId: UInt32, _ macApp: MacApp, _ workspace: Workspace, window: Window?, _ cm: CancellationMode) async throws -> BindingData {
-    let windowLevel = getWindowLevel(for: windowId)
-    return switch try await macApp.getAxUiElementWindowType(windowId, windowLevel, cm) {
+func unbindAndGetBindingDataForNewWindow(_ type: AxUiElementWindowType, _ workspace: Workspace, window: Window?) -> BindingData {
+    switch type {
         case .popup: BindingData(parent: macosPopupWindowsContainer, adaptiveWeight: WEIGHT_AUTO, index: INDEX_BIND_LAST)
         case .dialog: BindingData(parent: workspace.floatingWindowsContainer, adaptiveWeight: WEIGHT_AUTO, index: INDEX_BIND_LAST)
         case .window: unbindAndGetBindingDataForNewTilingWindow(workspace, window: window)
@@ -339,8 +352,10 @@ func onWindowDetected(_ env: CmdEnv, _ io: CmdIo, _ window: Window) async -> Int
         appName: window.app.name,
     ))
     var lastExitCode = Int32ExitCode.succ
-    for callback in config.onWindowDetected where await callback.matches(window) {
+    for (index, callback) in config.onWindowDetected.enumerated() where await callback.matches(window) {
+        let wasFloating = window.isFloating
         lastExitCode = await callback.run.run(env.withWindowId(window.windowId), io)
+        if wasFloating != window.isFloating { (window as? MacWindow)?.placementCallback = index + 1 }
         if !callback.checkFurtherCallbacks {
             return lastExitCode
         }

@@ -67,6 +67,8 @@ struct Config: ConvenienceMutable {
     var gaps: Gaps = .zero
     var workspaceToMonitorForceAssignment: [String: [MonitorDescription]] = [:]
     var modes: [String: Mode] = [:]
+    var automaticWindowDetection = true
+    var windowRules: [WindowRule] = []
     var onWindowDetected: [WindowDetectedCallback] = []
     var onModeChanged: Shell<any Command> = .empty
 }

@@ -67,6 +67,24 @@ The border follows reported corner radii with a version-specific fallback. `blac
 
 By default, the red close button requests a normal quit after the last standard window closes. Disable this in **General → Closing windows**, or turn off `quit-only-last-window` to request quitting even when other windows remain. Finder, Sagrada, dialogs, `⌘W` and unrecognized custom controls are excluded. Apps can decline a quit request. Pinned or recent apps may stay in the Dock.
 
+## Window rules
+
+In **Settings → Window Rules**, select a window in the inspector. It shows the app ID, AX role, resize and fullscreen support, current behavior and detection result. **Tile now** and **Float now** change a visible window on a tiled workspace immediately. **Create or update rule** edits your draft for the selected app and window type. Choose **Apply** to save. Rules are evaluated for newly detected windows, not retroactively across your desktop.
+
+Sagrada leaves sheets, transient popups and protected app panels alone. Modal dialogs float. For other windows the first matching personal rule wins, followed by app compatibility rules and automatic classification. Resizable standard windows tile, fixed-size windows float, and the fullscreen button is a fallback when resize support is unknown. Recognized browser Picture in Picture windows float. Turning off automatic detection skips optional heuristics, not system protections or personal rules. The workspace’s Floating mode still takes precedence over tiling.
+
+```toml
+# Place automatic-window-detection at the top level, before any tables.
+automatic-window-detection = true
+
+[[window-rules]]
+app-id = 'com.example.Editor'
+kind = 'dialog'  # all (default), standard, dialog, picture-in-picture
+behavior = 'floating'  # tiling, floating, ignore
+```
+
+Place specific rules before `kind = 'all'` for the same app. Ignored windows are excluded from workspace management and detection callbacks. Existing `[[on-window-detected]]` actions still run after initial placement for managed windows and can change it. Use `sagrada debug-windows --window-id ID` for diagnostics; review the output for private information before sharing it.
+
 ## Recovery and troubleshooting
 
 **System Status** reports permissions, window counts, CPU and physical memory. Sampling runs while the page is visible. The diagnostic summary excludes window titles, dictated text, scripts and configuration contents.

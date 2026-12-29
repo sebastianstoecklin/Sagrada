@@ -99,8 +99,12 @@ private func dumpWindowDebugInfo(_ window: Window, _ cm: CancellationMode) async
     result["Aero.AXApp"] = .dict(try await window.macApp.dumpAppAxInfo(cm))
 
     let isDialog = try await window.isDialogHeuristic(windowLevel, cm)
-    let isWindow = try await window.isWindowHeuristic(windowLevel, cm)
-    result["Aero.AxUiElementWindowType"] = .string(AxUiElementWindowType.new(isWindow: isWindow, isDialog: { isDialog }).rawValue)
+    let decision = try await window.reassess(cm)
+    result["Aero.AxUiElementWindowType"] = .string((decision?.behavior.type ?? .popup).rawValue)
+    result["Sagrada.behavior"] = .stringOrNull(decision?.behavior.rawValue)
+    result["Sagrada.reason"] = .stringOrNull(decision?.reason.rawValue)
+    result["Sagrada.rule"] = decision?.ruleNumber.map { .int($0) } ?? .null
+    result["Sagrada.resizable"] = window.assessment?.resizable.map(Json.bool) ?? .null
     result["Aero.AxUiElementWindowType_isDialogHeuristic"] = .bool(isDialog)
 
     var matchingCallbacks: [Json] = []
