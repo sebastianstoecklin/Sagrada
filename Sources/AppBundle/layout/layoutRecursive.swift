@@ -5,11 +5,11 @@ extension Workspace {
     func layoutWorkspace(scrollingCorner: OptimalHideCorner? = .bottomRightCorner) async throws {
         let corner = tilingStyle == .scrolling ? scrollingCorner : nil
         if corner == nil || windowMode == .floating {
-            allLeafWindowsRecursive.forEach { ($0 as? MacWindow)?.unhideFromCorner() }
+            allLeafWindowsRecursive.forEach { $0.unhideFromCorner() }
         }
         floatTiledWindows()
         if corner != nil && windowMode != .floating {
-            floatingWindowsContainer.allLeafWindowsRecursive.forEach { ($0 as? MacWindow)?.unhideFromCorner() }
+            floatingWindowsContainer.allLeafWindowsRecursive.forEach { $0.unhideFromCorner() }
         }
         if isEffectivelyEmpty { return }
         let rect = workspaceMonitor.visibleRectPaddedByOuterGaps
@@ -50,9 +50,9 @@ extension TreeNode {
                             window.lastAppliedLayoutVirtualRect = frame
                             window.lastAppliedLayoutPhysicalRect = nil
                             window.isFullscreen = false
-                            try await (window as? MacWindow)?.hideInCorner(corner)
+                            try await window.hideInCorner(corner)
                         } else {
-                            (window as? MacWindow)?.unhideFromCorner()
+                            window.unhideFromCorner()
                             try await window.layoutRecursive(origin, width: column.width, height: height, virtual: frame, context)
                         }
                     }

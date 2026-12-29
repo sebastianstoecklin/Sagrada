@@ -21,11 +21,19 @@ func interceptTermination(_ _signal: Int32) {
 @MainActor
 func initTerminationHandler() {
     unsafe _terminationHandler = AppServerTerminationHandler()
+    // Dock → Quit and Cmd-Q bypass the status menu's explicit cleanup.
+    _ = NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: NSApp, queue: .main) { _ in
+        MainActor.assumeIsolated { terminationHandler?.beforeTermination() }
+    }
 }
 
 private struct AppServerTerminationHandler: TerminationHandler {
+    @MainActor private static var prepared = false
+
     @MainActor
     func beforeTermination() {
+        guard !Self.prepared, !serverArgs.isReadOnly else { return }
+        Self.prepared = true
         WindowJournal.shared.snapshot()
         WorkspaceSwipe.shared.enable(false)
         WorkspaceOverlays.shared.hide()

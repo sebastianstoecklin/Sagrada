@@ -108,11 +108,11 @@ final class MacWindow: Window {
         try await macApp.dumpWindowAxInfo(windowId: windowId, cm)
     }
 
-    func setNativeFullscreen(_ value: Bool) {
+    override func setNativeFullscreen(_ value: Bool) {
         macApp.setNativeFullscreen(windowId, value)
     }
 
-    func setNativeMinimized(_ value: Bool) {
+    override func setNativeMinimized(_ value: Bool) {
         macApp.setNativeMinimized(windowId, value)
     }
 
@@ -163,7 +163,7 @@ final class MacWindow: Window {
 
     // todo it's part of the window layout and should be moved to layoutRecursive.swift
     @MainActor
-    func hideInCorner(_ corner: OptimalHideCorner) async throws {
+    override func hideInCorner(_ corner: OptimalHideCorner) async throws {
         guard let nodeMonitor else { return }
         // Don't accidentally override prevUnhiddenEmulationPosition in case of subsequent `hideInCorner` calls
         if !isHiddenInCorner {
@@ -201,7 +201,7 @@ final class MacWindow: Window {
     }
 
     @MainActor
-    func unhideFromCorner() {
+    override func unhideFromCorner() {
         guard let prevUnhiddenProportionalPositionInsideWorkspaceRect else { return }
         guard let nodeWorkspace else { return } // hiding only makes sense for workspace windows
         guard let parent else { return }
@@ -248,9 +248,12 @@ final class MacWindow: Window {
 extension Window {
     @MainActor
     func relayoutWindow(on workspace: Workspace, _ cm: CancellationMode, forceTile: Bool = false) async throws {
-        let data = forceTile
-            ? unbindAndGetBindingDataForNewTilingWindow(workspace, window: self)
-            : try await unbindAndGetBindingDataForNewWindow(self.asMacWindow().windowId, self.asMacWindow().macApp, workspace, window: self, cm)
+        let data: BindingData
+        if let external = self as? MacWindow, !forceTile {
+            data = try await unbindAndGetBindingDataForNewWindow(windowId, external.macApp, workspace, window: self, cm)
+        } else {
+            data = unbindAndGetBindingDataForNewTilingWindow(workspace, window: self)
+        }
         bind(to: data.parent, adaptiveWeight: data.adaptiveWeight, index: data.index)
     }
 }

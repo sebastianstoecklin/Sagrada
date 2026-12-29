@@ -11,12 +11,12 @@ struct CloseCommand: Command {
             return .fail(io.err("Empty workspace"))
         }
         // Access ax directly. Not cool :(
-        if await args.quitIfLastWindow.andAsync({ @MainActor @Sendable in (try? await window.macAppUnsafe.getAxWindowsCount(.nonCancellable)) == 1 }) {
-            let app = window.macAppUnsafe
+        if args.quitIfLastWindow, let app = window.app as? MacApp,
+           (try? await app.getAxWindowsCount(.nonCancellable)) == 1 {
             if app.nsApp.terminate() {
                 for workspace in Workspace.all {
                     for window in workspace.allLeafWindowsRecursive where window.app.pid == app.pid {
-                        (window as! MacWindow).garbageCollect(skipClosedWindowsCache: true)
+                        (window as? MacWindow)?.garbageCollect(skipClosedWindowsCache: true)
                     }
                 }
                 return .succ

@@ -190,7 +190,13 @@ final class WindowJournal {
         guard !entries.isEmpty else { return }
         var layouts: [String: FrozenContainer] = [:]
         for workspace in Workspace.all where workspace.windowMode == .tiling && !workspace.rootTilingContainer.children.isEmpty {
-            layouts[workspace.name] = FrozenContainer(workspace.rootTilingContainer)
+            // Settings is a session-only tile with no restorable window record.
+            // Preserve the last restorable tree instead of persisting its slot.
+            if let settings = SettingsWindow.current, settings.nodeWorkspace === workspace, !settings.isFloating {
+                layouts[workspace.name] = memory.layouts[workspace.name]
+            } else {
+                layouts[workspace.name] = FrozenContainer(workspace.rootTilingContainer)
+            }
         }
         storeMemory(entries, layouts: layouts)
     }

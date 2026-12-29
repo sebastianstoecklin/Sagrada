@@ -149,7 +149,10 @@ private func refresh() async throws {
         }
     }
 
-    if !isUnitTest { Scratchpad.shared.reconcile() }
+    if !isUnitTest {
+        WorkspacePreferences.shared.attachIfNeeded()
+        Scratchpad.shared.reconcile()
+    }
     // Garbage collect workspaces after apps, because workspaces contain apps.
     Workspace.garbageCollectUnusedWorkspaces()
 }
@@ -221,7 +224,7 @@ private func layoutWorkspaces() async throws {
     for workspace in Workspace.all where !workspace.isVisible {
         let corner = monitorToOptimalHideCorner[workspace.workspaceMonitor.rect.topLeftCorner] ?? .bottomRightCorner
         for window in workspace.allLeafWindowsRecursive {
-            try await (window as! MacWindow).hideInCorner(corner) // todo as!
+            try await window.hideInCorner(corner)
         }
     }
 }

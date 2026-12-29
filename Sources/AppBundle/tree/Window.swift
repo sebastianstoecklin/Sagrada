@@ -21,7 +21,8 @@ open class Window: TreeNode, Hashable {
     }
 
     @MainActor static func get(byId windowId: UInt32) -> Window? { // todo make non optional
-        isUnitTest
+        if let local = SettingsWindow.current, local.windowId == windowId { return local }
+        return isUnitTest
             ? Workspace.all.flatMap { $0.allLeafWindowsRecursive }.first(where: { $0.windowId == windowId })
             : MacWindow.allWindowsMap[windowId]
     }
@@ -42,7 +43,11 @@ open class Window: TreeNode, Hashable {
     func getAxRect(_ cm: CancellationMode) async throws -> Rect? { die("Not implemented") }
     func getCenter(_ cm: CancellationMode) async throws -> CGPoint? { try await getAxRect(cm)?.center }
 
-    func setAxFrame(_ topLeft: CGPoint?, _ size: CGSize?) { die("Not implemented") }
+    @MainActor func setAxFrame(_ topLeft: CGPoint?, _ size: CGSize?) { die("Not implemented") }
+    @MainActor func hideInCorner(_ corner: OptimalHideCorner) async throws {}
+    @MainActor func unhideFromCorner() {}
+    @MainActor func setNativeFullscreen(_ value: Bool) { die("Not implemented") }
+    @MainActor func setNativeMinimized(_ value: Bool) { die("Not implemented") }
 }
 
 enum LayoutReason: Equatable {
@@ -69,6 +74,4 @@ extension Window {
     func bindAsFloatingWindow(to workspace: Workspace) -> BindingData? {
         bind(to: workspace.floatingWindowsContainer, adaptiveWeight: WEIGHT_AUTO, index: INDEX_BIND_LAST)
     }
-
-    func asMacWindow() -> MacWindow { self as! MacWindow }
 }

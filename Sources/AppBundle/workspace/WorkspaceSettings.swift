@@ -3,7 +3,7 @@ import Common
 import SwiftUI
 
 @MainActor
-final class WorkspacePreferences: ObservableObject {
+final class WorkspacePreferences: NSObject, ObservableObject, NSWindowDelegate {
     static let shared = WorkspacePreferences()
     private let defaults: UserDefaults
     @Published private(set) var memory: Bool
@@ -55,13 +55,17 @@ final class WorkspacePreferences: ObservableObject {
         if window?.isVisible == true { draft.refreshFromDisk() }
     }
 
+    var hasOpenWindow: Bool { window != nil }
     func owns(_ candidate: NSWindow) -> Bool { window === candidate }
 
     func open() {
         if !draft.dirty { draft.load() } else { draft.refreshFromDisk() }
         if window == nil {
             let root = WorkspaceSettings(settings: self, draft: draft)
-            let panel = NSWindow(contentViewController: NSHostingController(rootView: root))
+            let host = NSHostingController(rootView: root)
+            host.sizingOptions = []
+            let panel = NSWindow(contentViewController: host)
+            panel.delegate = self
             panel.title = "Sagrada"
             panel.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
             panel.titlebarAppearsTransparent = true
@@ -69,12 +73,55 @@ final class WorkspacePreferences: ObservableObject {
             panel.isReleasedWhenClosed = false
             panel.setContentSize(NSSize(width: 940, height: 660))
             panel.center()
-            panel.setFrameAutosaveName("SagradaPreferences")
             window = panel
         }
+        guard let window else { return }
+        if NSApp.activationPolicy() != .regular { NSApp.setActivationPolicy(.regular) }
+        if window.isMiniaturized { window.deminiaturize(nil) }
         NSApp.activate(ignoringOtherApps: true)
-        window?.makeKeyAndOrderFront(nil)
+        window.makeKeyAndOrderFront(nil)
+        attachIfNeeded()
+        _ = SettingsWindow.current?.focusWindow()
+        refreshSettingsWindow()
     }
+
+    func attachIfNeeded() {
+        guard let window, window.isVisible, !window.isMiniaturized, SettingsWindow.current == nil,
+              TrayMenuModel.shared.isEnabled, !serverArgs.isReadOnly, !isUnitTest else { return }
+        SettingsWindow.attach(window, to: focus.workspace)
+    }
+
+    private func refreshSettingsWindow() {
+        guard !isUnitTest, TrayMenuModel.shared.isEnabled, !serverArgs.isReadOnly else { return }
+        scheduleCancellableCompleteRefreshSession(.menuBarButton)
+    }
+
+    func windowDidBecomeKey(_ notification: Notification) {
+        _ = SettingsWindow.current?.focusWindow()
+        refreshSettingsWindow()
+    }
+
+    func windowDidMove(_ notification: Notification) {
+        if isLeftMouseButtonDown, let settings = SettingsWindow.current { _ = WindowDrag.observesMove(of: settings.windowId) }
+    }
+
+    func windowDidMiniaturize(_ notification: Notification) { refreshSettingsWindow() }
+    func windowDidDeminiaturize(_ notification: Notification) { refreshSettingsWindow() }
+    func windowDidEnterFullScreen(_ notification: Notification) { refreshSettingsWindow() }
+    func windowDidExitFullScreen(_ notification: Notification) { refreshSettingsWindow() }
+    func windowDidEndLiveResize(_ notification: Notification) { refreshSettingsWindow() }
+
+    func windowWillClose(_ notification: Notification) {
+        guard let closing = notification.object as? NSWindow, owns(closing) else { return }
+        window = nil
+        SettingsWindow.current?.detach()
+        NSApp.setActivationPolicy(.accessory)
+        refreshSettingsWindow()
+    }
+}
+
+@MainActor public func reopenSettingsIfOpen() {
+    if WorkspacePreferences.shared.hasOpenWindow { WorkspacePreferences.shared.open() }
 }
 
 enum SettingsPage: String, CaseIterable, Identifiable {
@@ -165,7 +212,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
                         .ignoresSafeArea().allowsHitTesting(false)
                 }
         }
-        .frame(minWidth: 790, idealWidth: 940, minHeight: 540, idealHeight: 660)
+        .frame(minWidth: 460, idealWidth: 940, minHeight: 300, idealHeight: 660)
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in draft.refreshFromDisk() }
         .confirmationDialog("Discard unsaved changes?", isPresented: $discard) {
             Button("Reload from disk", role: .destructive) { draft.load() }

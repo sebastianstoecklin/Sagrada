@@ -8,7 +8,7 @@ public func getMessageWindow(messageModel: MessageModel) -> some Scene {
         MessageView(model: messageModel).sagradaLocale()
             .onAppear {
                 // Set activation policy; otherwise, AeroSpace windows won't be able to receive focus and accept keyboard input
-                NSApp.setActivationPolicy(.accessory)
+                if !WorkspacePreferences.shared.hasOpenWindow { NSApp.setActivationPolicy(.accessory) }
                 NSApplication.shared.windows.forEach {
                     if $0.identifier?.rawValue == messageWindowId {
                         $0.level = .floating

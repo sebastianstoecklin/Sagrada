@@ -32,11 +32,9 @@ final class WindowDrag {
         return CGRect(dictionaryRepresentation: rect)
     }
 
-    static func mouseDown(_ event: NSEvent) {
+    static func mouseDown(at point: CGPoint, hit: Int64) {
         cancel()
         guard TrayMenuModel.shared.isEnabled, !serverArgs.isReadOnly else { return }
-        let point = event.locationInWindow
-        let hit = event.cgEvent?.getIntegerValueField(.mouseEventWindowUnderMousePointerThatCanHandleThisEvent) ?? 0
         // Forwarded events can omit the WindowServer ID. Fall back to the
         // frontmost managed window under the press, not the previously focused one.
         let hitWindow = CGWindowID(exactly: hit).flatMap { Window.get(byId: $0) }

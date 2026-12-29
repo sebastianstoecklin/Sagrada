@@ -17,7 +17,7 @@ struct WorkspaceHUD: View {
         }()
 
         @MainActor private static func icon(_ window: Window) -> NSImage {
-            let app = (window as? MacWindow)?.macApp.nsApp
+            let app = window.nativeApplication
             if let url = app?.bundleURL, let icon = iconCache.object(forKey: url as NSURL) { return icon }
             guard let icon = app?.icon else { return NSImage(systemSymbolName: "macwindow", accessibilityDescription: nil) ?? NSImage() }
             if let url = app?.bundleURL { iconCache.setObject(icon, forKey: url as NSURL) }

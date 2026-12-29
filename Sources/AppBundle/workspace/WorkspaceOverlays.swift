@@ -59,7 +59,7 @@ final class WorkspaceOverlays {
     static let shared = WorkspaceOverlays()
     private var lastWorkspace: String?
     private var lastArrangement: WorkspaceLayout?
-    private weak var measuredWindow: MacWindow?
+    private weak var measuredWindow: Window?
     private var measuredAt = ContinuousClock.now
     private var measuredCorners: FocusRingCorners?
     private var rendered: RingState?
@@ -123,16 +123,16 @@ final class WorkspaceOverlays {
         let settings = config.borders
         let width = CGFloat(settings.width)
         guard currentlyManipulatedWithMouseWindowId == nil, settings.enabled, width > 0, workspace.windowMode == .tiling,
-              let window = focus.windowOrNil as? MacWindow, case .tilingContainer = window.windowParentCases,
+              let window = focus.windowOrNil, case .tilingContainer = window.windowParentCases,
               window.layoutReason == .standard,
-              !window.isFullscreen, !window.isHiddenInCorner, Self.allowed(window.macApp.name ?? "", by: settings) else {
+              !window.isFullscreen, !window.isHiddenInCorner, Self.allowed(window.app.name ?? "", by: settings) else {
             ring.orderOut(nil)
             return
         }
         draw = Task {
             guard let rect = try? await window.getAxRect(.cancellable), !Task.isCancelled,
                   focus.windowOrNil === window, workspace.isVisible, !window.isHiddenInCorner,
-                  window.macApp.nsApp.isActive, rect.width > 0, rect.height > 0 else {
+                  window.nativeApplication?.isActive == true, rect.width > 0, rect.height > 0 else {
                 if !Task.isCancelled { ring.orderOut(nil) }
                 return
             }

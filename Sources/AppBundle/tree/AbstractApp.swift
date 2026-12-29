@@ -1,3 +1,4 @@
+import AppKit
 import Common
 
 protocol AbstractApp: AnyObject, Hashable, AeroAny {
@@ -27,5 +28,8 @@ extension AbstractApp {
 }
 
 extension Window {
-    var macAppUnsafe: MacApp { app as! MacApp }
+    @MainActor var nativeApplication: NSRunningApplication? {
+        if app is SettingsApplication { return .current }
+        return (app as? MacApp)?.nsApp
+    }
 }

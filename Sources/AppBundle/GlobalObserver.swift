@@ -26,7 +26,7 @@ enum GlobalObserver {
             try await runLightSession(.globalObserver(notifName), token) {
                 if config.automaticallyUnhideMacosHiddenApps {
                     if let w = prevFocus?.windowOrNil,
-                       w.macAppUnsafe.nsApp.isHidden,
+                       w.nativeApplication?.isHidden == true,
                        // "Hide others" (cmd-alt-h) -> don't force focus
                        // "Hide app" (cmd-h) -> force focus
                        MacApp.allAppsMap.values.count(where: { $0.nsApp.isHidden }) == 1
@@ -53,9 +53,23 @@ enum GlobalObserver {
         nc.addObserver(forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main, using: onNotif)
         nc.addObserver(forName: NSWorkspace.didTerminateApplicationNotification, object: nil, queue: .main, using: onNotif)
 
+        // Global monitors do not receive our own AppKit events. Only the
+        // settings window participates; never route HUD or status-item clicks.
+        NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .leftMouseDragged, .leftMouseUp]) { @MainActor event in
+            guard let settings = SettingsWindow.current, let panel = event.window, panel === settings.panel else { return event }
+            let point = panel.convertPoint(toScreen: event.locationInWindow)
+            switch event.type {
+                case .leftMouseDown: WindowDrag.mouseDown(at: point, hit: Int64(settings.windowId))
+                case .leftMouseDragged: WindowDrag.dragged(to: point, timestamp: event.timestamp)
+                case .leftMouseUp: _ = WindowDrag.mouseUp(at: point, modifiers: event.modifierFlags)
+                default: break
+            }
+            return event
+        }
         NSEvent.addGlobalMonitorForEvents(matching: .leftMouseDown) { @MainActor event in
             RedClose.mouseDown(at: event.locationInWindow.withYAxisFlipped)
-            WindowDrag.mouseDown(event)
+            let hit = event.cgEvent?.getIntegerValueField(.mouseEventWindowUnderMousePointerThatCanHandleThisEvent) ?? 0
+            WindowDrag.mouseDown(at: event.locationInWindow, hit: hit)
         }
         NSEvent.addGlobalMonitorForEvents(matching: .leftMouseDragged) { @MainActor event in
             WindowDrag.dragged(to: event.locationInWindow, timestamp: event.timestamp)

@@ -11,6 +11,7 @@ final class SagradaAppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         showWorkspaceStatusItem()
+        reopenSettingsIfOpen()
         return false
     }
 

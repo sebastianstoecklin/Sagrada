@@ -35,6 +35,8 @@ Updates preserve your configuration. Back it up before migrating; new example bi
 
 ## Configure Sagrada
 
+Opening **Settings** adds the window to the active workspace. It follows Dwindle, Scrolling or Floating like other windows. Sagrada appears in the Dock while Settings is open. Click its Dock icon to return to Settings. Closing the window releases its tile and removes the Dock icon without quitting the window manager. HUDs and configuration warnings remain outside the layout.
+
 **Settings → General** changes the interface language independently of dictation. **Apply** (`⌘S`) validates edits, backs up the previous file as `<config>.sagrada-backup`, saves and reloads. **Revert** reloads from disk. **Reset one setting** changes only that entry in the draft. Live workspace modes and session controls take effect immediately.
 
 Use **one** configuration file: `~/.sagrada.toml` or `$XDG_CONFIG_HOME/sagrada/sagrada.toml` (normally `~/.config/sagrada/sagrada.toml`). Without either, Sagrada also looks for older SagradaSpace and AeroSpace paths. Multiple matches at the same priority are ambiguous. Check `sagrada config --config-path` before editing, especially if you also use AeroSpace. An explicit `--config-path` takes precedence.

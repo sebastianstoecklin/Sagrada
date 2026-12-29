@@ -11,10 +11,13 @@ struct ListAppsCommand: Command {
             result = result.filter { $0.nsApp.isHidden == hidden }
         }
 
-        lazy var list = result.map(AeroObj.app)
+        var list = result.map(AeroObj.app)
+        if SettingsWindow.current != nil, args.macosHidden == nil || args.macosHidden == NSApp.isHidden {
+            list.append(.app(SettingsApplication.shared))
+        }
         return switch true {
             case args.outputOnlyCount:
-                .succ(io.out("\(result.count)"))
+                .succ(io.out("\(list.count)"))
             case args.json:
                 switch list.formatToJson(args.format, ignoreRightPaddingVar: args._format.isEmpty) {
                     case .success(let json): .succ(io.out(json))

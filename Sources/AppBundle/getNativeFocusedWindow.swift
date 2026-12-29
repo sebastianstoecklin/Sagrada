@@ -12,6 +12,7 @@ private var focusedApp: (any AbstractApp)? {
         } else {
             check(appForTests == nil)
             return switch NSWorkspace.shared.frontmostApplication {
+                case let current? where current.processIdentifier == myPid: SettingsApplication.shared
                 case let frontmostApplication?: try await MacApp.getOrRegister(frontmostApplication)
                 case nil: nil
             }
