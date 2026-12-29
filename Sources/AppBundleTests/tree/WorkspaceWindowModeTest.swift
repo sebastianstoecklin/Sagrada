@@ -49,18 +49,6 @@ final class WorkspaceWindowModeTest: XCTestCase {
         }
     }
 
-    func testHUDEachWorkspaceHasItsOwnLayoutInitial() async throws {
-        let workspaces = ["1", "2", "3"].map { Workspace.get(byName: $0) }
-        try await workspaces[1].setArrangement(.scrolling)
-        try await workspaces[2].setArrangement(.floating)
-        XCTAssertEqual(workspaces.map { WorkspaceHUD.Item($0).arrangement.initial }, ["D", "S", "F"])
-        config.defaultTilingStyle = .scrolling
-        let before = Workspace.all.count
-        XCTAssertEqual(Workspace.previewLayout("9"), .scrolling)
-        XCTAssertEqual(Workspace.previewLayout("3"), .floating)
-        XCTAssertEqual(Workspace.all.count, before)
-    }
-
     func testFloatingAsDefaultLayout() async throws {
         let result = parseConfig("config-version = 2\ndefault-tiling-style = 'floating'")
         XCTAssertTrue(result.errors.isEmpty)

@@ -56,12 +56,6 @@ final class Workspace: TreeNode, NonLeafTreeNodeObject, Hashable, Comparable {
         return (WorkspaceWindowMode(rawValue: savedModes[name] ?? "") ?? defaultMode, style)
     }
 
-    @MainActor static func previewLayout(_ name: String) -> WorkspaceLayout {
-        if let workspace = workspaceNameToWorkspace[name] { return workspace.arrangement }
-        let saved = savedLayout(name)
-        return WorkspaceLayout(mode: saved.mode, style: saved.style ?? TilingStyle(rawValue: config.defaultTilingStyle.rawValue) ?? .dwindle)
-    }
-
     @MainActor
     private init(_ name: String) {
         self.name = name

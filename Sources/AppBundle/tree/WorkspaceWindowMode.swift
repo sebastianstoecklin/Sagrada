@@ -18,7 +18,6 @@ enum WorkspaceLayout: String, CaseIterable, Sendable {
             case .scrolling: .dwindle
         }
     }
-    var initial: String { String(title.prefix(1)) }
 }
 
 /// Workspace policy, independent of the tiling tree's orientation/layout.

@@ -4,11 +4,9 @@ struct WorkspaceHUD: View {
     struct Item: Identifiable {
         let id: String
         let icons: [NSImage]
-        let arrangement: WorkspaceLayout
 
-        @MainActor init(id: String, occupied: Bool, arrangement: WorkspaceLayout = .dwindle) {
+        @MainActor init(id: String, occupied: Bool) {
             self.id = id
-            self.arrangement = arrangement
             icons = occupied ? [NSApp.applicationIconImage] : []
         }
 
@@ -28,7 +26,6 @@ struct WorkspaceHUD: View {
 
         @MainActor init(_ workspace: Workspace) {
             id = workspace.name
-            arrangement = workspace.arrangement
             icons = workspace.allLeafWindowsRecursive.map { Self.icon($0) }
         }
     }
@@ -62,7 +59,7 @@ struct WorkspaceHUD: View {
             var boxes: [CGRect] = []
             var x: CGFloat = 0, y: CGFloat = 0, width: CGFloat = 0
             for (item, icons) in zip(items, rows) {
-                let label = min(140, CGFloat(item.id.count) * 11 + 40)
+                let label = min(140, CGFloat(item.id.count) * 11 + 16)
                 let w = max(76, label, CGFloat(icons.first?.count ?? 0) * (Self.iconSize - 2) + 18)
                 if x > 0 && x + w > availableWidth {
                     x = 0
@@ -124,14 +121,7 @@ struct WorkspaceHUD: View {
         let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
         return VStack(spacing: 3) {
             Text(item.id).font(.system(size: 15, weight: active ? .bold : .medium, design: .rounded))
-                .lineLimit(1).truncationMode(.tail).padding(.horizontal, 20)
-                .frame(maxWidth: .infinity)
-                .overlay(alignment: .trailing) {
-                    Text(item.arrangement.initial)
-                        .font(.system(size: 10, weight: .semibold, design: .rounded))
-                        .foregroundStyle(active || target ? Color.white.opacity(0.78) : Color.secondary)
-                        .padding(.trailing, 9)
-                }
+                .lineLimit(1).truncationMode(.tail).padding(.horizontal, 5)
             VStack(spacing: 2) {
                 if rows.isEmpty { Capsule().fill(.primary.opacity(0.25)).frame(width: 10, height: 2) }
                 ForEach(rows, id: \.self) { row in
