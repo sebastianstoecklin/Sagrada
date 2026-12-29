@@ -50,8 +50,9 @@ The release is self-signed, not notarized by Apple. [Verify the download](docs/R
 | `⌘⇧` + arrow | Swap two windows |
 | `⌘` + `1`–`9` | Switch workspace |
 | `⌘⌥F` | Float or tile one window |
-| `⌘⇧,` or `⌘⌥T` | Cycle Dwindle → Floating → Scrolling |
-| `⌥Tab` | Cycle through all workspaces across displays |
+| `⌘⇧,` | Switch between Dwindle and Scrolling |
+| `⌘⌥T` | Toggle Floating for the workspace |
+| `⌥Tab` / `⌥⇧Tab` | Cycle forward / backward through all workspaces across displays |
 | `⌘⌥K` | Search your active shortcuts |
 
 **Check the defaults:** some global shortcuts replace familiar app actions. By default, clicking the red button on the last standard window requests that the app quit. Change this in **General → Closing windows**. See [shortcut conflicts](docs/macos-shortcut-conflicts.md) and the [bundled configuration](docs/config-examples/default-config.toml).

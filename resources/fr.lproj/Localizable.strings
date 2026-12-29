@@ -27,6 +27,8 @@
 "Off" = "Désactivé";
 "System & Display" = "Système et écran";
 "Cycle all workspaces" = "Parcourir tous les espaces";
+"Cycle workspaces backwards" = "Parcourir les espaces en sens inverse";
+"Toggle workspace · Dwindle / Scrolling" = "Espace · Dwindle / Scrolling";
 "Cycle workspace layout" = "Changer de disposition";
 "Quit" = "Quitter";
 "Search settings" = "Rechercher un réglage";

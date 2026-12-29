@@ -48,15 +48,26 @@ final class Workspace: TreeNode, NonLeafTreeNodeObject, Hashable, Comparable {
     /// `assignedMonitorPoint` must be interpreted only when the workspace is invisible
     fileprivate var assignedMonitorPoint: CGPoint? = nil
 
+    @MainActor private static func savedLayout(_ name: String) -> (mode: WorkspaceWindowMode, style: TilingStyle?) {
+        let saved = isUnitTest ? nil : UserDefaults.standard.string(forKey: "workspaceTilingStyle.\(name)")
+        let style = saved.flatMap(TilingStyle.init(rawValue:))
+        let savedModes = isUnitTest ? [:] : UserDefaults.standard.dictionary(forKey: "workspaceWindowModes") as? [String: String] ?? [:]
+        let defaultMode: WorkspaceWindowMode = style == nil && config.defaultTilingStyle == .floating ? .floating : .tiling
+        return (WorkspaceWindowMode(rawValue: savedModes[name] ?? "") ?? defaultMode, style)
+    }
+
+    @MainActor static func previewLayout(_ name: String) -> WorkspaceLayout {
+        if let workspace = workspaceNameToWorkspace[name] { return workspace.arrangement }
+        let saved = savedLayout(name)
+        return WorkspaceLayout(mode: saved.mode, style: saved.style ?? TilingStyle(rawValue: config.defaultTilingStyle.rawValue) ?? .dwindle)
+    }
+
     @MainActor
     private init(_ name: String) {
         self.name = name
-        if !isUnitTest, let saved = UserDefaults.standard.string(forKey: "workspaceTilingStyle.\(name)") {
-            styleOverride = TilingStyle(rawValue: saved)
-        }
-        let savedModes = isUnitTest ? [:] : UserDefaults.standard.dictionary(forKey: "workspaceWindowModes") as? [String: String] ?? [:]
-        let defaultMode: WorkspaceWindowMode = styleOverride == nil && config.defaultTilingStyle == .floating ? .floating : .tiling
-        self.windowMode = WorkspaceWindowMode(rawValue: savedModes[name] ?? "") ?? defaultMode
+        let saved = Self.savedLayout(name)
+        styleOverride = saved.style
+        self.windowMode = saved.mode
         self.nameLogicalSegments = name.toLogicalSegments()
         super.init(parent: NilTreeNode.instance, adaptiveWeight: 0, index: 0)
     }

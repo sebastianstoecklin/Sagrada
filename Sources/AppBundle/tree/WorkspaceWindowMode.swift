@@ -18,13 +18,7 @@ enum WorkspaceLayout: String, CaseIterable, Sendable {
             case .scrolling: .dwindle
         }
     }
-    var symbol: String {
-        switch self {
-            case .dwindle: "rectangle.split.2x1"
-            case .floating: "macwindow.on.rectangle"
-            case .scrolling: "rectangle.split.3x1"
-        }
-    }
+    var initial: String { String(title.prefix(1)) }
 }
 
 /// Workspace policy, independent of the tiling tree's orientation/layout.

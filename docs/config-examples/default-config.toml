@@ -159,9 +159,9 @@ automatically-unhide-macos-hidden-apps = false
 
     # See: https://nikitabobko.github.io/AeroSpace/commands#layout
     cmd-shift-minus = 'layout tiles horizontal vertical'
-    cmd-shift-comma = 'layout --root cycle' # Dwindle → Floating → Scrolling
+    cmd-shift-comma = 'layout --root dwindle scrolling'
     cmd-alt-f = 'layout floating tiling' # Toggle floating for the focused window
-    cmd-alt-t = 'layout --root cycle'
+    cmd-alt-t = 'layout --root floating tiling'
 
     # See: https://nikitabobko.github.io/AeroSpace/commands#focus
     cmd-left = 'focus left'
@@ -233,8 +233,7 @@ automatically-unhide-macos-hidden-apps = false
 
     # Cycle through all workspaces, including those on other displays.
     alt-tab = 'workspace --all-monitors --wrap-around next'
-    # See: https://nikitabobko.github.io/AeroSpace/commands#move-workspace-to-monitor
-    alt-shift-tab = 'move-workspace-to-monitor --wrap-around next'
+    alt-shift-tab = 'workspace --all-monitors --wrap-around prev'
 
     cmd-shift-semicolon = 'flatten-workspace-tree'
     cmd-alt-r = 'reload-config'

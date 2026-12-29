@@ -211,7 +211,7 @@ final class WorkspaceOverlays {
         // A number can address an empty, nonpersistent workspace. Preview it
         // without creating a real workspace until the mouse is released.
         if let keyboardTarget, !items.contains(where: { $0.id == keyboardTarget }) {
-            items.append(.init(id: keyboardTarget, occupied: false))
+            items.append(.init(id: keyboardTarget, occupied: false, arrangement: Workspace.previewLayout(keyboardTarget)))
         }
         let content = WorkspaceHUD(items: items, selected: workspace.name, arrangement: workspace.arrangement,
                                    count: workspace.allLeafWindowsRecursive.count, dragging: dragging, maxWidth: screen.width - 32)

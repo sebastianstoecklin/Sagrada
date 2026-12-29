@@ -15,9 +15,10 @@ Press **⌘⌥K** or choose **Keyboard Shortcuts…** in the menu bar to search 
 | `⌘⇧1`–`⌘⇧9` | Move the focused window and follow it |
 | Hold the title bar + `1`–`9` | Choose a destination. Release the mouse to move and follow, or hold `⇧` on release to stay. |
 | `⌥Tab` | Cycle through all workspaces across displays, wrapping back to the first |
-| `⌥⇧Tab` | Send the workspace to the next display |
+| `⌥⇧Tab` | Cycle backwards across displays, wrapping from the first to the last workspace |
 | `⌘⌥F` | Toggle floating for one window |
-| `⌘⌥T` or `⌘⇧,` | Cycle Dwindle → Floating → Scrolling |
+| `⌘⇧,` | Switch the tiling style between Dwindle and Scrolling |
+| `⌘⌥T` | Switch between Floating and the last tiling style |
 | `⌘⌥−` / `⌘⇧=` | Shrink / grow the focused tile |
 | `⌘⇧−` | Rotate the current split |
 | `⌘⇧;` | Reset splits or scrolling widths |
@@ -28,9 +29,10 @@ Dwindle splits the focused tile. Scrolling gives a single tiled window the full 
 For an existing configuration, set `default-tiling-style` to `'dwindle'`, `'floating'` or `'scrolling'` at the top level. Replace the corresponding entries in `[mode.main.binding]`:
 
 ```toml
-cmd-shift-comma = 'layout --root cycle'
-cmd-alt-t = 'layout --root cycle'
+cmd-shift-comma = 'layout --root dwindle scrolling'
+cmd-alt-t = 'layout --root floating tiling'
 alt-tab = 'workspace --all-monitors --wrap-around next'
+alt-shift-tab = 'workspace --all-monitors --wrap-around prev'
 ```
 
 ## Floating workspaces

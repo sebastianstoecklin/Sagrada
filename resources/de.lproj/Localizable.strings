@@ -263,6 +263,8 @@
 "Tile window" = "Fenster kacheln";
 "Return to previous workspace" = "Zum letzten Arbeitsbereich";
 "Cycle all workspaces" = "Alle Arbeitsbereiche durchschalten";
+"Cycle workspaces backwards" = "Arbeitsbereiche rückwärts durchschalten";
+"Toggle workspace · Dwindle / Scrolling" = "Arbeitsbereich · Dwindle / Scrolling";
 "Cycle workspace layout" = "Anordnung durchschalten";
 "Show keyboard shortcuts" = "Tastaturkurzbefehle anzeigen";
 "Dictate · hold or double-tap" = "Diktieren · halten oder doppelt drücken";

@@ -34,16 +34,31 @@ final class WorkspaceWindowModeTest: XCTestCase {
         let workspace = Workspace.get(byName: "1")
         XCTAssertTrue(workspace.focusWorkspace())
         Workspace.garbageCollectUnusedWorkspaces()
-        for (binding, layout) in [("cmd-shift-comma", WorkspaceLayout.floating), ("cmd-alt-t", .scrolling), ("cmd-shift-comma", .dwindle)] {
+        for (binding, layout) in [("cmd-shift-comma", WorkspaceLayout.scrolling), ("cmd-alt-t", .floating),
+                                  ("cmd-alt-t", .scrolling), ("cmd-shift-comma", .dwindle)] {
             let result = await parseCommand("trigger-binding \(binding) --mode main").cmdOrDie.run(.defaultEnv, .emptyStdin)
             XCTAssertEqual(result.exitCode.rawValue, 0)
             XCTAssertEqual(workspace.arrangement, layout)
         }
-        for name in ["2", "3", "4", "5", "1"] {
-            let result = await parseCommand("trigger-binding alt-tab --mode main").cmdOrDie.run(.defaultEnv, .emptyStdin)
-            XCTAssertEqual(result.exitCode.rawValue, 0)
-            XCTAssertEqual(focus.workspace.name, name)
+        for (binding, names) in [("alt-tab", ["2", "3", "4", "5", "1"]), ("alt-shift-tab", ["5", "4", "3", "2", "1"])] {
+            for name in names {
+                let result = await parseCommand("trigger-binding \(binding) --mode main").cmdOrDie.run(.defaultEnv, .emptyStdin)
+                XCTAssertEqual(result.exitCode.rawValue, 0)
+                XCTAssertEqual(focus.workspace.name, name)
+            }
         }
+    }
+
+    func testHUDEachWorkspaceHasItsOwnLayoutInitial() async throws {
+        let workspaces = ["1", "2", "3"].map { Workspace.get(byName: $0) }
+        try await workspaces[1].setArrangement(.scrolling)
+        try await workspaces[2].setArrangement(.floating)
+        XCTAssertEqual(workspaces.map { WorkspaceHUD.Item($0).arrangement.initial }, ["D", "S", "F"])
+        config.defaultTilingStyle = .scrolling
+        let before = Workspace.all.count
+        XCTAssertEqual(Workspace.previewLayout("9"), .scrolling)
+        XCTAssertEqual(Workspace.previewLayout("3"), .floating)
+        XCTAssertEqual(Workspace.all.count, before)
     }
 
     func testFloatingAsDefaultLayout() async throws {
