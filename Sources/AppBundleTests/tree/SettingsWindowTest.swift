@@ -41,6 +41,29 @@ import XCTest
         XCTAssertEqual(source.rootTilingContainer.allLeafWindowsRecursive, [first])
     }
 
+    func testClosingSettingsReleasesOnlyTheTileAndAllowsReopening() async throws {
+        let preferences = WorkspacePreferences()
+        let workspace = Workspace.get(byName: name)
+        for useKeyboard in [false, true] {
+            let panel = preferences.prepareWindow()
+            let node = try XCTUnwrap(SettingsWindow.attach(panel, to: workspace))
+            defer { node.detach() }
+            XCTAssertTrue(node.focusWindow())
+            if useKeyboard {
+                let event = try XCTUnwrap(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: .command,
+                    timestamp: 0, windowNumber: panel.windowNumber, context: nil, characters: "w",
+                    charactersIgnoringModifiers: "w", isARepeat: false, keyCode: 13))
+                XCTAssertTrue(panel.performKeyEquivalent(with: event))
+            } else {
+                let result = await parseCommand("close --quit-if-last-window").cmdOrDie.run(.defaultEnv, .emptyStdin)
+                XCTAssertEqual(result.exitCode.rawValue, 0)
+            }
+            XCTAssertFalse(preferences.hasOpenWindow)
+            XCTAssertNil(SettingsWindow.current)
+            XCTAssertTrue(workspace.isEffectivelyEmpty)
+        }
+    }
+
     func testSettingsFollowsWorkspaceModeAndCanMoveToScrolling() async throws {
         let source = Workspace.get(byName: name)
         try await source.setWindowMode(.floating)

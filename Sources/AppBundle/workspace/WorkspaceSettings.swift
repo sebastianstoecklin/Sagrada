@@ -2,6 +2,17 @@ import AppKit
 import Common
 import SwiftUI
 
+private final class PreferencesPanel: NSWindow {
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        if event.type == .keyDown, event.modifierFlags.intersection(.deviceIndependentFlagsMask) == .command,
+           event.charactersIgnoringModifiers == "w", attachedSheet == nil {
+            performClose(nil)
+            return true
+        }
+        return super.performKeyEquivalent(with: event)
+    }
+}
+
 @MainActor
 final class WorkspacePreferences: NSObject, ObservableObject, NSWindowDelegate {
     static let shared = WorkspacePreferences()
@@ -58,13 +69,13 @@ final class WorkspacePreferences: NSObject, ObservableObject, NSWindowDelegate {
     var hasOpenWindow: Bool { window != nil }
     func owns(_ candidate: NSWindow) -> Bool { window === candidate }
 
-    func open() {
-        if !draft.dirty { draft.load() } else { draft.refreshFromDisk() }
-        if window == nil {
+    func prepareWindow() -> NSWindow {
+        if let window { return window }
+        let panel: NSWindow = {
             let root = WorkspaceSettings(settings: self, draft: draft)
             let host = NSHostingController(rootView: root)
             host.sizingOptions = []
-            let panel = NSWindow(contentViewController: host)
+            let panel = PreferencesPanel(contentViewController: host)
             panel.delegate = self
             panel.title = "Sagrada"
             panel.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
@@ -73,9 +84,15 @@ final class WorkspacePreferences: NSObject, ObservableObject, NSWindowDelegate {
             panel.isReleasedWhenClosed = false
             panel.setContentSize(NSSize(width: 940, height: 660))
             panel.center()
-            window = panel
-        }
-        guard let window else { return }
+            return panel
+        }()
+        window = panel
+        return panel
+    }
+
+    func open() {
+        if !draft.dirty { draft.load() } else { draft.refreshFromDisk() }
+        let window = prepareWindow()
         if NSApp.activationPolicy() != .regular { NSApp.setActivationPolicy(.regular) }
         if window.isMiniaturized { window.deminiaturize(nil) }
         NSApp.activate(ignoringOtherApps: true)
@@ -114,9 +131,14 @@ final class WorkspacePreferences: NSObject, ObservableObject, NSWindowDelegate {
     func windowWillClose(_ notification: Notification) {
         guard let closing = notification.object as? NSWindow, owns(closing) else { return }
         window = nil
-        SettingsWindow.current?.detach()
-        NSApp.setActivationPolicy(.accessory)
-        refreshSettingsWindow()
+        if let settings = SettingsWindow.current, settings.panel === closing { settings.detach() }
+        guard !isUnitTest else { return }
+        // Finish AppKit's close transaction before removing the Dock icon.
+        Task { @MainActor in
+            guard !self.hasOpenWindow else { return }
+            NSApp.setActivationPolicy(.accessory)
+            self.refreshSettingsWindow()
+        }
     }
 }
 

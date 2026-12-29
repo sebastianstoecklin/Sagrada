@@ -20,6 +20,17 @@ import XCTest
         XCTAssertFalse(parseConfig("config-version = 2\n[desktop]\nquit-on-red-close = 'yes'").errors.isEmpty)
     }
 
+    func testNeverHitTestOrQuitOurOwnSettingsWindow() {
+        let pid = ProcessInfo.processInfo.processIdentifier
+        XCTAssertNil(ExternalMouseTarget(pid: pid, windowID: 10))
+        XCTAssertNil(ExternalMouseTarget(pid: 0, windowID: nil))
+        XCTAssertNil(ExternalMouseTarget(pid: -1, windowID: 10))
+        XCTAssertNotNil(ExternalMouseTarget(pid: pid + 1, windowID: 10))
+        let own = RedClose.Hit(pid: pid, window: 10, button: .zero, windows: [10])
+        XCTAssertFalse(RedClose.shouldQuit(own, remaining: [], onlyLast: true))
+        XCTAssertFalse(RedClose.shouldQuit(own, remaining: [], onlyLast: false))
+    }
+
     func testOnlyQuitAfterSuccessfulClose() {
         XCTAssertTrue(RedClose.shouldQuit(hit([10]), remaining: [], onlyLast: true))
         XCTAssertFalse(RedClose.shouldQuit(hit([10]), remaining: [10], onlyLast: true))

@@ -12,11 +12,11 @@ import AppKit
     private static var press: Task<Hit?, Never>?
     private static var pending: Task<Void, Never>?
 
-    static func mouseDown(at point: CGPoint) {
+    static func mouseDown(at point: CGPoint, target: ExternalMouseTarget?) {
         press?.cancel()
         press = nil
-        guard enabled else { return }
-        press = Task { await hitTest(at: point) }
+        guard enabled, let target else { return }
+        press = Task { await hitTest(at: point, target: target) }
     }
 
     static func mouseUp(at point: CGPoint) {
@@ -52,27 +52,22 @@ import AppKit
     }
 
     nonisolated static func shouldQuit(_ hit: Hit, remaining: Set<CGWindowID>, onlyLast: Bool) -> Bool {
-        guard hit.windows.contains(hit.window), !remaining.contains(hit.window),
+        guard hit.pid > 0, hit.pid != ProcessInfo.processInfo.processIdentifier,
+              hit.windows.contains(hit.window), !remaining.contains(hit.window),
               remaining == hit.windows.subtracting([hit.window]) else { return false }
         return !onlyLast || remaining.isEmpty
     }
 
-    @concurrent private static func hitTest(at point: CGPoint) async -> Hit? {
-        let system = AXUIElementCreateSystemWide()
-        var element: AXUIElement?
-        guard !Task.isCancelled,
-              unsafe AXUIElementCopyElementAtPosition(system, Float(point.x), Float(point.y), &element) == .success,
-              let element, !Task.isCancelled else { return nil }
-        AXUIElementSetMessagingTimeout(element, 0.25)
-        guard element.get(Ax.subroleAttr) == kAXCloseButtonSubrole,
+    @concurrent private static func hitTest(at point: CGPoint, target: ExternalMouseTarget) async -> Hit? {
+        guard let element = target.element(at: point), element.get(Ax.subroleAttr) == kAXCloseButtonSubrole,
               element.get(Ax.enabledAttr) == true,
               let origin = element.get(Ax.topLeftCornerAttr), let size = element.get(Ax.sizeAttr),
               let window = element.get(Ax.parentWindowRecursive), window.get(Ax.subroleAttr) == kAXStandardWindowSubrole,
               window.get(Ax.closeButtonAttr)?.cast == element,
-              let number = window.containingWindowId() else { return nil }
+              let number = window.containingWindowId(), target.windowID == nil || target.windowID == number else { return nil }
         let button = CGRect(origin: origin, size: size)
         var pid: pid_t = 0
-        guard button.contains(point), unsafe AXUIElementGetPid(window, &pid) == .success, pid > 0,
+        guard button.contains(point), unsafe AXUIElementGetPid(window, &pid) == .success, pid == target.pid,
               let windows = await windowIDs(pid), windows.contains(number) else { return nil }
         return Hit(pid: pid, window: number, button: button, windows: windows)
     }

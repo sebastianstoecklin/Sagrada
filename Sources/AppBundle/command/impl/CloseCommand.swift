@@ -10,7 +10,11 @@ struct CloseCommand: Command {
         guard let window = target.windowOrNil else {
             return .fail(io.err("Empty workspace"))
         }
-        // Access ax directly. Not cool :(
+        // Closing Settings never quits the window manager, even with --quit-if-last-window.
+        if window is SettingsWindow {
+            window.closeAxWindow()
+            return .succ
+        }
         if args.quitIfLastWindow, let app = window.app as? MacApp,
            (try? await app.getAxWindowsCount(.nonCancellable)) == 1 {
             if app.nsApp.terminate() {

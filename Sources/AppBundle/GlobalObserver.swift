@@ -67,7 +67,7 @@ enum GlobalObserver {
             return event
         }
         NSEvent.addGlobalMonitorForEvents(matching: .leftMouseDown) { @MainActor event in
-            RedClose.mouseDown(at: event.locationInWindow.withYAxisFlipped)
+            RedClose.mouseDown(at: event.locationInWindow.withYAxisFlipped, target: ExternalMouseTarget(event))
             let hit = event.cgEvent?.getIntegerValueField(.mouseEventWindowUnderMousePointerThatCanHandleThisEvent) ?? 0
             WindowDrag.mouseDown(at: event.locationInWindow, hit: hit)
         }
