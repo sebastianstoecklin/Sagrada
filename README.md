@@ -8,7 +8,7 @@
 
 Hyprland-style tiling for macOS, with numbered workspaces, keyboard navigation and built-in system utilities.
 
-[Download for Mac](https://github.com/sebastianstoecklin/Sagrada/releases/latest) · [User guide](docs/README.md) · [Shortcuts](docs/shortcuts.md) · [Release notes](docs/release-notes/0.9.0.md)
+[Download for Mac](https://github.com/sebastianstoecklin/Sagrada/releases/latest) · [User guide](docs/README.md) · [Shortcuts](docs/shortcuts.md) · [Release notes](docs/release-notes/0.10.0.md)
 
 </div>
 
@@ -29,6 +29,7 @@ Hyprland-style tiling for macOS, with numbered workspaces, keyboard navigation a
 
 - **Dynamic tiling.** Choose Dwindle to split the focused tile or Scrolling to move through a horizontal row of windows. Each workspace remembers your choice. Navigate and swap windows from the keyboard, float a single window or switch an entire workspace to free placement.
 - **Numbered workspaces.** Keep code on 1, research on 2 and messages on 3. Switch with `⌘` and a number, the menu bar or a three-finger swipe. The workspace overlay shows which apps are open on each display.
+- **Move windows with the mouse.** Drag a title bar onto a workspace in the top overlay, or hold the title bar and press `1`–`9`. Release to follow the window, or hold `⇧` on release to stay behind.
 - **Window memory.** Restore matching layouts after a restart and summon a scratchpad window wherever you’re working.
 - **System utilities.** Dictate with `⌥Space`, capture the screen, keep the Mac awake, reverse mouse-wheel scrolling or schedule scripts. Check permissions and resource use in System Status.
 - **Your shortcuts and settings.** Search shortcuts with `⌘⌥K`. Use graphical settings or edit the same TOML file externally. The interface supports English, German, French and Spanish.
