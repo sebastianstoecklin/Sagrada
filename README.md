@@ -8,7 +8,7 @@
 
 Hyprland-style tiling for macOS, with numbered workspaces, keyboard navigation and built-in system utilities.
 
-[Download for Mac](https://github.com/sebastianstoecklin/Sagrada/releases/latest) · [User guide](docs/README.md) · [Shortcuts](docs/shortcuts.md) · [Release notes](docs/release-notes/0.11.0.md)
+[Website](https://sebastianstoecklin.github.io/Sagrada/) · [Download for Mac](https://github.com/sebastianstoecklin/Sagrada/releases/latest) · [User guide](docs/README.md) · [Shortcuts](docs/shortcuts.md) · [Release notes](docs/release-notes/0.11.0.md)
 
 </div>
 
