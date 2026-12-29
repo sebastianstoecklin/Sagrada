@@ -78,14 +78,13 @@ final class WorkspacePreferences: ObservableObject {
 }
 
 enum SettingsPage: String, CaseIterable, Identifiable {
-    case general = "General", appearance = "Appearance", workspaces = "Workspaces", layout = "Layout", input = "Mouse & Trackpad", shortcuts = "Shortcuts", speech = "Dictation", tools = "Utilities", tasks = "Tasks", rules = "Window Rules", advanced = "Configuration", status = "System Status"
+    case general = "General", appearance = "Appearance", workspaces = "Workspaces", input = "Mouse & Trackpad", shortcuts = "Shortcuts", speech = "Dictation", tools = "Utilities", tasks = "Tasks", rules = "Window Rules", advanced = "Configuration", status = "System Status"
     var id: String { rawValue }
     var symbol: String {
         switch self {
             case .general: "gearshape.fill"
             case .appearance: "paintpalette.fill"
             case .workspaces: "square.grid.2x2.fill"
-            case .layout: "rectangle.split.3x1.fill"
             case .input: "hand.draw.fill"
             case .shortcuts: "keyboard.fill"
             case .speech: "waveform"
@@ -100,7 +99,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         switch self {
             case .general, .advanced: .gray
             case .appearance, .rules: .purple
-            case .layout, .input: .indigo
+            case .input: .indigo
             case .tasks, .tools: .orange
             case .speech: .pink
             case .status: .green
@@ -130,7 +129,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
                 }.padding(.vertical, 10)
                 TextField("Search settings", text: $query).textFieldStyle(.roundedBorder)
                 if query.isEmpty {
-                    pages("Desktop", [.general, .appearance, .workspaces, .layout, .rules])
+                    pages("Desktop", [.general, .appearance, .workspaces, .rules])
                     pages("Controls", [.input, .shortcuts, .speech])
                     pages("System", [.tools, .tasks, .status, .advanced])
                 } else {

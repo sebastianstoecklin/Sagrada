@@ -202,6 +202,21 @@ import XCTest
         XCTAssertGreaterThan(UsageSample.current().bytes, 0)
     }
 
+    func testLayoutAndGapSettingsAreIndexedOnTheirNewPages() {
+        XCTAssertFalse(SettingsPage.allCases.contains { $0.rawValue == "Layout" })
+        let gaps = SettingsPage.appearance.options.filter { $0.section == "gaps" }
+        XCTAssertEqual(gaps.count, 6)
+        XCTAssertFalse(SettingsPage.workspaces.options.contains { $0.section == "gaps" })
+        for key in ["default-tiling-style", "default-root-container-orientation", "enable-normalization-flatten-containers",
+                    "enable-normalization-opposite-orientation-for-nested-containers"] {
+            XCTAssertEqual(SettingsPage.allCases.filter { $0.options.contains { $0.key == key } }, [.workspaces])
+        }
+        XCTAssertTrue(SettingsPage.appearance.matches("Abstände"))
+        XCTAssertTrue(SettingsPage.workspaces.matches("Anordnung"))
+        XCTAssertTrue(SettingsPage.shortcuts.matches("Kurzbefehle"))
+        XCTAssertTrue(SettingsPage.shortcuts.matches("Tastaturbedienung"))
+    }
+
     func testOffscreenHUDAndSettingsLayout() throws {
         _ = NSApplication.shared
         let hud = NSHostingView(rootView: WorkspaceHUD(items: (1...5).map { .init(id: String($0), occupied: $0 == 1) }, selected: "2", arrangement: .dwindle, count: 2))

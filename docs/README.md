@@ -7,10 +7,10 @@
 Download the ZIP and its matching `.sha256` from [GitHub Releases](https://github.com/sebastianstoecklin/Sagrada/releases/latest). In the download folder, verify the archive before extracting it:
 
 ```sh
-shasum -a 256 -c Sagrada-v0.10.0.zip.sha256
+shasum -a 256 -c Sagrada-v0.10.1.zip.sha256
 ```
 
-Expect `Sagrada-v0.10.0.zip: OK`. Stop if it fails. The checksum checks the download against the published file; it is not Apple notarization.
+Expect `Sagrada-v0.10.1.zip: OK`. Stop if it fails. The checksum checks the download against the published file; it is not Apple notarization.
 
 1. Quit Sagrada and any other tiling window manager. Move **Sagrada.app** into **Applications** and open it. macOS 13+ on Apple Silicon or Intel is required.
 2. If macOS blocks this self-signed app, review the source and release. Only if you trust the download, choose **System Settings → Privacy & Security → Open Anyway** after the first launch attempt. Do not disable Gatekeeper or install a root certificate.
@@ -23,7 +23,7 @@ Updates preserve your configuration. Back it up before migrating; new example bi
 
 ## Your first workspace
 
-**Dwindle** splits the focused tile, alternating the split direction. Press `⌘⇧,` to switch between Dwindle and Scrolling. Press `⌘⌥T` to enter or leave Floating without losing your tiling style. Floating lets you position windows freely. In Scrolling, windows form a horizontal strip. A single tile fills the space between the side margins. More windows form a horizontal strip with previews at free display edges. Navigate with `⌘←` and `⌘→`. Switch back to restore the split tree. Choose the default in **Layout** and override it per workspace in **Workspaces**.
+**Dwindle** splits the focused tile, alternating the split direction. Press `⌘⇧,` to switch between Dwindle and Scrolling. Press `⌘⌥T` to enter or leave Floating without losing your tiling style. Floating lets you position windows freely. In Scrolling, windows form a horizontal strip. A single tile fills the space between the side margins. More windows form a horizontal strip with previews at free display edges. Navigate with `⌘←` and `⌘→`. Switch back to restore the split tree. Choose the default layout, split orientation and individual workspace layouts in **Settings → Workspaces**. Adjust gaps and preview spacing in **Settings → Appearance**.
 
 - **Menu bar:** on macOS 14.4+, click a number to switch workspaces, click the active number to cycle layouts, or right-click for the menu. A filled square marks Dwindle, an outlined square marks Scrolling, a circle marks floating, bold numbers mean occupied, and a dot means mixed. Older systems use a menu-only fallback.
 - **Workspaces:** `⌥Tab` cycles through all workspaces across displays, including persistent empty ones. `⌥⇧Tab` runs the same cycle backwards. The HUD shows the active layout and window count to the right of the workspace tiles. `⌘⌥F` floats or tiles a single window. When no distinct floating size is known, the window opens centered at 80% of the display. Only focused tiles receive a border. Each workspace remembers its mode independently of the TOML file.

@@ -14,6 +14,10 @@ struct IndexedSetting: Identifiable {
 
 extension SettingsPage {
     @MainActor var title: String { InterfaceStrings.text(rawValue) }
+    static let gapOptions = ["inner.horizontal", "inner.vertical", "outer.left", "outer.top", "outer.right", "outer.bottom"].map {
+        IndexedSetting($0.replacingOccurrences(of: ".", with: " ").capitalized, $0, "gaps")
+    }
+
     var options: [IndexedSetting] {
         switch self {
             case .general: [
@@ -30,14 +34,14 @@ extension SettingsPage {
                 .init("Border color", "active-color", "borders"), .init("Exclude apps", "blacklist", "borders"),
                 .init("Only include", "whitelist", "borders"), .init("Workspace HUD", "show-hud", "desktop"),
                 .init("HUD position", "hud-at-top", "desktop"), .init("HUD duration", "hud-duration-ms", "desktop"),
-            ]
-            case .workspaces: [.init("Persistent workspaces", "persistent-workspaces"), .init("Scratchpad", "scratchpad-shortcuts", "desktop")]
-            case .layout: [
+            ] + Self.gapOptions
+            case .workspaces: [
                 .init("Default layout", "default-tiling-style"),
                 .init("Orientation", "default-root-container-orientation"),
                 .init("Flatten redundant containers", "enable-normalization-flatten-containers"),
                 .init("Alternate nested split direction", "enable-normalization-opposite-orientation-for-nested-containers"),
-            ] + ["inner.horizontal", "inner.vertical", "outer.left", "outer.top", "outer.right", "outer.bottom"].map { IndexedSetting($0.replacingOccurrences(of: ".", with: " ").capitalized, $0, "gaps") }
+                .init("Persistent workspaces", "persistent-workspaces"), .init("Scratchpad", "scratchpad-shortcuts", "desktop"),
+            ]
             case .input: [
                 .init("Focus follows mouse", "enabled", "focus-follows-mouse"), .init("Reverse scrolling", "enabled", "scroll-reverser"),
                 .init("Vertical axis", "reverse-vertical", "scroll-reverser"), .init("Horizontal axis", "reverse-horizontal", "scroll-reverser"),
@@ -53,11 +57,12 @@ extension SettingsPage {
         if query.isEmpty { return true }
         let synonyms: [SettingsPage: String] = [
             .general: "Dock schließen beenden fermer quitter cerrar salir Sprache language langue idioma",
-            .workspaces: "display monitor zuordnung floating tiling bildschirm", .layout: "spacing abstände gaps kacheln",
+            .workspaces: "display monitor zuordnung floating tiling bildschirm anordnung kacheln dwindle scrolling",
             .status: "diagnostics cpu ram resources prozessor speicher diagnose", .tools: "screenshot capture awake schlaf bildschirmfoto",
             .rules: "app detection title environment callback regeln fenster titel", .tasks: "scripts schedule automation skripte zeitplan",
             .advanced: "toml file datei quelle source backup", .speech: "microphone spracheingabe mikrofon diktat",
-            .shortcuts: "keyboard keys tasten belegung hotkeys", .appearance: "rahmen farbe vorschau icons",
+            .shortcuts: "keyboard keys tasten belegung hotkeys kurzbefehle tastaturbedienung",
+            .appearance: "rahmen farbe vorschau icons spacing abstände gaps",
         ]
         let fields = options.flatMap { [$0.title, InterfaceStrings.text($0.title), $0.key, $0.section] }
         return ([title, rawValue, synonyms[self] ?? ""] + fields).contains { $0.localizedCaseInsensitiveContains(query) }

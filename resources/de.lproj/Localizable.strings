@@ -38,7 +38,7 @@
 "Appearance" = "Darstellung";
 "Layout" = "Anordnung";
 "Mouse & Trackpad" = "Maus & Trackpad";
-"Shortcuts" = "Kurzbefehle";
+"Shortcuts" = "Tastaturbedienung";
 "Dictation" = "Diktat";
 "Utilities" = "Werkzeuge";
 "Tasks" = "Aufgaben";
@@ -152,7 +152,7 @@
 "Select system microphone…" = "Systemmikrofon auswählen …";
 "Microphone permissions…" = "Mikrofonzugriff …";
 "Speech recognition permissions…" = "Zugriff auf Spracherkennung …";
-"If disabled, Apple Speech may send audio to Apple. The shortcut is editable under Shortcuts → Utilities." = "Wenn deaktiviert, kann Apple Speech Audio an Apple senden. Die Tastenbelegung findest du unter Kurzbefehle → Werkzeuge.";
+"If disabled, Apple Speech may send audio to Apple. The shortcut is editable under Shortcuts → Utilities." = "Wenn deaktiviert, kann Apple Speech Audio an Apple senden. Die Tastenbelegung findest du unter Tastaturbedienung → Werkzeuge.";
 "Hold to dictate, or double-tap for continuous input and press once to stop. Continuous input follows focus across windows and skips detected password fields. Requires a local speech model on macOS 26+." = "Zum Diktieren gedrückt halten. Zweimal drücken startet das Langzeitdiktat, einmal drücken beendet es. Es folgt dem Fokus und überspringt erkannte Passwortfelder. Erfordert ein lokales Sprachmodell ab macOS 26.";
 "Keep awake · this session" = "Ruhezustand verhindern · diese Sitzung";
 "Prevent sleep" = "Ruhezustand verhindern";
@@ -191,7 +191,7 @@
 "Search actions or keys" = "Aktionen oder Tasten suchen";
 "No matching shortcuts" = "Keine passenden Kurzbefehle";
 "Find an action or key combination" = "Aktion oder Tastenkombination suchen";
-"Settings → Shortcuts to customize" = "Anpassen unter Einstellungen → Kurzbefehle";
+"Settings → Shortcuts to customize" = "Anpassen unter Einstellungen → Tastaturbedienung";
 "Close  ·  Esc" = "Schließen  ·  Esc";
 "Select a row to record keys or change actions. Orange warnings indicate a possible conflict with macOS. Other apps may also reserve shortcuts." = "Wähle eine Zeile zum Ändern. Orange Warnungen zeigen mögliche Konflikte mit macOS. Auch andere Apps können Kurzbefehle belegen.";
 "Actions run from top to bottom." = "Aktionen laufen von oben nach unten.";
@@ -239,7 +239,7 @@
 "When shortcut mode changes" = "Bei Wechsel des Kurzbefehlmodus";
 "When display focus changes" = "Bei Bildschirmwechsel";
 "When switching workspaces" = "Bei Arbeitsbereichswechsel";
-"Use the Scratchpad menu to store a window or bring it back. Change the key combinations in Shortcuts → Utilities." = "Lege Fenster im Ablagemenü ab oder hole sie zurück. Die Tasten findest du unter Kurzbefehle → Werkzeuge.";
+"Use the Scratchpad menu to store a window or bring it back. Change the key combinations in Shortcuts → Utilities." = "Lege Fenster im Ablagemenü ab oder hole sie zurück. Die Tasten findest du unter Tastaturbedienung → Werkzeuge.";
 "Swipe horizontally with three fingers, or hold Control and scroll sideways with two. Set macOS full-screen app switching to four fingers to avoid conflicts." = "Mit drei Fingern horizontal wischen oder mit gedrückter Control-Taste und zwei Fingern seitwärts scrollen. Stelle den Wechsel zwischen Vollbild-Apps in macOS auf vier Finger, um Konflikte zu vermeiden.";
 "Three-finger detection active" = "Drei-Finger-Erkennung aktiv";
 "Using macOS swipe events" = "Wischgesten über macOS";

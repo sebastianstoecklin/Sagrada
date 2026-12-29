@@ -22,6 +22,7 @@ import XCTest
         let bundle = try XCTUnwrap(Bundle(url: root))
         XCTAssertEqual(InterfaceLanguage.system.bundle(in: bundle), bundle)
         let german = InterfaceLanguage.de.bundle(in: bundle)
+        XCTAssertEqual(german.localizedString(forKey: SettingsPage.shortcuts.rawValue, value: nil, table: nil), "Tastaturbedienung")
         XCTAssertEqual(DesktopHelpers.CaffeinateMode.allCases.map {
             german.localizedString(forKey: $0.rawValue, value: nil, table: nil)
         }, ["Aus", "System", "System & Display"])

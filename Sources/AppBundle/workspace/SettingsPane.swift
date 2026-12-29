@@ -23,7 +23,6 @@ import SwiftUI
             switch page {
                 case .general: general
                 case .appearance: appearance
-                case .layout: layout
                 case .workspaces: workspaces
                 case .input: input
                 case .speech: dictation
@@ -162,8 +161,14 @@ import SwiftUI
             Slider(value: Binding(get: { duration }, set: { draft.put("desktop", "hud-duration-ms", String(Int(($0 * 1000).rounded()))) }), in: 0.5...3, step: 0.1) { Text("Duration · \(duration, specifier: "%.1f") s").monospacedDigit() }
             Button("Preview HUD") { WorkspaceOverlays.shared.showHUD(focus.workspace, top: flag("desktop", "hud-at-top", settings.hudTop).wrappedValue, duration: duration) }
         }
+        Section("Gaps") {
+            GapPreview(document: doc)
+            ForEach(SettingsPage.gapOptions) { gap in
+                number(gap.title, gap.key, section: gap.section)
+            }
+        }
     }
-    @ViewBuilder private var layout: some View {
+    @ViewBuilder private var workspaces: some View {
         Section("Layout") {
             Picker("Default layout", selection: string("", "default-tiling-style", "dwindle")) {
                 ForEach(WorkspaceLayout.allCases, id: \.self) { Text($0.title).tag($0.rawValue) }
@@ -174,14 +179,6 @@ import SwiftUI
             bool("Flatten redundant containers", "enable-normalization-flatten-containers", fallback: true)
             bool("Alternate nested split direction", "enable-normalization-opposite-orientation-for-nested-containers", fallback: true)
         }
-        Section("Gaps") {
-            GapPreview(document: doc)
-            ForEach(["inner.horizontal", "inner.vertical", "outer.left", "outer.top", "outer.right", "outer.bottom"], id: \.self) { key in
-                number(key.replacingOccurrences(of: ".", with: " ").capitalized, key, section: "gaps")
-            }
-        }
-    }
-    @ViewBuilder private var workspaces: some View {
         Section("Workspace modes · live") {
             ForEach(tray.workspaces, id: \.name) { row in
                 Picker("\(row.name)\(row.suffix)", selection: Binding(get: { row.arrangement }, set: { value in
