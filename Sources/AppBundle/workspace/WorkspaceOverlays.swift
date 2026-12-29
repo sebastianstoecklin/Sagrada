@@ -58,6 +58,7 @@ struct FocusRingCorners: Equatable {
 final class WorkspaceOverlays {
     static let shared = WorkspaceOverlays()
     private var lastWorkspace: String?
+    private var lastArrangement: WorkspaceLayout?
     private weak var measuredWindow: MacWindow?
     private var measuredAt = ContinuousClock.now
     private var measuredCorners: FocusRingCorners?
@@ -113,8 +114,11 @@ final class WorkspaceOverlays {
         guard dragScreen == nil else { return }
         let prefs = WorkspacePreferences.shared
         let workspace = focus.workspace
-        if lastWorkspace != nil && lastWorkspace != workspace.name && prefs.hud { showHUD(workspace) }
+        if prefs.hud, let lastWorkspace, lastWorkspace != workspace.name || lastArrangement != workspace.arrangement {
+            showHUD(workspace)
+        }
         lastWorkspace = workspace.name
+        lastArrangement = workspace.arrangement
         if !prefs.hud { hud.dismissHUD() }
         let settings = config.borders
         let width = CGFloat(settings.width)
@@ -209,7 +213,7 @@ final class WorkspaceOverlays {
         if let keyboardTarget, !items.contains(where: { $0.id == keyboardTarget }) {
             items.append(.init(id: keyboardTarget, occupied: false))
         }
-        let content = WorkspaceHUD(items: items, selected: workspace.name, floating: workspace.windowMode == .floating,
+        let content = WorkspaceHUD(items: items, selected: workspace.name, arrangement: workspace.arrangement,
                                    count: workspace.allLeafWindowsRecursive.count, dragging: dragging, maxWidth: screen.width - 32)
         let host = hudView ?? NSHostingView(rootView: content)
         if hudView == nil { hudView = host; hud.contentView = host }

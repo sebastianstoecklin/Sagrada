@@ -73,7 +73,7 @@ struct MenuBarLabel: View {
             .resizable()
             .frame(width: image.size.width * 2, height: image.size.height * 2)
             .foregroundStyle(finalColor)
-            .accessibilityLabel("Workspace \(item.name), \(item.windowMode.title), \(item.hasWindows ? "occupied" : "empty")")
+            .accessibilityLabel("Workspace \(item.name), \(item.arrangement.title), \(item.hasWindows ? "occupied" : "empty")")
     }
 
     private func getText(for design: Font.Design) -> some View {

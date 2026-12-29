@@ -14,19 +14,24 @@ Press **⌘⌥K** or choose **Keyboard Shortcuts…** in the menu bar to search 
 | `⌘1`–`⌘9` | Switch workspace |
 | `⌘⇧1`–`⌘⇧9` | Move the focused window and follow it |
 | Hold the title bar + `1`–`9` | Choose a destination. Release the mouse to move and follow, or hold `⇧` on release to stay. |
-| `⌥Tab` | Return to the previous workspace |
+| `⌥Tab` | Cycle through all workspaces across displays, wrapping back to the first |
 | `⌥⇧Tab` | Send the workspace to the next display |
 | `⌘⌥F` | Toggle floating for one window |
-| `⌘⌥T` | Toggle tiling or floating for the whole workspace |
+| `⌘⌥T` or `⌘⇧,` | Cycle Dwindle → Floating → Scrolling |
 | `⌘⌥−` / `⌘⇧=` | Shrink / grow the focused tile |
 | `⌘⇧−` | Rotate the current split |
-| `⌘⇧,` | Switch this workspace between Dwindle and Scrolling |
 | `⌘⇧;` | Reset splits or scrolling widths |
 | `⌘⌥R` | Reload configuration |
 
-Dwindle splits the focused tile. Scrolling gives a single tiled window the full width between the side margins. A second tile splits that space into two columns; further tiles extend the horizontal strip. Use `⌘←` / `⌘→` to bring a column into view. The side margins reveal a slice of the next column where there is no adjacent display. The active workspace has a filled rectangle for Dwindle, an outlined rectangle for Scrolling, or a circle for floating mode. Switching back restores the split tree. Each workspace remembers its style independently of floating mode.
+Dwindle splits the focused tile. Scrolling gives a single tiled window the full width between the side margins. A second tile splits that space into two columns; further tiles extend the horizontal strip. Use `⌘←` / `⌘→` to bring a column into view. The side margins reveal a slice of the next column where there is no adjacent display. The active workspace has a filled rectangle for Dwindle, an outlined rectangle for Scrolling, or a circle for floating mode. Click the active workspace number to cycle layouts. Returning from Floating restores the split tree if the tiled windows still match.
 
-For an existing configuration, set `default-tiling-style = 'dwindle'` or `'scrolling'` at the top level and bind `cmd-shift-comma = 'layout --root dwindle scrolling'` in `[mode.main.binding]`. To retire the previous service mode, replace its entry shortcut and remove `[mode.service.binding]` and its bindings.
+For an existing configuration, set `default-tiling-style` to `'dwindle'`, `'floating'` or `'scrolling'` at the top level. Replace the corresponding entries in `[mode.main.binding]`:
+
+```toml
+cmd-shift-comma = 'layout --root cycle'
+cmd-alt-t = 'layout --root cycle'
+alt-tab = 'workspace --all-monitors --wrap-around next'
+```
 
 ## Floating workspaces
 
@@ -53,4 +58,4 @@ For an existing configuration, set `default-tiling-style = 'dwindle'` or `'scrol
 
 In **Settings → Shortcuts**, choose a mode or Utilities. Select a row to record a combination, or use **+** to add a binding. Actions run in order. Press **Apply** to save. Mode bindings win over utility aliases; set a utility to `none` in `[shortcuts]` to disable it. Some keys refer to physical ANSI positions, including the grave accent key.
 
-The equivalent workspace command is `sagrada layout --root floating tiling`. For one window, omit `--root`. Check [shortcut conflicts](macos-shortcut-conflicts.md) if macOS or another app responds instead.
+Use `sagrada layout --root cycle` for the workspace or `sagrada layout floating tiling` to toggle a single window. Check [shortcut conflicts](macos-shortcut-conflicts.md) if macOS or another app responds instead.

@@ -8,6 +8,56 @@ final class WorkspaceWindowModeTest: XCTestCase {
         setUpWorkspacesForTests()
     }
 
+    func testCycleCommandMatchesIndicatorAndPreservesSplitTree() async throws {
+        let workspace = focus.workspace
+        let root = workspace.rootTilingContainer
+        let first = TestWindow.new(id: 1, parent: root, adaptiveWeight: 3)
+        let split = TilingContainer.newVTiles(parent: root, adaptiveWeight: 2)
+        TestWindow.new(id: 2, parent: split)
+        TestWindow.new(id: 3, parent: split)
+        XCTAssertTrue(first.focusWindow())
+        let tree = FrozenContainer(root)
+        let command = parseCommand("layout --root cycle").cmdOrDie
+        for expected in [WorkspaceLayout.floating, .scrolling, .dwindle] {
+            let result = await command.run(.defaultEnv, .emptyStdin)
+            XCTAssertEqual(result.exitCode.rawValue, 0)
+            XCTAssertEqual(workspace.arrangement, expected)
+            XCTAssertEqual(first.isFloating, expected == .floating)
+        }
+        XCTAssertEqual(FrozenContainer(workspace.rootTilingContainer), tree)
+        XCTAssertNil(parseCommand("layout cycle").cmdOrNil)
+        XCTAssertNil(parseCommand("layout --root cycle floating").cmdOrNil)
+    }
+
+    func testBundledLayoutAndWorkspaceCycles() async {
+        config = defaultConfig
+        let workspace = Workspace.get(byName: "1")
+        XCTAssertTrue(workspace.focusWorkspace())
+        Workspace.garbageCollectUnusedWorkspaces()
+        for (binding, layout) in [("cmd-shift-comma", WorkspaceLayout.floating), ("cmd-alt-t", .scrolling), ("cmd-shift-comma", .dwindle)] {
+            let result = await parseCommand("trigger-binding \(binding) --mode main").cmdOrDie.run(.defaultEnv, .emptyStdin)
+            XCTAssertEqual(result.exitCode.rawValue, 0)
+            XCTAssertEqual(workspace.arrangement, layout)
+        }
+        for name in ["2", "3", "4", "5", "1"] {
+            let result = await parseCommand("trigger-binding alt-tab --mode main").cmdOrDie.run(.defaultEnv, .emptyStdin)
+            XCTAssertEqual(result.exitCode.rawValue, 0)
+            XCTAssertEqual(focus.workspace.name, name)
+        }
+    }
+
+    func testFloatingAsDefaultLayout() async throws {
+        let result = parseConfig("config-version = 2\ndefault-tiling-style = 'floating'")
+        XCTAssertTrue(result.errors.isEmpty)
+        config.defaultTilingStyle = result.config.defaultTilingStyle
+        let workspace = Workspace.get(byName: name)
+        XCTAssertEqual(workspace.arrangement, .floating)
+        try await workspace.setArrangement(.scrolling)
+        XCTAssertEqual(workspace.arrangement, .scrolling)
+        try await workspace.setArrangement(.dwindle)
+        XCTAssertEqual(workspace.arrangement, .dwindle)
+    }
+
     func testNewWorkspaceDefaultsToTilingEvenWhenCurrentWorkspaceFloats() async throws {
         try await focus.workspace.setWindowMode(.floating)
         let workspace = Workspace.get(byName: name)

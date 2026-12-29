@@ -204,7 +204,7 @@ import XCTest
 
     func testOffscreenHUDAndSettingsLayout() throws {
         _ = NSApplication.shared
-        let hud = NSHostingView(rootView: WorkspaceHUD(items: (1...5).map { .init(id: String($0), occupied: $0 == 1) }, selected: "2", floating: false, count: 2))
+        let hud = NSHostingView(rootView: WorkspaceHUD(items: (1...5).map { .init(id: String($0), occupied: $0 == 1) }, selected: "2", arrangement: .dwindle, count: 2))
         XCTAssertGreaterThan(hud.fittingSize.width, 180)
         XCTAssertEqual(hud.fittingSize.width, 488, accuracy: 1)
         XCTAssertLessThan(hud.fittingSize.height, 95)

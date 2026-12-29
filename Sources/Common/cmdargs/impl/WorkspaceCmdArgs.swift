@@ -7,6 +7,7 @@ public struct WorkspaceCmdArgs: CmdArgs {
         flags: [
             "--auto-back-and-forth": ArgParser(\._autoBackAndForth, constSubArgParserFun(true)),
             "--wrap-around": ArgParser(\._wrapAround, constSubArgParserFun(true)),
+            "--all-monitors": trueBoolFlag(\.allMonitors),
             "--fail-if-noop": trueBoolFlag(\.failIfNoop),
 
             "--stdin": ArgParser(\.commonState.explicitStdinFlag, constSubArgParserFun(true)),
@@ -18,6 +19,7 @@ public struct WorkspaceCmdArgs: CmdArgs {
         ],
         conflictingOptions: [
             ["--stdin", "--no-stdin"],
+            ["--stdin", "--all-monitors"],
         ],
     )
 
@@ -25,10 +27,12 @@ public struct WorkspaceCmdArgs: CmdArgs {
     public var _autoBackAndForth: Bool?
     public var failIfNoop: Bool = false
     public var _wrapAround: Bool?
+    public var allMonitors = false
 }
 
 func parseWorkspaceCmdArgs(_ args: StrArrSlice) -> ParsedCmd<WorkspaceCmdArgs> {
     parseSpecificCmdArgs(WorkspaceCmdArgs(rawArgs: args), args)
+        .filter("--all-monitors requires using \(NextPrev.unionLiteral) argument") { !$0.allMonitors || $0.target.val.isRelatve }
         .filter("--wrapAround requires using \(NextPrev.unionLiteral) argument") { ($0._wrapAround != nil).implies($0.target.val.isRelatve) }
         .filterNot("--auto-back-and-forth is incompatible with \(NextPrev.unionLiteral)") { $0._autoBackAndForth != nil && $0.target.val.isRelatve }
         .filterNot("--fail-if-noop is incompatible with \(NextPrev.unionLiteral)") { $0.failIfNoop && $0.target.val.isRelatve }

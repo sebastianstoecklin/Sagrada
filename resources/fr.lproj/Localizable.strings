@@ -24,6 +24,10 @@
 "Could not set macOS screenshot shortcuts" = "Impossible de modifier les raccourcis de capture d’écran de macOS";
 "Shortcuts saved. Log out and back in to activate them." = "Raccourcis enregistrés. Fermez puis rouvrez votre session pour les activer.";
 "Keep Awake" = "Empêcher la mise en veille";
+"Off" = "Désactivé";
+"System & Display" = "Système et écran";
+"Cycle all workspaces" = "Parcourir tous les espaces";
+"Cycle workspace layout" = "Changer de disposition";
 "Quit" = "Quitter";
 "Search settings" = "Rechercher un réglage";
 "Clear search" = "Effacer la recherche";

@@ -8,7 +8,7 @@ final class DesktopHelpers: ObservableObject {
     enum CaffeinateMode: String, CaseIterable, Identifiable, Sendable {
         case off = "Off"
         case awake = "System"
-        case screen = "System & display"
+        case screen = "System & Display"
         var id: Self { self }
 
         init?(launchOption: String) {
@@ -44,7 +44,7 @@ final class DesktopHelpers: ObservableObject {
             caffeinate = process
             caffeinateMode = mode
         } catch {
-            errorMessage = "Keep awake: \(error.localizedDescription)"
+            errorMessage = "\(InterfaceStrings.text("Keep Awake")): \(error.localizedDescription)"
         }
     }
 
@@ -62,13 +62,13 @@ struct CaffeinateMenu: View {
     @ObservedObject private var helpers = DesktopHelpers.shared
 
     var body: some View {
-        Menu("Keep awake") {
+        Menu("Keep Awake") {
             ForEach(DesktopHelpers.CaffeinateMode.allCases) { mode in
                 Button {
                     helpers.setCaffeinate(mode)
                 } label: {
                     Toggle(isOn: .constant(helpers.caffeinateMode == mode)) {
-                        Text(mode.rawValue)
+                        Text(LocalizedStringKey(mode.rawValue))
                     }
                 }
             }

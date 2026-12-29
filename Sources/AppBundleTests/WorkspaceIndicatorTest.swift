@@ -166,7 +166,10 @@ final class WorkspaceIndicatorTest: XCTestCase {
         XCTAssertEqual(second.windowMode, .floating)
         XCTAssertEqual(first.windowMode, .tiling)
         try await activateWorkspaceIndicator(named: "2")
-        XCTAssertEqual(second.windowMode, .tiling)
+        XCTAssertEqual(second.arrangement, .scrolling)
+        try await activateWorkspaceIndicator(named: "2")
+        XCTAssertEqual(second.arrangement, .dwindle)
+        XCTAssertEqual(first.arrangement, .dwindle)
     }
 
     func testDwindleInvertsOnlyTheFocusedTile() throws {

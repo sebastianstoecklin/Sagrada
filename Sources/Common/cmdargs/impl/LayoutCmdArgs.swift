@@ -31,7 +31,7 @@ public struct LayoutCmdArgs: CmdArgs {
     }
 
     public enum LayoutDescription: String, CaseIterable, Equatable, Sendable, AeroAny {
-        case dwindle, scrolling
+        case dwindle, scrolling, cycle
         case tiles
         case horizontal, vertical
         case h_tiles, v_tiles
@@ -73,6 +73,9 @@ func parseLayoutCmdArgs(_ args: StrArrSlice) -> ParsedCmd<LayoutCmdArgs> {
             check(!$0.toggleBetween.val.isEmpty)
             return $0
         }
+        .filter("Use layout --root cycle without other layout types") { args in
+            !args.toggleBetween.val.contains(.cycle) || (args.root && args.toggleBetween.val.count == 1)
+        }
         .filter("Use layout --root dwindle|scrolling without other layout types") { args in
             let styles = args.toggleBetween.val.filter { $0 == .dwindle || $0 == .scrolling }
             return styles.isEmpty || (args.root && styles.count == args.toggleBetween.val.count)
@@ -85,7 +88,7 @@ func parseLayoutCmdArgs(_ args: StrArrSlice) -> ParsedCmd<LayoutCmdArgs> {
             !cmdArgs.forNextDetectedWindow || true == cmdArgs.toggleBetween.val.singleOrNil()?.then {
                 switch $0 {
                     case .floating, .tiling: true
-                    case .dwindle, .scrolling, .h_tiles, .horizontal, .tiles, .v_tiles, .vertical: false
+                    case .dwindle, .scrolling, .cycle, .h_tiles, .horizontal, .tiles, .v_tiles, .vertical: false
                 }
             }
         }

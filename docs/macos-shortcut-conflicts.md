@@ -15,7 +15,8 @@ Sagrada registers global shortcuts. Some take priority over an app’s usual key
 | `⌘⌥F` / `⌘⌥T` | Search fields or toolbar visibility in some apps |
 | `⌘⇧F`, `⌘⇧W`, `⌘⇧O` | Search, close window or open document; the example binds app launchers |
 | `⌘⇧;` | Reset workspace splits or scrolling widths. |
-| `⌘⇧,` | Toggle Dwindle / Scrolling. |
+| `⌘⇧,` | Cycle Dwindle / Floating / Scrolling. |
+| `⌥Tab` | Cycle all workspaces. May conflict with third-party app switchers. |
 | `⌘⌥R` | Reload configuration. |
 
 ## Screenshots

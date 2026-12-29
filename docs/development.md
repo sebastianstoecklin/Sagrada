@@ -15,7 +15,7 @@ swift build --product SagradaApp
 Open `Package.swift` in Xcode for the app library, CLI and tests. The SwiftPM executable does not include the packaged resources. For permissions, speech recognition and localization, build the actual app using the generated Xcode project:
 
 ```sh
-xcodebuild -project xcode/Sagrada.xcodeproj -scheme Sagrada \
+xcodebuild -project xcode/sagrada.xcodeproj -scheme Sagrada \
   -configuration Release -destination 'generic/platform=macOS' \
   -derivedDataPath .build/local-app CODE_SIGN_IDENTITY=- build
 open .build/local-app/Build/Products/Release
@@ -32,7 +32,7 @@ An ad-hoc signature changes on rebuild and can invalidate Accessibility approval
 | `Sources/Common` | Shared arguments, protocol types and formatting |
 | `Sources/Cli` | Command-line parsing and client transport |
 | `Sources/PrivateApi` | Accessibility window IDs and optional geometry, gesture and process information |
-| `Sources/AppBundleTests`, `axDumps/` | Unit tests and Accessibility fixtures |
+| `Sources/AppBundleTests`, `axdumps/` | Unit tests and Accessibility fixtures |
 | `xcode/`, `resources/`, `legal/` | App packaging, localized resources and license notices |
 | `script/` | Build, generation, testing and distribution scripts |
 | `docs/`, `docs/reference/`, `website/` | User guide, inherited AeroSpace reference and public static site |
@@ -47,7 +47,7 @@ The app waits for Accessibility access before starting its socket and observers.
 
 The CLI talks to the app through a Unix socket identified by the bundle ID (`com.sebastianstoecklin.sagrada`, plus `.debug` for debug builds). The client parses arguments and handles help locally. The server validates and executes the command, then returns stdout, stderr and the exit code. Selected read-only queries use a model snapshot instead of triggering a new layout.
 
-When changing command syntax, update `Sources/Common/cmdArgs`, `Sources/AppBundle/command`, tests, `grammar/commands-bnf-grammar.txt` and the corresponding `docs/reference/aerospace-*.adoc`. Run `./script/generate.sh --ignore-xcodeproj` to regenerate help and descriptions. This also rewrites version and commit metadata with snapshot defaults; review the diff before committing.
+When changing command syntax, update `Sources/Common/cmdargs`, `Sources/AppBundle/command`, tests, `grammar/commands-bnf-grammar.txt` and the corresponding `docs/reference/aerospace-*.adoc`. Run `./script/generate.sh --ignore-xcodeproj` to regenerate help and descriptions. This also rewrites version and commit metadata with snapshot defaults; review the diff before committing.
 
 `config/ConfigFile.swift` resolves the active TOML file. `config/parseConfig.swift` validates its contents. Graphical edits use `workspace/SettingsDocument.swift` to replace individual assignments instead of serializing the entire model. Apply checks for external edits, writes a backup, saves atomically and reloads. Per-workspace live modes and session-only controls are not configuration drafts.
 

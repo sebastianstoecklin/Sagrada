@@ -19,8 +19,8 @@ start-at-login = true
 enable-normalization-flatten-containers = true
 enable-normalization-opposite-orientation-for-nested-containers = true
 
-# Workspace overrides are remembered independently of floating mode.
-default-tiling-style = 'dwindle' # dwindle | scrolling
+# Each workspace remembers its selected layout.
+default-tiling-style = 'dwindle' # dwindle | floating | scrolling
 
 # Possible values: horizontal|vertical|auto
 # 'auto' means: wide monitor (anything wider than high) gets horizontal orientation,
@@ -40,7 +40,7 @@ on-focused-monitor-changed = ['move-mouse monitor-lazy-center']
 # Also see: https://nikitabobko.github.io/AeroSpace/goodies#disable-hide-app
 automatically-unhide-macos-hidden-apps = false
 
-# Workspace-wide Tiling/Floating is native and available in the Workspaces menu.
+# Choose Dwindle, Floating or Scrolling in the Layout menu.
 # No workspace-layout.sh or dwindle.sh callback is needed.
 
 # Desktop preferences are shared with the graphical settings.
@@ -159,9 +159,9 @@ automatically-unhide-macos-hidden-apps = false
 
     # See: https://nikitabobko.github.io/AeroSpace/commands#layout
     cmd-shift-minus = 'layout tiles horizontal vertical'
-    cmd-shift-comma = 'layout --root dwindle scrolling'
+    cmd-shift-comma = 'layout --root cycle' # Dwindle → Floating → Scrolling
     cmd-alt-f = 'layout floating tiling' # Toggle floating for the focused window
-    cmd-alt-t = 'layout --root floating tiling' # Toggle the whole workspace
+    cmd-alt-t = 'layout --root cycle'
 
     # See: https://nikitabobko.github.io/AeroSpace/commands#focus
     cmd-left = 'focus left'
@@ -231,8 +231,8 @@ automatically-unhide-macos-hidden-apps = false
     cmd-shift-8 = 'move-node-to-workspace --focus-follows-window 8'
     cmd-shift-9 = 'move-node-to-workspace --focus-follows-window 9'
 
-    # See: https://nikitabobko.github.io/AeroSpace/commands#workspace-back-and-forth
-    alt-tab = 'workspace-back-and-forth'
+    # Cycle through all workspaces, including those on other displays.
+    alt-tab = 'workspace --all-monitors --wrap-around next'
     # See: https://nikitabobko.github.io/AeroSpace/commands#move-workspace-to-monitor
     alt-shift-tab = 'move-workspace-to-monitor --wrap-around next'
 

@@ -21,6 +21,10 @@ import XCTest
             .deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("resources")
         let bundle = try XCTUnwrap(Bundle(url: root))
         XCTAssertEqual(InterfaceLanguage.system.bundle(in: bundle), bundle)
+        let german = InterfaceLanguage.de.bundle(in: bundle)
+        XCTAssertEqual(DesktopHelpers.CaffeinateMode.allCases.map {
+            german.localizedString(forKey: $0.rawValue, value: nil, table: nil)
+        }, ["Aus", "System", "System & Display"])
         let titles: [InterfaceLanguage: String] = [.de: "Gesamter Bildschirm", .en: "Entire screen", .fr: "Écran entier", .es: "Pantalla completa"]
         for (language, title) in titles {
             let selected = language.bundle(in: bundle)

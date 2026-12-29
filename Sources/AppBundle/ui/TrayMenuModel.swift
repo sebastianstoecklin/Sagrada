@@ -87,6 +87,7 @@ struct WorkspaceViewModel: Hashable {
     let hasFullscreenWindows: Bool
     let windowMode: WorkspaceWindowMode
     var tilingStyle: TilingStyle = .dwindle
+    var arrangement: WorkspaceLayout { WorkspaceLayout(mode: windowMode, style: tilingStyle) }
     let hasWindows: Bool
     var mixed = false
 }

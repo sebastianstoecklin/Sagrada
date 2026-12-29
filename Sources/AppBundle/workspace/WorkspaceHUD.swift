@@ -81,7 +81,7 @@ struct WorkspaceHUD: View {
 
     let items: [Item]
     let selected: String
-    let floating: Bool
+    let arrangement: WorkspaceLayout
     let count: Int
     let dragging: Bool
     let grid: Grid
@@ -89,10 +89,10 @@ struct WorkspaceHUD: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Namespace private var marker
 
-    init(items: [Item], selected: String, floating: Bool, count: Int, dragging: Bool = false, maxWidth: CGFloat = .infinity) {
+    init(items: [Item], selected: String, arrangement: WorkspaceLayout, count: Int, dragging: Bool = false, maxWidth: CGFloat = .infinity) {
         self.items = items
         self.selected = selected
-        self.floating = floating
+        self.arrangement = arrangement
         self.count = count
         self.dragging = dragging
         grid = Grid(items: items, maxWidth: maxWidth)
@@ -106,21 +106,22 @@ struct WorkspaceHUD: View {
                     tile(items[i], rows: grid.rows[i], frame: frame).offset(x: frame.minX, y: frame.minY)
                 }
             }.frame(width: grid.size.width, height: grid.size.height, alignment: .topLeading)
-            HStack(spacing: 6) {
-                Divider().frame(height: 26)
-                Image(systemName: floating ? "macwindow.on.rectangle" : "rectangle.split.2x1")
-                    .font(.system(size: 15, weight: .medium)).foregroundStyle(.secondary)
-                Text("\(count)").font(.system(.callout, design: .rounded, weight: .semibold)).monospacedDigit()
-            }.frame(width: Grid.summaryWidth)
+            VStack(spacing: 5) {
+                HStack(spacing: 5) {
+                    Image(systemName: arrangement.symbol).accessibilityHidden(true)
+                    Text("\(count)").monospacedDigit()
+                }.font(.system(size: 14, weight: .semibold))
+                Text(arrangement.title).font(.caption.weight(.medium)).lineLimit(1).minimumScaleFactor(0.8)
+            }.frame(width: Grid.summaryWidth).overlay(alignment: .leading) { Divider().frame(height: 34) }
         }.padding(Grid.padding).hudSurface()
             .animation(reduceMotion || dragging ? nil : .spring(response: 0.27, dampingFraction: 0.84), value: selected)
-            .accessibilityElement(children: .ignore).accessibilityLabel("Workspace \(selected), \(floating ? "Floating" : "Tiling"), \(count) windows")
+            .accessibilityElement(children: .ignore).accessibilityLabel("Workspace \(selected), \(arrangement.title), \(count) windows")
     }
 
     private func tile(_ item: Item, rows: [Range<Int>], frame: CGRect) -> some View {
         let active = item.id == selected
         let target = item.id == hovered
-        let shape = RoundedRectangle(cornerRadius: floating ? 18 : 12, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: arrangement == .floating ? 18 : 12, style: .continuous)
         return VStack(spacing: 3) {
             Text(item.id).font(.system(size: 15, weight: active ? .bold : .medium, design: .rounded))
                 .lineLimit(1).truncationMode(.tail).padding(.horizontal, 5)

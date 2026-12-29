@@ -33,10 +33,11 @@ private func getStubWorkspace(forPoint point: CGPoint) -> Workspace {
 final class Workspace: TreeNode, NonLeafTreeNodeObject, Hashable, Comparable {
     let name: String
     @MainActor var windowMode: WorkspaceWindowMode
+    @MainActor var splitsBeforeFloating: FrozenContainer?
     @MainActor private var styleOverride: TilingStyle?
     @MainActor var scrollOffset: CGFloat = 0
     @MainActor var tilingStyle: TilingStyle {
-        get { styleOverride ?? config.defaultTilingStyle }
+        get { styleOverride ?? TilingStyle(rawValue: config.defaultTilingStyle.rawValue) ?? .dwindle }
         set {
             styleOverride = newValue
             guard !isUnitTest, !serverArgs.isReadOnly else { return }
@@ -54,7 +55,8 @@ final class Workspace: TreeNode, NonLeafTreeNodeObject, Hashable, Comparable {
             styleOverride = TilingStyle(rawValue: saved)
         }
         let savedModes = isUnitTest ? [:] : UserDefaults.standard.dictionary(forKey: "workspaceWindowModes") as? [String: String] ?? [:]
-        self.windowMode = WorkspaceWindowMode(rawValue: savedModes[name] ?? "") ?? .tiling
+        let defaultMode: WorkspaceWindowMode = styleOverride == nil && config.defaultTilingStyle == .floating ? .floating : .tiling
+        self.windowMode = WorkspaceWindowMode(rawValue: savedModes[name] ?? "") ?? defaultMode
         self.nameLogicalSegments = name.toLogicalSegments()
         super.init(parent: NilTreeNode.instance, adaptiveWeight: 0, index: 0)
     }

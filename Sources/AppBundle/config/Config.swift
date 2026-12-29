@@ -37,7 +37,7 @@ struct Config: ConvenienceMutable {
     var _afterLoginCommand: [any Command] = []
     var afterStartupCommand: Shell<any Command> = .empty
     var _indentForNestedContainersWithTheSameOrientation: Void = ()
-    var defaultTilingStyle: TilingStyle = .dwindle
+    var defaultTilingStyle: WorkspaceLayout = .dwindle
     var enableDwindle: Bool = true
     var enableNormalizationFlattenContainers: Bool = true
     var _nonEmptyWorkspacesRootContainersLayoutOnStartup: Void = ()

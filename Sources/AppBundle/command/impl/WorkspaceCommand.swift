@@ -18,6 +18,7 @@ struct WorkspaceCommand: Command {
                     wrapAround: args.wrapAround,
                     stdin: args.useStdin ? io.readStdin() : nil,
                     target: target,
+                    allMonitors: args.allMonitors,
                 )
                 guard let workspace = workspace.getOrNil(appendErrorTo: &io.stderr) else { return .fail }
                 workspaceName = workspace.name
@@ -39,7 +40,7 @@ struct WorkspaceCommand: Command {
     }
 }
 
-@MainActor func getNextPrevWorkspace(current: Workspace, isNext: Bool, wrapAround: Bool, stdin: String?, target: LiveFocus) -> ResOrStr<Workspace> {
+@MainActor func getNextPrevWorkspace(current: Workspace, isNext: Bool, wrapAround: Bool, stdin: String?, target: LiveFocus, allMonitors: Bool = false) -> ResOrStr<Workspace> {
     Result { () throws(String) in
         let stdinWorkspaces: [WorkspaceName] = try stdin?.split(whereSeparator: \.isWhitespace)
             .map { String($0).trim() }
@@ -50,10 +51,7 @@ struct WorkspaceCommand: Command {
         let currentMonitor = current.workspaceMonitor
         let workspaces: [Workspace] = stdin != nil
             ? stdinWorkspaces.map { Workspace.get(byName: $0.raw) }
-            : Workspace.all.filter { $0.workspaceMonitor.rect.topLeftCorner == currentMonitor.rect.topLeftCorner }
-                .toSet()
-                .union([current])
-                .sorted()
+            : Workspace.all.filter { allMonitors || $0.workspaceMonitor.rect.topLeftCorner == currentMonitor.rect.topLeftCorner }
         if workspaces.isEmpty { throw "The list of workspaces is empty" }
         let index = workspaces.firstIndex(where: { $0 == target.workspace })
             .map { index in isNext ? index + 1 : index - 1 }

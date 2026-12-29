@@ -102,7 +102,7 @@ struct WorkspaceIndicatorStrip {
 func activateWorkspaceIndicator(named name: String) async throws {
     let workspace = Workspace.get(byName: name)
     if focus.workspace == workspace {
-        try await workspace.setWindowMode(workspace.windowMode == .tiling ? .floating : .tiling)
+        try await workspace.setArrangement(workspace.arrangement.next)
     } else {
         _ = workspace.focusWorkspace()
     }
@@ -189,7 +189,7 @@ final class WorkspaceStatusItem: NSObject, NSMenuDelegate {
             NSLog("Sagrada workspace strip: workspaces=\(workspaces.count), visible=\(stripItem.isVisible), width=\(host.image?.size.width ?? 0)")
         }
         host.toolTip = "Click: select workspace or toggle its layout. Right-click: Sagrada menu."
-        host.setAccessibilityLabel(workspaces.map { "Workspace \($0.name), \($0.windowMode.title)\($0.mixed ? ", mixed" : "")\($0.isFocused ? ", active" : "")" }.joined(separator: ". "))
+        host.setAccessibilityLabel(workspaces.map { "Workspace \($0.name), \($0.arrangement.title)\($0.mixed ? ", mixed" : "")\($0.isFocused ? ", active" : "")" }.joined(separator: ". "))
     }
 
     func workspaceName(at screenPoint: CGPoint) -> String? {

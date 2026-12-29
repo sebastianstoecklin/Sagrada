@@ -10,7 +10,7 @@ include::util/man-attributes.adoc[]
 [verse]
 // tag::synopsis[]
 aerospace workspace [-h|--help] [--auto-back-and-forth] [--fail-if-noop] [--] <workspace-name>
-aerospace workspace [-h|--help] [--wrap-around] [--stdin|--no-stdin] (next|prev)
+aerospace workspace [-h|--help] [--wrap-around] [--all-monitors] [--stdin|--no-stdin] (next|prev)
 
 // end::synopsis[]
 
@@ -27,12 +27,13 @@ aerospace workspace [-h|--help] [--wrap-around] [--stdin|--no-stdin] (next|prev)
 Focuses next or previous workspace in *the list*.
 
 * If `--stdin` is specified, then *the list* is taken from stdin
-* Otherwise, *the list* is defined as all workspaces (even empty ones) on focused monitor in alphabetical order
+* Otherwise, workspaces are sorted by name in natural order on the focused monitor, or across displays with `--all-monitors`.
 
 // =========================================================== Options
 include::util/conditional-options-header.adoc[]
 
 -h, --help:: Print help
+--all-monitors:: Include workspaces on all monitors, including persistent empty ones. Incompatible with `--stdin`.
 --wrap-around:: Make it possible to jump between first and last workspaces using `(next|prev)`
 
 --auto-back-and-forth::

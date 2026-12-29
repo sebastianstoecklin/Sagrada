@@ -23,6 +23,20 @@ final class WorkspaceCommandTest: XCTestCase {
         testParseSingleCommandSucc("workspace --no-stdin next", WorkspaceCmdArgs(target: .relative(.next)).copy(\.commonState.explicitStdinFlag, false))
     }
 
+    func testCycleAllWorkspacesInNaturalOrder() async {
+        config.persistentWorkspaces = ["1", "3", "10"]
+        XCTAssertTrue(Workspace.get(byName: "1").focusWorkspace())
+        Workspace.garbageCollectUnusedWorkspaces()
+        let cycle = parseCommand("workspace --all-monitors --wrap-around next").cmdOrDie
+        for name in ["3", "10", "1"] {
+            let result = await cycle.run(.defaultEnv, .emptyStdin)
+            XCTAssertEqual(result.exitCode.rawValue, 0)
+            XCTAssertEqual(focus.workspace.name, name)
+        }
+        XCTAssertNil(parseCommand("workspace --all-monitors 1").cmdOrNil)
+        XCTAssertNil(parseCommand("workspace --all-monitors --stdin next").cmdOrNil)
+    }
+
     func testParseDashDash() {
         testParseSingleCommandSucc("workspace -- foo", WorkspaceCmdArgs(target: .direct(.parse("foo").getOrDie())))
         assertEquals(parseCommand("workspace -- next").errorOrNil, "ERROR: 'next' is a reserved workspace name")

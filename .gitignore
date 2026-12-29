@@ -8,7 +8,7 @@
 /.shell-completion/
 /.swiftpm/
 /xcode/.xcode-build/
-/vendor/JankyBorders/bin/
+/vendor/jankyborders/bin/
 
 # Local Ruby dependency resolution
 /Gemfile.lock

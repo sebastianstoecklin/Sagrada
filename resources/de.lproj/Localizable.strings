@@ -24,6 +24,8 @@
 "Could not set macOS screenshot shortcuts" = "Die macOS-Kurzbefehle für Bildschirmfotos konnten nicht geändert werden";
 "Shortcuts saved. Log out and back in to activate them." = "Kurzbefehle gespeichert. Melde dich ab und wieder an, um sie zu aktivieren.";
 "Keep Awake" = "Ruhezustand verhindern";
+"Off" = "Aus";
+"System & Display" = "System & Display";
 "Quit" = "Beenden";
 "Search settings" = "Einstellungen suchen";
 "Clear search" = "Suche löschen";
@@ -152,7 +154,7 @@
 "Speech recognition permissions…" = "Zugriff auf Spracherkennung …";
 "If disabled, Apple Speech may send audio to Apple. The shortcut is editable under Shortcuts → Utilities." = "Wenn deaktiviert, kann Apple Speech Audio an Apple senden. Die Tastenbelegung findest du unter Kurzbefehle → Werkzeuge.";
 "Hold to dictate, or double-tap for continuous input and press once to stop. Continuous input follows focus across windows and skips detected password fields. Requires a local speech model on macOS 26+." = "Zum Diktieren gedrückt halten. Zweimal drücken startet das Langzeitdiktat, einmal drücken beendet es. Es folgt dem Fokus und überspringt erkannte Passwortfelder. Erfordert ein lokales Sprachmodell ab macOS 26.";
-"Keep awake · this session" = "Wach halten · diese Sitzung";
+"Keep awake · this session" = "Ruhezustand verhindern · diese Sitzung";
 "Prevent sleep" = "Ruhezustand verhindern";
 "Permissions" = "Berechtigungen";
 "Accessibility settings…" = "Bedienungshilfen …";
@@ -260,6 +262,8 @@
 "Float window" = "Fenster frei bewegen";
 "Tile window" = "Fenster kacheln";
 "Return to previous workspace" = "Zum letzten Arbeitsbereich";
+"Cycle all workspaces" = "Alle Arbeitsbereiche durchschalten";
+"Cycle workspace layout" = "Anordnung durchschalten";
 "Show keyboard shortcuts" = "Tastaturkurzbefehle anzeigen";
 "Dictate · hold or double-tap" = "Diktieren · halten oder doppelt drücken";
 "Show or hide scratchpad" = "Ablagefenster ein-/ausblenden";

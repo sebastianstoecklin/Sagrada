@@ -59,6 +59,7 @@ include::./util/conditional-arguments-header.adoc[]
 <target-layout>::
 Possible values:
 +
+* `cycle` - Cycle the workspace through Dwindle, Floating and Scrolling. Requires `--root` and no other targets.
 * `dwindle|scrolling` - Select the workspace tiling style. Requires `--root`; cannot be mixed with other targets. The style is remembered independently of floating mode.
 * `h_tiles|v_tiles` - Set the split orientation
 * `tiles` - Keep the current split orientation
@@ -75,6 +76,9 @@ include::./util/conditional-examples-header.adoc[]
 
 * Toggle orientation (order of args doesn't matter): +
 `aerospace layout horizontal vertical`
+
+* Cycle through all three workspace layouts: +
+`sagrada layout --root cycle`
 
 * Toggle Dwindle and Scrolling on the active workspace: +
 `sagrada layout --root dwindle scrolling`

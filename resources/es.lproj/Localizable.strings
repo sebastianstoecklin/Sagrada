@@ -24,6 +24,10 @@
 "Could not set macOS screenshot shortcuts" = "No se pudieron cambiar los atajos de captura de pantalla de macOS";
 "Shortcuts saved. Log out and back in to activate them." = "Atajos guardados. Cierra sesión y vuelve a iniciarla para activarlos.";
 "Keep Awake" = "Evitar el reposo";
+"Off" = "Desactivado";
+"System & Display" = "Sistema y pantalla";
+"Cycle all workspaces" = "Recorrer todos los espacios";
+"Cycle workspace layout" = "Cambiar la distribución";
 "Quit" = "Salir";
 "Search settings" = "Buscar ajustes";
 "Clear search" = "Borrar búsqueda";

@@ -1,7 +1,7 @@
 # Xcode project configuration. Managed by https://github.com/yonaskolb/XcodeGen
 # Xcode is only used to build the release App Bundle. Debug builds only use Swift Package Manager
 
-name: Sagrada
+name: sagrada
 
 packages:
   SagradaPackage:
@@ -33,9 +33,9 @@ targets:
     sources:
       - "../Sources/SagradaApp"
       - path: "../resources"
-        excludes: ["AppIcon.icon"]
+        excludes: ["appicon.icon"]
       - "../docs/config-examples/default-config.toml"
-      - path: "../resources/AppIcon.icon"
+      - path: "../resources/appicon.icon"
         buildPhase: resources
     preBuildScripts:
       - name: Bundle license notices
@@ -46,6 +46,8 @@ targets:
         product: AppBundle
     # https://developer.apple.com/documentation/xcode/build-settings-reference
     settings:
+      base:
+        ASSETCATALOG_COMPILER_APPICON_NAME: appicon
       configs:
         Debug:
           PRODUCT_NAME: SagradaDebug

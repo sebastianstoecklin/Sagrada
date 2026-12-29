@@ -82,9 +82,13 @@ struct Main {
         }
 
         var stdin = ""
+        let supportsImplicitStdin = switch parsedArgs {
+            case let args as WorkspaceCmdArgs: args.target.val.isRelatve && !args.allMonitors
+            case let args as MoveNodeToWorkspaceCmdArgs: args.target.val.isRelatve
+            default: false
+        }
         if parsedArgs.commonState.explicitStdinFlag == true ||
-            // todo: drop after a couple of versions
-            (parsedArgs.commonState.explicitStdinFlag != false && (parsedArgs is WorkspaceCmdArgs && (parsedArgs as! WorkspaceCmdArgs).target.val.isRelatve || parsedArgs is MoveNodeToWorkspaceCmdArgs && (parsedArgs as! MoveNodeToWorkspaceCmdArgs).target.val.isRelatve) && hasStdin())
+            (parsedArgs.commonState.explicitStdinFlag != false && supportsImplicitStdin && hasStdin())
         {
             if parsedArgs is WorkspaceCmdArgs && parsedArgs.commonState.explicitStdinFlag == nil ||
                 parsedArgs is MoveNodeToWorkspaceCmdArgs && parsedArgs.commonState.explicitStdinFlag == nil

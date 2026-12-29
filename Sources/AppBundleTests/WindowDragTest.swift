@@ -147,9 +147,9 @@ import XCTest
         for i in UInt32(1)...17 { TestWindow.new(id: i, parent: source.rootTilingContainer) }
         let items = [WorkspaceHUD.Item(source)] + (2...12).map { WorkspaceHUD.Item(id: String($0), occupied: false) }
         XCTAssertEqual(items[0].icons.count, 17)
-        let view = WorkspaceHUD(items: items, selected: source.name, floating: false, count: 17, dragging: true, maxWidth: 420)
+        let view = WorkspaceHUD(items: items, selected: source.name, arrangement: .dwindle, count: 17, dragging: true, maxWidth: 420)
         let size = NSHostingView(rootView: view).fittingSize
-        let passive = WorkspaceHUD(items: items, selected: "3", floating: true, count: 0, maxWidth: 420)
+        let passive = WorkspaceHUD(items: items, selected: "3", arrangement: .floating, count: 0, maxWidth: 420)
         XCTAssertEqual(NSHostingView(rootView: passive).fittingSize, size)
         XCTAssertEqual(passive.grid.frames, view.grid.frames)
         XCTAssertEqual(size.width, view.grid.size.width + 16 + WorkspaceHUD.Grid.summaryWidth, accuracy: 1)

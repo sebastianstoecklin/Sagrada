@@ -37,17 +37,17 @@ struct ActionChoice: Identifiable {
     static let groups = ["Layout", "Navigate", "Arrange", "Floating", "Workspaces", "System"]
     static let catalog: [ActionChoice] = {
         var choices = [
-            ActionChoice("Layout", "Toggle workspace · Tiling / Floating", "layout --root floating tiling"),
+            ActionChoice("Layout", "Cycle workspace layout", "layout --root cycle"),
             ActionChoice("Layout", "Toggle window · Tiling / Floating", "layout floating tiling"),
             ActionChoice("Layout", "Float window", "layout floating"),
             ActionChoice("Layout", "Tile window", "layout tiling"),
             ActionChoice("Layout", "Rotate tiles", "layout tiles horizontal vertical"),
-            ActionChoice("Layout", "Toggle workspace · Dwindle / Scrolling", "layout --root dwindle scrolling"),
             ActionChoice("Layout", "Reset workspace splits", "flatten-workspace-tree"),
             ActionChoice("Layout", "Toggle full screen", "fullscreen"),
             ActionChoice("Arrange", "Grow tile by 50 points", "resize smart +50"),
             ActionChoice("Arrange", "Shrink tile by 50 points", "resize smart -50"),
             ActionChoice("Arrange", "Close all other windows", "close-all-windows-but-current"),
+            ActionChoice("Workspaces", "Cycle all workspaces", "workspace --all-monitors --wrap-around next"),
             ActionChoice("Workspaces", "Return to previous workspace", "workspace-back-and-forth"),
             ActionChoice("Workspaces", "Move workspace to next display", "move-workspace-to-monitor --wrap-around next"),
             ActionChoice("System", "Reload settings", "reload-config"),

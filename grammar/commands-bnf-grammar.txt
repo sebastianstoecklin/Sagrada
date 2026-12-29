@@ -98,7 +98,7 @@ sagrada -h;
     | volume [--no-gui] set <number> [--no-gui]
 
     | workspace [--auto-back-and-forth|--fail-if-noop]... <workspace> [--auto-back-and-forth|--fail-if-noop]...
-    | workspace [--wrap-around|--stdin|--no-stdin]... (next|prev) [--wrap-around|--stdin|--no-stdin]...
+    | workspace [--wrap-around|--all-monitors|--stdin|--no-stdin]... (next|prev) [--wrap-around|--all-monitors|--stdin|--no-stdin]...
 
     | workspace-back-and-forth
 
@@ -125,7 +125,7 @@ sagrada -h;
 <workspace> ::= {{{ sagrada list-workspaces --monitor all --empty no }}};
 <number> ::= {{{ true }}};
 <monitor_pattern> ::= {{{ true }}};
-<layouts> ::= h_tiles|v_tiles|dwindle|scrolling|tiles|horizontal|vertical|tiling|floating;
+<layouts> ::= h_tiles|v_tiles|dwindle|scrolling|cycle|tiles|horizontal|vertical|tiling|floating;
 
 <list_workspaces1_flag> ::= --visible [no] | --empty [no] | --format <output_format> | --format <output_format> | --count | --json;
 

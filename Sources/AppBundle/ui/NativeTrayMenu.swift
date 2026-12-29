@@ -22,14 +22,14 @@ final class NativeTrayMenu: NSMenu {
             addItem(.separator())
             let layout = submenu("Layout", "rectangle.split.2x1", enabled: model.isEnabled)
             let current = focus.workspace
-            for style in TilingStyle.allCases {
-                add(style.rawValue.capitalized, to: layout, checked: current.tilingStyle == style) {
-                    workspaceAction { current.tilingStyle = style }
+            for choice in WorkspaceLayout.allCases {
+                add(choice.title, to: layout, checked: current.arrangement == choice) {
+                    workspaceAction { try await current.setArrangement(choice) }
                 }
             }
             let workspaces = submenu("Workspaces", "square.grid.2x2", enabled: model.isEnabled)
             for workspace in model.workspaces {
-                add("\(workspace.name) · \(workspace.windowMode.title)\(workspace.suffix)", to: workspaces, checked: workspace.isFocused) {
+                add("\(workspace.name) · \(workspace.arrangement.title)\(workspace.suffix)", to: workspaces, checked: workspace.isFocused) {
                     workspaceAction { _ = Workspace.get(byName: workspace.name).focusWorkspace() }
                 }
             }

@@ -28,7 +28,7 @@ final class Dictation {
     private var session: UUID?
     private var initialField: AXUIElement?
     private var engine: AVAudioEngine?
-    private var microphone: (id: AudioDeviceID, name: String)?
+    private var microphone: (id: AudioDeviceID, name: String, checked: ContinuousClock.Instant)?
     private var request: SFSpeechAudioBufferRecognitionRequest?
     private var recognition: SFSpeechRecognitionTask?
     private var transcription: Task<Void, Never>?
@@ -251,19 +251,38 @@ final class Dictation {
         }
     }
 
-    // Read the recording engine's route, not a second capture session. Resolve
-    // the display name only when the device changes, off the audio tap thread.
+    // Resolve human-readable input names off the audio tap thread without
+    // starting another capture session.
     private func microphoneName() -> String {
         guard let engine else { return microphone?.name ?? InterfaceStrings.text("Microphone") }
         let id = Self.inputDeviceID(engine.inputNode)
-        if let microphone, microphone.id == id { return microphone.name }
-        var name: String?
-        if #available(macOS 15, *), id != kAudioObjectUnknown {
-            name = try? AudioHardwareDevice(id: id).name
+        if let microphone, microphone.id == id, microphone.checked.duration(to: .now) < .seconds(2) {
+            return microphone.name
         }
-        let label = name ?? AVCaptureDevice.default(for: .audio)?.localizedName ?? InterfaceStrings.text("Microphone")
-        microphone = (id, label)
+        // Voice processing can expose an internal aggregate rather than the
+        // microphone selected in Sound settings. Its ID can survive a route change.
+        var inputName: String?
+        if #available(macOS 15, *), id != kAudioObjectUnknown {
+            let device = AudioHardwareDevice(id: id)
+            if (try? device.transportType) != kAudioDeviceTransportTypeAggregate,
+               let uid = try? device.uid {
+                inputName = AVCaptureDevice(uniqueID: uid)?.localizedName
+            }
+        }
+        let label = Self.displayName(inputName) ?? Self.displayName(AVCaptureDevice.default(for: .audio)?.localizedName)
+            ?? InterfaceStrings.text("Microphone")
+        microphone = (id, label, .now)
         return label
+    }
+
+    nonisolated static func displayName(_ name: String?) -> String? {
+        guard let value = name?.trimmingCharacters(in: .whitespacesAndNewlines), !value.isEmpty else { return nil }
+        let lower = value.lowercased()
+        guard !lower.hasPrefix("com.apple."), !lower.contains("defaultdeviceaggregate"),
+              !lower.hasPrefix("applehdaengine"), !lower.hasPrefix("0x"),
+              value.range(of: #"(?i)[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}|^[a-f0-9]{16,}$"#, options: .regularExpression) == nil
+        else { return nil }
+        return value
     }
 
     private static func inputDeviceID(_ input: AVAudioInputNode) -> AudioDeviceID {

@@ -340,13 +340,13 @@ The tree structure can be changed with three commands:
 [#layouts]
 === Layouts
 
-Sagrada remembers a tiling style for each workspace, independent of floating mode.
-Use `layout --root dwindle scrolling` to switch styles or set `default-tiling-style` for workspaces without an override.
+Sagrada remembers a layout for each workspace. Use `layout --root cycle` to cycle through Dwindle, Floating and Scrolling or set `default-tiling-style` for new workspaces without an override.
 
 - `dwindle` (default) splits the focused tile, alternating horizontal (`h_tiles`) and vertical (`v_tiles`) splits.
+- `floating` lets you position windows freely.
 - `scrolling` displays the same windows in tree order as a horizontal strip. Use `focus left` and `focus right` to bring columns into view and `resize width` to change the focused column's width. Side margins show part of each neighboring column at free display edges. Windows that would spill onto another display are parked offscreen.
 
-Switching styles does not flatten the split tree.
+Sagrada restores the split tree when leaving Floating if the same windows are still present.
 
 [#normalization]
 === Normalization

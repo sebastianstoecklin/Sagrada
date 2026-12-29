@@ -20,9 +20,16 @@ struct TrayMenuContent: View {
                 }
             }.keyboardShortcut("E", modifiers: .command)
             Divider()
+            Menu("Layout") {
+                ForEach(WorkspaceLayout.allCases, id: \.self) { choice in
+                    Button("\(choice.title)\(focus.workspace.arrangement == choice ? " ✓" : "")") {
+                        workspaceAction { try await focus.workspace.setArrangement(choice) }
+                    }
+                }
+            }.disabled(!viewModel.isEnabled)
             Menu("Workspaces") {
                 ForEach(viewModel.workspaces, id: \.name) { workspace in
-                    Button("\(workspace.name)\(workspace.isFocused ? " ✓" : "") · \(workspace.windowMode.title)\(workspace.suffix)") {
+                    Button("\(workspace.name)\(workspace.isFocused ? " ✓" : "") · \(workspace.arrangement.title)\(workspace.suffix)") {
                         workspaceAction { _ = Workspace.get(byName: workspace.name).focusWorkspace() }
                     }
                 }

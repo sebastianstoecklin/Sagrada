@@ -36,6 +36,16 @@ final class DictationTest: XCTestCase {
         XCTAssertFalse(accepts("AXGroup", secure: true, bundle: "com.superlogical.rex"))
     }
 
+    func testMicrophoneDisplayNames() {
+        XCTAssertEqual(Dictation.displayName(" MacBook Pro-Mikrofon "), "MacBook Pro-Mikrofon")
+        XCTAssertEqual(Dictation.displayName("MateView"), "MateView")
+        XCTAssertEqual(Dictation.displayName("USB Audio CODEC"), "USB Audio CODEC")
+        for value in ["", "  ", "CADefaultDeviceAggregate-123-0", "com.apple.audio.device", "AppleHDAEngineInput:1,0",
+                      "0x14200000", "ABCDEF1234567890", "Input-12345678-ABCD-EF01-2345-678901234567"] {
+            XCTAssertNil(Dictation.displayName(value))
+        }
+    }
+
     func testMicrophoneMeterResetsBetweenReads() throws {
         let meter = DictationMeter()
         let format = try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: 16_000, channels: 1))

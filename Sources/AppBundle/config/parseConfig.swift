@@ -393,9 +393,9 @@ private func parseStartupRootContainerLayout(_ raw: OrderedJson, _ backtrace: Co
         .map { _ in () }
 }
 
-private func parseTilingStyle(_ raw: OrderedJson, _ backtrace: ConfigBacktrace) -> ResOrConfigParseDiagnostic<TilingStyle> {
+private func parseTilingStyle(_ raw: OrderedJson, _ backtrace: ConfigBacktrace) -> ResOrConfigParseDiagnostic<WorkspaceLayout> {
     parseString(raw, backtrace).flatMap {
-        TilingStyle(rawValue: $0).toResult(.init(backtrace, "Expected dwindle or scrolling"))
+        WorkspaceLayout(rawValue: $0).toResult(.init(backtrace, "Expected dwindle, floating or scrolling"))
     }
 }
 

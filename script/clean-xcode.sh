@@ -7,5 +7,5 @@ source ./script/setup.sh
 rm -rf ~/Library/Developer/Xcode/DerivedData/Sagrada-*
 rm -rf ./.xcode-build
 
-rm -rf Sagrada.xcodeproj
+rm -rf xcode/sagrada.xcodeproj
 ./script/generate.sh

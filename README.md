@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="resources/Assets.xcassets/AppIcon.appiconset/sagrada-256.png" width="112" height="112" alt="Sagrada stained-glass icon">
+<img src="resources/assets.xcassets/appicon.appiconset/sagrada-256.png" width="112" height="112" alt="Sagrada stained-glass icon">
 
 # Sagrada
 
@@ -27,7 +27,7 @@ Hyprland-style tiling for macOS, with numbered workspaces, keyboard navigation a
 
 ## One Mac. Many workspaces.
 
-- **Dynamic tiling.** Choose Dwindle to split the focused tile or Scrolling to move through a horizontal row of windows. Each workspace remembers your choice. Navigate and swap windows from the keyboard, float a single window or switch an entire workspace to free placement.
+- **Dynamic tiling.** Choose Dwindle for splits, Floating for free placement or Scrolling for a horizontal row of windows. Each workspace remembers its layout. Navigate and swap windows from the keyboard or float a single window.
 - **Numbered workspaces.** Keep code on 1, research on 2 and messages on 3. Switch with `⌘` and a number, the menu bar or a three-finger swipe. The workspace overlay shows which apps are open on each display.
 - **Move windows with the mouse.** Drag a title bar onto a workspace in the top overlay, or hold the title bar and press `1`–`9`. Release to follow the window, or hold `⇧` on release to stay behind.
 - **Window memory.** Restore matching layouts after a restart and summon a scratchpad window wherever you’re working.
@@ -50,16 +50,16 @@ The release is self-signed, not notarized by Apple. [Verify the download](docs/R
 | `⌘⇧` + arrow | Swap two windows |
 | `⌘` + `1`–`9` | Switch workspace |
 | `⌘⌥F` | Float or tile one window |
-| `⌘⇧,` | Switch this workspace between Dwindle and Scrolling |
-| `⌘⌥T` | Switch the whole workspace between tiling and floating |
+| `⌘⇧,` or `⌘⌥T` | Cycle Dwindle → Floating → Scrolling |
+| `⌥Tab` | Cycle through all workspaces across displays |
 | `⌘⌥K` | Search your active shortcuts |
 
 **Check the defaults:** some global shortcuts replace familiar app actions. By default, clicking the red button on the last standard window requests that the app quit. Change this in **General → Closing windows**. See [shortcut conflicts](docs/macos-shortcut-conflicts.md) and the [bundled configuration](docs/config-examples/default-config.toml).
 
 ## Project
 
-[Configuration & recovery](docs/README.md) · [Utilities & privacy](docs/utilities.md) · [Build from source](dev-docs/README.md) · [Architecture](dev-docs/README.md#architecture) · [Website & hosting](website/README.md) · [Contributing](CONTRIBUTING.md)
+[Configuration & recovery](docs/README.md) · [Utilities & privacy](docs/utilities.md) · [Build from source](docs/development.md) · [Architecture](docs/development.md#architecture) · [Website & hosting](website/README.md) · [Contributing](CONTRIBUTING.md)
 
 Sagrada is an independent fork of [AeroSpace](https://github.com/nikitabobko/AeroSpace). Thanks to Nikita Bobko and the AeroSpace contributors for the window manager, CLI and original documentation. Report Sagrada issues [here](https://github.com/sebastianstoecklin/Sagrada/issues).
 
-[MIT license](LICENSE.txt) · [Third-party notices](legal/README.md). Historical [JankyBorders sources](https://github.com/sebastianstoecklin/Sagrada/tree/main/vendor/JankyBorders) retain their GPLv3 license. Sagrada draws its own focus ring.
+[MIT license](LICENSE.txt) · [Third-party notices](legal/README.md). Historical [JankyBorders sources](https://github.com/sebastianstoecklin/Sagrada/tree/main/vendor/jankyborders) retain their GPLv3 license. Sagrada draws its own focus ring.

@@ -16,6 +16,15 @@ struct LayoutCommand: Command {
         }
         guard let target = args.resolveTargetOrReportError(env, io) else { return .fail }
 
+        if args.toggleBetween.val == [.cycle] {
+            do {
+                try await target.workspace.setArrangement(target.workspace.arrangement.next)
+                return .succ
+            } catch {
+                return .fail(io.err("Could not change workspace layout: \(error)"))
+            }
+        }
+
         let styles = args.toggleBetween.val.compactMap { TilingStyle(rawValue: $0.rawValue) }
         if let first = styles.first {
             let workspace = target.workspace
@@ -73,7 +82,7 @@ struct LayoutCommand: Command {
             }
         }
         switch targetDescription {
-            case .dwindle, .scrolling: return .fail
+            case .dwindle, .scrolling, .cycle: return .fail
             case .h_tiles:
                 return changeTilingLayout(io, targetLayout: .tiles, targetOrientation: .h, node: node)
             case .v_tiles:
@@ -149,7 +158,7 @@ func initialFloatingFrame(saved: CGSize?, tiled: CGRect?, bounds: CGRect) -> CGR
 extension ConventionalWindowParentCases {
     fileprivate func matchesDescription(_ layout: LayoutCmdArgs.LayoutDescription) -> Bool {
         return switch layout {
-            case .dwindle, .scrolling: false // Handled at workspace level
+            case .dwindle, .scrolling, .cycle: false // Handled at workspace level
             case .tiles:       tilingContainerOrNil?.layout == .tiles
             case .horizontal:  tilingContainerOrNil?.orientation == .h
             case .vertical:    tilingContainerOrNil?.orientation == .v

@@ -26,7 +26,7 @@ args=(build -c release --arch arm64 --arch x86_64 --product sagrada)
 swift "${args[@]}" > "$out/cli-build.log" 2>&1
 cp "$(swift "${args[@]}" --show-bin-path)/sagrada" "$pkg/bin/sagrada"
 codesign --force --sign "$fingerprint" --identifier com.sebastianstoecklin.sagrada.cli "$pkg/bin/sagrada"
-xcodebuild -project xcode/Sagrada.xcodeproj -scheme Sagrada -configuration Release -destination 'generic/platform=macOS' \
+xcodebuild -project xcode/sagrada.xcodeproj -scheme Sagrada -configuration Release -destination 'generic/platform=macOS' \
     -derivedDataPath "$out/DerivedData" MARKETING_VERSION="$version" CODE_SIGN_IDENTITY="$fingerprint" build > "$out/xcodebuild.log" 2>&1
 ditto "$out/DerivedData/Build/Products/Release/Sagrada.app" "$pkg/Sagrada.app"
 for target in "$pkg/Sagrada.app" "$pkg/bin/sagrada"; do
@@ -41,16 +41,15 @@ for binary in "$pkg/Sagrada.app/Contents/MacOS/Sagrada" "$pkg/bin/sagrada"; do
     LC_ALL=C grep -aqF "$commit" "$binary"
 done
 cp README.md LICENSE.txt CONTRIBUTING.md "$pkg/"
-cp -R dev-docs "$pkg/"
-mkdir -p "$pkg/website" "$pkg/docs/assets" "$pkg/resources/Assets.xcassets/AppIcon.appiconset"
+mkdir -p "$pkg/website" "$pkg/docs/assets" "$pkg/resources/assets.xcassets/appicon.appiconset"
 cp website/README.md "$pkg/website/"
 cp -R docs/assets/screenshots "$pkg/docs/assets/"
-cp resources/Assets.xcassets/AppIcon.appiconset/sagrada-256.png "$pkg/resources/Assets.xcassets/AppIcon.appiconset/"
+cp resources/assets.xcassets/appicon.appiconset/sagrada-256.png "$pkg/resources/assets.xcassets/appicon.appiconset/"
 cp "docs/release-notes/$version.md" "$pkg/RELEASE-NOTES.md"
 cp docs/config-examples/default-config.toml script/workspace-layout.sh "$pkg/config/"
 # Keep relative links intact without shipping the full branding artwork.
 cp -R docs/*.md docs/config-examples docs/release-notes docs/reference "$pkg/docs/"
-cp -R vendor/JankyBorders "$pkg/source/vendor/"
+cp -R vendor/jankyborders "$pkg/source/vendor/"
 cp script/build-borders.sh "$pkg/source/script/"
 ./script/bundle-legal.sh "$pkg/legal"
 cd "$out"

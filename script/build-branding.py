@@ -7,8 +7,8 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "docs/assets/branding/sagrada.png"
-ICON_SET = ROOT / "resources/Assets.xcassets/AppIcon.appiconset"
-COMPOSER_ASSETS = ROOT / "resources/AppIcon.icon/Assets"
+ICON_SET = ROOT / "resources/assets.xcassets/appicon.appiconset"
+COMPOSER_ASSETS = ROOT / "resources/appicon.icon/Assets"
 
 
 def main():

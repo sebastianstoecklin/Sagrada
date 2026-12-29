@@ -144,7 +144,7 @@ import SwiftUI
                         .overlay(alignment: .topLeading) { HStack(spacing: 3) { ForEach(0..<3, id: \.self) { _ in Circle().fill(.white.opacity(0.7)).frame(width: 5, height: 5) } }.padding(9) }
                 }
             }.offset(y: -15)
-            WorkspaceHUD(items: (1...5).map { .init(id: String($0), occupied: $0 < 4) }, selected: "2", floating: false, count: 2).scaleEffect(0.78).offset(y: 36)
+            WorkspaceHUD(items: (1...5).map { .init(id: String($0), occupied: $0 < 4) }, selected: "2", arrangement: .dwindle, count: 2).scaleEffect(0.78).offset(y: 36)
         }.frame(height: 154).listRowInsets(EdgeInsets())
         Section("Focus border · Tiling only") {
             bool("Show focus border", "enabled", "borders")
@@ -164,10 +164,10 @@ import SwiftUI
         }
     }
     @ViewBuilder private var layout: some View {
-        Section("Tiling") {
+        Section("Layout") {
             Picker("Default layout", selection: string("", "default-tiling-style", "dwindle")) {
-                ForEach(TilingStyle.allCases, id: \.self) { Text($0.rawValue.capitalized).tag($0.rawValue) }
-            }
+                ForEach(WorkspaceLayout.allCases, id: \.self) { Text($0.title).tag($0.rawValue) }
+            }.pickerStyle(.segmented)
             Picker("Orientation", selection: string("", "default-root-container-orientation", "auto")) {
                 Text("Automatic").tag("auto"); Text("Horizontal").tag("horizontal"); Text("Vertical").tag("vertical")
             }
@@ -184,22 +184,13 @@ import SwiftUI
     @ViewBuilder private var workspaces: some View {
         Section("Workspace modes · live") {
             ForEach(tray.workspaces, id: \.name) { row in
-                Picker("\(row.name)\(row.suffix)", selection: Binding(get: { row.windowMode }, set: { value in
-                    workspaceAction { try await Workspace.get(byName: row.name).setWindowMode(value) }
+                Picker("\(row.name)\(row.suffix)", selection: Binding(get: { row.arrangement }, set: { value in
+                    workspaceAction { try await Workspace.get(byName: row.name).setArrangement(value) }
                 })) {
-                    ForEach(WorkspaceWindowMode.allCases, id: \.self) { Text($0.title).tag($0) }
+                    ForEach(WorkspaceLayout.allCases, id: \.self) { Text($0.title).tag($0) }
                 }.pickerStyle(.segmented).disabled(!tray.isEnabled)
             }
             Text("Mode changes take effect immediately and are remembered for each workspace.").font(.caption).foregroundStyle(.secondary)
-        }
-        Section("Tiling layout · live") {
-            ForEach(tray.workspaces, id: \.name) { row in
-                Picker(row.name, selection: Binding(get: { row.tilingStyle }, set: { style in
-                    workspaceAction { Workspace.get(byName: row.name).tilingStyle = style }
-                })) {
-                    ForEach(TilingStyle.allCases, id: \.self) { Text($0.rawValue.capitalized).tag($0) }
-                }.pickerStyle(.segmented).disabled(!tray.isEnabled)
-            }
         }
         Section("Always visible") {
             field("Persistent workspaces", "", "persistent-workspaces", fallback: "['1', '2', '3', '4', '5']")
@@ -258,7 +249,7 @@ import SwiftUI
     @ViewBuilder private var utilities: some View {
         Section("Keep awake · this session") {
             Picker("Prevent sleep", selection: Binding(get: { helpers.caffeinateMode }, set: { helpers.setCaffeinate($0) })) {
-                ForEach(DesktopHelpers.CaffeinateMode.allCases) { Text($0.rawValue).tag($0) }
+                ForEach(DesktopHelpers.CaffeinateMode.allCases) { Text(LocalizedStringKey($0.rawValue)).tag($0) }
             }
             if let error = helpers.errorMessage { Text(error).foregroundStyle(.red) }
         }
