@@ -9,7 +9,7 @@ On first use, grant microphone and speech recognition access to **Sagrada.app**,
 - **Short:** hold `⌥Space`, speak when the microphone appears, then release. Recording stops after 55 seconds. A change of app or detected input field discards the result.
 - **Continuous:** double-tap `⌥Space` to start and press once to finish. Requires macOS 26+ with the selected local SpeechTranscriber model installed. There is no app-imposed duration limit. Use Pause and Resume in the overlay.
 
-The overlay shows microphone activity, elapsed time, language, frontmost app and provisional text. Only confirmed segments are typed automatically. After a timeout, **Insert draft** may be available for 30 seconds; it checks the original field again. A stalled recognizer can stop the recording to keep memory bounded.
+The overlay shows the active microphone’s name and input level, elapsed time, language, frontmost app and provisional text. Only confirmed segments are typed automatically. After a timeout, **Insert draft** may be available for 30 seconds; it checks the original field again. A stalled recognizer can stop the recording to keep memory bounded.
 
 **Continuous dictation follows focus at delivery time.** If you switch windows mid-sentence, the next confirmed segment may land in the new window. Recognized password fields, macOS Secure Input and missing targets cause segments to be skipped, not queued. Pause before entering sensitive information. Terminal panes and password prompts are not always distinguishable.
 

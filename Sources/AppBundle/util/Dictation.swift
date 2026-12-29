@@ -1,6 +1,7 @@
 import AppKit
 import AVFoundation
 import Carbon
+import CoreAudio
 import HotKey
 import Speech
 import SwiftUI
@@ -27,6 +28,7 @@ final class Dictation {
     private var session: UUID?
     private var initialField: AXUIElement?
     private var engine: AVAudioEngine?
+    private var microphone: (id: AudioDeviceID, name: String)?
     private var request: SFSpeechAudioBufferRecognitionRequest?
     private var recognition: SFSpeechRecognitionTask?
     private var transcription: Task<Void, Never>?
@@ -246,13 +248,35 @@ final class Dictation {
         }
     }
 
+    // Read the recording engine's route, not a second capture session. Resolve
+    // the display name only when the device changes, off the audio tap thread.
+    private func microphoneName() -> String {
+        guard let engine else { return microphone?.name ?? InterfaceStrings.text("Microphone") }
+        let id = Self.inputDeviceID(engine.inputNode)
+        if let microphone, microphone.id == id { return microphone.name }
+        var name: String?
+        if #available(macOS 15, *), id != kAudioObjectUnknown {
+            name = try? AudioHardwareDevice(id: id).name
+        }
+        let label = name ?? AVCaptureDevice.default(for: .audio)?.localizedName ?? InterfaceStrings.text("Microphone")
+        microphone = (id, label)
+        return label
+    }
+
+    private static func inputDeviceID(_ input: AVAudioInputNode) -> AudioDeviceID {
+        #if compiler(>=6.4)
+        if #available(macOS 27, *) { return input.withAUAudioUnit { $0.deviceID } }
+        #endif
+        return input.auAudioUnit.deviceID
+    }
+
     private func showElapsed() {
         let seconds = (elapsed + (runningSince?.duration(to: .now) ?? .zero)).components.seconds
         let time = unsafe String(format: "%02lld:%02lld:%02lld", seconds / 3600, seconds / 60 % 60, seconds % 60)
         let paused = runningSince == nil
         let app = NSWorkspace.shared.frontmostApplication?.localizedName ?? "—"
         let text = paused || preview.isEmpty || IsSecureEventInputEnabled() ? "" : Self.singleLine(String(preview.suffix(80)))
-        present(.recording(time: time, language: language, app: app, preview: text, level: paused ? 0 : meter.read(),
+        present(.recording(time: time, language: language, app: app, microphone: microphoneName(), preview: text, level: paused ? 0 : meter.read(),
                            paused: paused, skipped: skipped, continuous: continuous))
     }
 
@@ -368,6 +392,7 @@ final class Dictation {
         engine.stop()
         engine.inputNode.removeTap(onBus: 0)
         self.engine = nil
+        microphone = nil
         finishInput?()
         request?.endAudio()
         request = nil

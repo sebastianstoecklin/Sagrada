@@ -202,8 +202,7 @@ final class WorkspaceOverlays {
         let screen = Self.appKitFrame(monitor.visibleRect.axFrame, primaryHeight: mainMonitorInfo.height)
         let dragging = dragScreen != nil
         var items = Workspace.all.filter {
-            $0 === workspace || ((dragging || $0.workspaceMonitor.rect.topLeftCorner == monitor.rect.topLeftCorner) &&
-                (!$0.isEffectivelyEmpty || config.persistentWorkspaces.contains($0.name) || (dragging && $0.isVisible)))
+            $0 === workspace || $0.isVisible || !$0.isEffectivelyEmpty || config.persistentWorkspaces.contains($0.name)
         }.map { WorkspaceHUD.Item($0) }
         // A number can address an empty, nonpersistent workspace. Preview it
         // without creating a real workspace until the mouse is released.

@@ -2,12 +2,12 @@ import SwiftUI
 
 struct DictationHUD: View {
     enum Content: Equatable {
-        case recording(time: String, language: String, app: String, preview: String, level: Int, paused: Bool, skipped: Bool, continuous: Bool)
+        case recording(time: String, language: String, app: String, microphone: String, preview: String, level: Int, paused: Bool, skipped: Bool, continuous: Bool)
         case notice(String, recoverable: Bool)
 
         var interactive: Bool {
             switch self {
-                case .recording(_, _, _, _, _, _, _, let continuous): continuous
+                case .recording(_, _, _, _, _, _, _, _, let continuous): continuous
                 case .notice(_, let recoverable): recoverable
             }
         }
@@ -21,7 +21,7 @@ struct DictationHUD: View {
     var body: some View {
         HStack(spacing: 12) {
             switch content {
-                case let .recording(time, language, app, preview, level, paused, skipped, continuous):
+                case let .recording(time, language, app, microphone, preview, level, paused, skipped, continuous):
                     HUDIcon(symbol: paused ? "pause.fill" : "mic.fill", tint: paused || skipped ? .orange : .red)
                     VStack(alignment: .leading, spacing: 4) {
                         HStack(spacing: 8) {
@@ -31,6 +31,8 @@ struct DictationHUD: View {
                             Image(systemName: "arrow.right").font(.caption2).foregroundStyle(.secondary)
                             Text(app).truncationMode(.tail)
                         }.font(.system(size: 12, weight: .semibold)).lineLimit(1)
+                        Text(verbatim: microphone).font(.caption).foregroundStyle(.secondary)
+                            .lineLimit(1).truncationMode(.middle).help(microphone)
                         Group {
                             if paused { Text("Paused").foregroundStyle(.secondary) }
                             else if skipped { Text("Listening — text skipped").foregroundStyle(.orange) }

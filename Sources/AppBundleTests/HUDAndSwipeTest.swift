@@ -65,11 +65,21 @@ import XCTest
         XCTAssertFalse(panel.styleMask.contains(.hudWindow))
     }
 
+    func testWorkspaceIconsBalanceAcrossTwoRowsWithoutDroppingWindows() {
+        for (count, expected) in [(0, []), (1, [1]), (3, [3]), (4, [2, 2]), (5, [3, 2]), (8, [4, 4]), (17, [9, 8])] {
+            let rows = WorkspaceHUD.Grid.iconRows(count: count, availableWidth: .infinity)
+            XCTAssertEqual(rows.map(\.count), expected)
+            XCTAssertEqual(Array(rows.joined()), Array(0..<count))
+        }
+        let narrow = WorkspaceHUD.Grid.iconRows(count: 12, availableWidth: 110)
+        XCTAssertEqual(narrow.map(\.count), [4, 4, 4])
+    }
+
     func testDictationKeepsControlsStable() {
         _ = NSApplication.shared
-        func size(_ text: String, paused: Bool) -> CGSize {
-            let state = DictationHUD.Content.recording(time: "00:34:12", language: "de-DE", app: "Rex", preview: text,
-                                                      level: 4, paused: paused, skipped: false, continuous: true)
+        func size(_ text: String, paused: Bool, microphone: String = "USB Microphone", continuous: Bool = true) -> CGSize {
+            let state = DictationHUD.Content.recording(time: "00:34:12", language: "de-DE", app: "Rex", microphone: microphone, preview: text,
+                                                      level: 4, paused: paused, skipped: false, continuous: continuous)
             return NSHostingView(rootView: DictationHUD(content: state, availableWidth: 720, action: {})).fittingSize
         }
         let base = size("", paused: false)
@@ -77,6 +87,9 @@ import XCTest
         XCTAssertGreaterThan(base.height, 40)
         XCTAssertEqual(base, size(String(repeating: "More text ", count: 40), paused: false))
         XCTAssertEqual(base, size("", paused: true))
+        let longName = String(repeating: "External USB audio device ", count: 12)
+        XCTAssertEqual(base, size("", paused: false, microphone: longName))
+        XCTAssertEqual(size("", paused: false, microphone: longName, continuous: false).width, 460)
         let notice = DictationHUD.Content.notice("Transcribing…", recoverable: false)
         XCTAssertFalse(notice.interactive)
         let view = NSHostingView(rootView: DictationHUD(content: notice, availableWidth: 720, action: {}))

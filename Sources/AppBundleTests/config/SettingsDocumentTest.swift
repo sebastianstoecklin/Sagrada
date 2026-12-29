@@ -199,7 +199,7 @@ import XCTest
         _ = NSApplication.shared
         let hud = NSHostingView(rootView: WorkspaceHUD(items: (1...5).map { .init(id: String($0), occupied: $0 == 1) }, selected: "2", floating: false, count: 2))
         XCTAssertGreaterThan(hud.fittingSize.width, 180)
-        XCTAssertLessThan(hud.fittingSize.width, 450)
+        XCTAssertEqual(hud.fittingSize.width, 488, accuracy: 1)
         XCTAssertLessThan(hud.fittingSize.height, 95)
         let draft = SettingsDraft()
         draft.text = try String(contentsOf: getDefaultConfigUrlFromProject(), encoding: .utf8)

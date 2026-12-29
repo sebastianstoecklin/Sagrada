@@ -149,10 +149,14 @@ import XCTest
         XCTAssertEqual(items[0].icons.count, 17)
         let view = WorkspaceHUD(items: items, selected: source.name, floating: false, count: 17, dragging: true, maxWidth: 420)
         let size = NSHostingView(rootView: view).fittingSize
-        XCTAssertEqual(size.width, view.grid.size.width + 16, accuracy: 1)
+        let passive = WorkspaceHUD(items: items, selected: "3", floating: true, count: 0, maxWidth: 420)
+        XCTAssertEqual(NSHostingView(rootView: passive).fittingSize, size)
+        XCTAssertEqual(passive.grid.frames, view.grid.frames)
+        XCTAssertEqual(size.width, view.grid.size.width + 16 + WorkspaceHUD.Grid.summaryWidth, accuracy: 1)
         XCTAssertEqual(size.height, view.grid.size.height + 16, accuracy: 1)
         XCTAssertLessThanOrEqual(size.width, 420)
-        XCTAssertGreaterThan(view.grid.frames[0].height, view.grid.frames[1].height)
+        XCTAssertEqual(view.grid.frames[0].height, view.grid.frames[1].height)
+        XCTAssertEqual(view.grid.rows[0].map(\.count), [9, 8])
         XCTAssertGreaterThan(view.grid.frames.last!.minY, 0)
         let panel = CGRect(origin: CGPoint(x: -1240, y: -300), size: size)
         for (i, frame) in view.grid.frames.enumerated() {
