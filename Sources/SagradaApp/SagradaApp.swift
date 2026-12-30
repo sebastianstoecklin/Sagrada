@@ -57,6 +57,7 @@ private struct MessageScene: Scene {
 
     var body: some Scene {
         getMessageWindow(messageModel: messageModel)
+            .commands { CommandGroup(replacing: .appTermination) {} }
             .onChange(of: messageModel.message) { message in
                 if message != nil {
                     openWindow(id: messageWindowId)

@@ -58,7 +58,7 @@ final class NativeTrayMenu: NSMenu {
             }
         }
         addItem(.separator())
-        add("Quit", to: self, symbol: "power", shortcut: "q") {
+        add("Quit Sagrada", to: self, symbol: "power") {
             terminationHandler?.beforeTermination()
             terminateApp()
         }

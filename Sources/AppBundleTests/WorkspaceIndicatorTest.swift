@@ -146,7 +146,8 @@ final class WorkspaceIndicatorTest: XCTestCase {
             model.axPermissionStatus = index % 2 == 0 ? .granted : .waiting
             updateTrayText()
             let menu = NativeTrayMenu(model: model)
-            XCTAssertEqual(menu.items.last?.title, "Quit")
+            XCTAssertEqual(menu.items.last?.title, "Quit Sagrada")
+            XCTAssertEqual(menu.items.last?.keyEquivalent, "")
             XCTAssertNotNil(menu.items.first { $0.title == "Screenshots" }?.submenu)
             XCTAssertEqual(menu.items.contains { $0.title == "Grant Accessibility…" }, index % 2 != 0)
             if index % 2 == 0 {

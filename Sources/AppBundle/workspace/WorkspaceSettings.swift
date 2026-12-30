@@ -5,8 +5,8 @@ import SwiftUI
 private final class PreferencesPanel: NSWindow {
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
         if event.type == .keyDown, event.modifierFlags.intersection(.deviceIndependentFlagsMask) == .command,
-           event.charactersIgnoringModifiers == "w", attachedSheet == nil {
-            performClose(nil)
+           let key = event.charactersIgnoringModifiers, key == "w" || key == "q" {
+            if attachedSheet == nil { performClose(nil) }
             return true
         }
         return super.performKeyEquivalent(with: event)

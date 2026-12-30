@@ -50,12 +50,12 @@ struct TrayMenuContent: View {
         }
         CaffeinateMenu()
         Divider()
-        Button("Quit") {
+        Button("Quit Sagrada") {
             Task.startUnstructured {
                 terminationHandler?.beforeTermination()
                 terminateApp()
             }
-        }.keyboardShortcut("Q", modifiers: .command)
+        }
     }
 }
 
