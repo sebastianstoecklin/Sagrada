@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		0277CC338347BCCF241A05FB /* appicon.icon in Resources */ = {isa = PBXBuildFile; fileRef = A698846BC9F83858E0B41118 /* appicon.icon */; };
+		298D503D977B107DC2351056 /* SKILL.md in Resources */ = {isa = PBXBuildFile; fileRef = 9DD39AB5FC86712E96F8BF78 /* SKILL.md */; };
 		2E7512934942CE94C834CBD8 /* default-config.toml in Resources */ = {isa = PBXBuildFile; fileRef = 8F186018C7C7B04B02DBD23C /* default-config.toml */; };
 		54A6DB9C8BC0476DFC0AC4EC /* SagradaApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91D607B208419D887F90E64F /* SagradaApp.swift */; };
 		A729C4FFF6033E15249CB907 /* AppBundle in Frameworks */ = {isa = PBXBuildFile; productRef = 8BAD84B1605A390412B10ACA /* AppBundle */; };
@@ -22,6 +23,7 @@
 		8F186018C7C7B04B02DBD23C /* default-config.toml */ = {isa = PBXFileReference; path = "default-config.toml"; sourceTree = "<group>"; };
 		917EE1BBE51E823BA334C9CA /* sagrada-package-symlink */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "sagrada-package-symlink"; path = "sagrada-package-symlink"; sourceTree = SOURCE_ROOT; };
 		91D607B208419D887F90E64F /* SagradaApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SagradaApp.swift; sourceTree = "<group>"; };
+		9DD39AB5FC86712E96F8BF78 /* SKILL.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = SKILL.md; sourceTree = "<group>"; };
 		A698846BC9F83858E0B41118 /* appicon.icon */ = {isa = PBXFileReference; lastKnownFileType = wrapper.icon; path = appicon.icon; sourceTree = "<group>"; };
 		B12835F3F7342321A44F21B7 /* fr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fr; path = fr.lproj/Localizable.strings; sourceTree = "<group>"; };
 		D1FB25B51A4367691ED2E938 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/Localizable.strings; sourceTree = "<group>"; };
@@ -41,6 +43,15 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		0EBF6D3FC4DDF62B858DC025 /* sagrada */ = {
+			isa = PBXGroup;
+			children = (
+				9DD39AB5FC86712E96F8BF78 /* SKILL.md */,
+			);
+			name = sagrada;
+			path = ../.agents/skills/sagrada;
+			sourceTree = "<group>";
+		};
 		15E009D681E9739883332559 /* Products */ = {
 			isa = PBXGroup;
 			children = (
@@ -55,6 +66,7 @@
 				F9FB5F1A342C2134B22CFB1A /* config-examples */,
 				C5DD5071F1B429FFADDCB6AD /* Packages */,
 				7B6CAF3A084C42C710A5B260 /* resources */,
+				0EBF6D3FC4DDF62B858DC025 /* sagrada */,
 				8837BA28A97D62214F8B4F28 /* SagradaApp */,
 				15E009D681E9739883332559 /* Products */,
 			);
@@ -164,6 +176,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				CE91E6DC7488C5A56E5C9BD6 /* Localizable.strings in Resources */,
+				298D503D977B107DC2351056 /* SKILL.md in Resources */,
 				0277CC338347BCCF241A05FB /* appicon.icon in Resources */,
 				FD9BC036590C97B90AF14DBC /* assets.xcassets in Resources */,
 				2E7512934942CE94C834CBD8 /* default-config.toml in Resources */,
@@ -276,7 +289,7 @@
 				INFOPLIST_FILE = Privacy.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Sagrada;
 				INFOPLIST_KEY_LSUIElement = YES;
-				MARKETING_VERSION = 0.12.0;
+				MARKETING_VERSION = 0.13.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -356,7 +369,7 @@
 				INFOPLIST_FILE = Privacy.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Sagrada;
 				INFOPLIST_KEY_LSUIElement = YES;
-				MARKETING_VERSION = 0.12.0;
+				MARKETING_VERSION = 0.13.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";

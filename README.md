@@ -8,7 +8,7 @@
 
 Hyprland-style tiling for macOS, with numbered workspaces, keyboard navigation and built-in system utilities.
 
-[Website](https://sebastianstoecklin.github.io/Sagrada/) · [Download for Mac](https://github.com/sebastianstoecklin/Sagrada/releases/latest) · [User guide](docs/README.md) · [Shortcuts](docs/shortcuts.md) · [Release notes](docs/release-notes/0.12.0.md)
+[Website](https://sebastianstoecklin.github.io/Sagrada/) · [Download for Mac](https://github.com/sebastianstoecklin/Sagrada/releases/latest) · [User guide](docs/README.md) · [Shortcuts](docs/shortcuts.md) · [Release notes](docs/release-notes/0.13.0.md)
 
 </div>
 
@@ -57,6 +57,10 @@ The release is self-signed, not notarized by Apple. [Verify the download](docs/R
 | `⌘⌥K` | Search your active shortcuts |
 
 **Check the defaults:** some global shortcuts replace familiar app actions. By default, clicking the red button on the last standard window requests that the app quit. Change this in **General → Closing windows**. See [shortcut conflicts](docs/macos-shortcut-conflicts.md) and the [bundled configuration](docs/config-examples/default-config.toml).
+
+## Agent skill
+
+The optional [Sagrada skill](https://github.com/sebastianstoecklin/Sagrada/blob/main/.agents/skills/sagrada/SKILL.md) helps compatible agents inspect shortcuts, manage windows with the CLI, configure scheduled tasks and explain Keep Awake. Install it offline at first launch or in **Settings → Configuration**. Sagrada updates only unmodified copies it installed. [Manage the skill](docs/README.md#agent-skill).
 
 ## Project
 

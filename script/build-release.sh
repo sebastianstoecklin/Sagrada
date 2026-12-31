@@ -71,6 +71,7 @@ expected_layout=$(cat <<EOF
 .release/Sagrada.app/Contents/MacOS
 .release/Sagrada.app/Contents/MacOS/Sagrada
 .release/Sagrada.app/Contents/Resources
+.release/Sagrada.app/Contents/Resources/SKILL.md
 .release/Sagrada.app/Contents/Resources/default-config.toml
 .release/Sagrada.app/Contents/Resources/de.lproj
 .release/Sagrada.app/Contents/Resources/de.lproj/Localizable.strings

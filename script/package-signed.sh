@@ -40,6 +40,7 @@ for binary in "$pkg/Sagrada.app/Contents/MacOS/Sagrada" "$pkg/bin/sagrada"; do
     [[ $archs == *' arm64 '* && $archs == *' x86_64 '* ]] || { echo "Not universal: $binary" >&2; exit 1; }
     LC_ALL=C grep -aqF "$commit" "$binary"
 done
+cmp .agents/skills/sagrada/SKILL.md "$pkg/Sagrada.app/Contents/Resources/SKILL.md"
 cp README.md LICENSE.txt CONTRIBUTING.md "$pkg/"
 mkdir -p "$pkg/website" "$pkg/docs/assets" "$pkg/resources/assets.xcassets/appicon.appiconset"
 cp website/README.md "$pkg/website/"

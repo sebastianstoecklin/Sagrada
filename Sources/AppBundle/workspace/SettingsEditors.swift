@@ -72,6 +72,7 @@ struct ValueEdit: Identifiable {
                 }.disabled(draft.dirty || draft.saving)
                 Text("Use the sidebar to change settings. Apply checks your changes and backs up the previous file before saving.").font(.caption).foregroundStyle(.secondary)
             }
+            if let skill = AgentSkill.bundled { AgentSkillSection(skill: skill) }
             Section("Your configuration") {
                 ForEach([("Keyboard Shortcuts", "mode."), ("Window Rules", "on-window-detected#"), ("Scheduled tasks", "tasks#")], id: \.0) { label, prefix in
                     let count = switch prefix {

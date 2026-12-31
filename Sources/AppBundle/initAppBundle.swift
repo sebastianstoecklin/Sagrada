@@ -51,6 +51,10 @@ import Foundation
             WindowJournal.shared.restoreLayouts()
             _ = await config.afterStartupCommand.run(.defaultEnv, .emptyStdin)
         }
+        if !serverArgs.isReadOnly, !isDebug {
+            do { try AgentSkill.bundled?.onLaunch() }
+            catch { NSApp.presentError(error) }
+        }
     }
 }
 

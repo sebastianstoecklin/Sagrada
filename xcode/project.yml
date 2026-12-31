@@ -35,6 +35,8 @@ targets:
       - path: "../resources"
         excludes: ["appicon.icon"]
       - "../docs/config-examples/default-config.toml"
+      - path: "../.agents/skills/sagrada/SKILL.md"
+        buildPhase: resources
       - path: "../resources/appicon.icon"
         buildPhase: resources
     preBuildScripts:

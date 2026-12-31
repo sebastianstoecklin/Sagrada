@@ -284,6 +284,13 @@
 "Your configuration" = "Deine Konfiguration";
 "Scheduled tasks" = "Geplante Aufgaben";
 "Configuration file" = "Konfigurationsdatei";
+"Sagrada agent skill" = "Sagrada-Skill für KI-Agenten";
+"Install the Sagrada agent skill?" = "Sagrada-Skill für KI-Agenten installieren?";
+"Compatible AI agents can use these instructions across projects. Sagrada updates unmodified copies on launch. Manage the skill in Settings → Configuration." = "Kompatible KI-Agenten können diese Anweisungen projektübergreifend nutzen. Sagrada aktualisiert unveränderte Kopien beim Start. Unter Einstellungen → Konfiguration kannst du den Skill verwalten.";
+"Existing or modified skill. Sagrada will not overwrite or remove it." = "Vorhandener oder bearbeiteter Skill. Sagrada wird ihn weder überschreiben noch entfernen.";
+"Not now" = "Jetzt nicht";
+"Install" = "Installieren";
+"Update" = "Aktualisieren";
 "Open in external editor…" = "Im externen Editor öffnen …";
 "Apply or revert your changes before opening the file externally." = "Übernimm oder verwirf deine Änderungen, bevor du die Datei extern öffnest.";
 "This custom expression is preserved. Use Configuration → Open in external editor to change it." = "Dieser Ausdruck bleibt erhalten. Ändere ihn über Konfiguration → Im externen Editor öffnen.";

@@ -7,10 +7,10 @@
 Download the ZIP and its matching `.sha256` from [GitHub Releases](https://github.com/sebastianstoecklin/Sagrada/releases/latest). In the download folder, verify the archive before extracting it:
 
 ```sh
-shasum -a 256 -c Sagrada-v0.12.0.zip.sha256
+shasum -a 256 -c Sagrada-v0.13.0.zip.sha256
 ```
 
-Expect `Sagrada-v0.12.0.zip: OK`. Stop if it fails. The checksum checks the download against the published file; it is not Apple notarization.
+Expect `Sagrada-v0.13.0.zip: OK`. Stop if it fails. The checksum checks the download against the published file; it is not Apple notarization.
 
 1. Quit Sagrada and any other tiling window manager. Move **Sagrada.app** into **Applications** and open it. macOS 13+ on Apple Silicon or Intel is required.
 2. If macOS blocks this self-signed app, review the source and release. Only if you trust the download, choose **System Settings → Privacy & Security → Open Anyway** after the first launch attempt. Do not disable Gatekeeper or install a root certificate.
@@ -20,6 +20,12 @@ Expect `Sagrada-v0.12.0.zip: OK`. Stop if it fails. The checksum checks the down
 Updates preserve your configuration. Back it up before migrating; new example bindings are not automatically added to existing files.
 
 **Local access:** The app and CLI now use a Unix socket in the private macOS temporary directory for your user account. Update both together; older clients use a different path. Other processes running as your user are not isolated from this interface. The socket does not require a TCP port.
+
+## Agent skill
+
+On first launch after installing or upgrading, choose **Install** to make the bundled instructions available to compatible AI agents across projects, or **Not now** to skip. The skill is a Markdown file at `~/.agents/skills/sagrada/SKILL.md`. No download, agent or CLI installation is required. Restart or reload your agent to discover it.
+
+Use **Settings → Configuration → Sagrada agent skill** to install later, retry an update or remove the managed file before uninstalling Sagrada. Changes take effect immediately. At launch Sagrada updates only its own unmodified file. Existing or edited skills are left alone; move yours aside first if you want to switch to the bundled copy.
 
 ## Your first workspace
 
