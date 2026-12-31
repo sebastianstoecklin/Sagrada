@@ -57,13 +57,47 @@ import SwiftUI
         guard !defaults.bool(forKey: offeredKey) else { return }
         defaults.set(true, forKey: offeredKey)
         guard state == .missing else { return }
-        let alert = NSAlert()
-        alert.messageText = InterfaceStrings.text("Install the Sagrada agent skill?")
-        alert.informativeText = InterfaceStrings.text("Compatible AI agents can use these instructions across projects. Sagrada updates unmodified copies on launch. Manage the skill in Settings → Configuration.") + "\n\n" + destination.path
-        alert.addButton(withTitle: InterfaceStrings.text("Not now"))
-        alert.addButton(withTitle: InterfaceStrings.text("Install"))
-        NSApp.activate(ignoringOtherApps: true)
-        if alert.runModal() == .alertSecondButtonReturn { try installOrUpdate() }
+        AgentSkillOffer.show(self)
+    }
+}
+
+// A modal startup alert blocks main-actor CLI requests until someone responds.
+@MainActor private final class AgentSkillOffer: NSObject, NSWindowDelegate {
+    private static var active: AgentSkillOffer?
+    private let panel = NSPanel(contentRect: .zero, styleMask: [.titled, .closable], backing: .buffered, defer: false)
+
+    static func show(_ skill: AgentSkill) {
+        let offer = AgentSkillOffer()
+        active = offer
+        let panel = offer.panel
+        panel.title = "Sagrada"
+        panel.delegate = offer
+        panel.hidesOnDeactivate = false
+        panel.isReleasedWhenClosed = false
+        let content = VStack(alignment: .leading, spacing: 14) {
+            Text("Install the Sagrada agent skill?").font(.headline)
+            Text("Compatible AI agents can use these instructions across projects. Sagrada updates unmodified copies on launch. Manage the skill in Settings → Configuration.")
+                .fixedSize(horizontal: false, vertical: true)
+            Text(verbatim: skill.destination.path).font(.caption).textSelection(.enabled)
+            HStack {
+                Spacer()
+                Button("Not now") { [weak panel] in panel?.close() }.keyboardShortcut(.cancelAction)
+                Button("Install") { [weak panel] in
+                    panel?.close()
+                    do { try skill.installOrUpdate() }
+                    catch { NSApp.presentError(error) }
+                }
+            }
+        }.frame(width: 380).padding(20).sagradaLocale()
+        let host = NSHostingController(rootView: content)
+        panel.contentViewController = host
+        panel.setContentSize(host.view.fittingSize)
+        panel.center()
+        panel.makeKeyAndOrderFront(nil)
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        Self.active = nil
     }
 }
 

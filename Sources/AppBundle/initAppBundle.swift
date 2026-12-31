@@ -53,7 +53,7 @@ import Foundation
         }
         if !serverArgs.isReadOnly, !isDebug {
             do { try AgentSkill.bundled?.onLaunch() }
-            catch { NSApp.presentError(error) }
+            catch { NSLog("Sagrada agent skill: %@", error.localizedDescription) }
         }
     }
 }
